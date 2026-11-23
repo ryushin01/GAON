@@ -5,8 +5,48 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F4F4F5" />
-    <meta name="description" content="고해상도 FLAC 음악 스트리밍 앱 GAON" />
-    <title>GAON</title>
+    <title>GAON - Hi-Res FLAC 음악 스트리밍</title>
+    <meta name="description" content="손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱 GAON. 가수·앨범·가사·순위를 둘러보고 원음 그대로 들어 보세요. 모바일(iOS·Android)과 PC(Windows·macOS) 앱, 웹 데모를 제공합니다." />
+    <link rel="canonical" href="https://ryushin01.github.io/GAON/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GAON" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content="GAON - Hi-Res FLAC 음악 스트리밍" />
+    <meta property="og:description" content="손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱. 원음 그대로 들어 보세요." />
+    <meta property="og:url" content="https://ryushin01.github.io/GAON/" />
+    <meta property="og:image" content="https://ryushin01.github.io/GAON/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GAON 로고와 Hi-Res FLAC 음악 스트리밍 문구" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GAON - Hi-Res FLAC 음악 스트리밍" />
+    <meta name="twitter:description" content="손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱. 원음 그대로 들어 보세요." />
+    <meta name="twitter:image" content="https://ryushin01.github.io/GAON/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "GAON",
+            "url": "https://ryushin01.github.io/GAON/",
+            "description": "손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱 GAON의 웹 데모",
+            "inLanguage": "ko"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "GAON",
+            "url": "https://ryushin01.github.io/GAON/",
+            "description": "손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱. 가수·앨범·가사·순위를 둘러보고 원음 그대로 듣습니다.",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "iOS, Android, Windows, macOS, Web",
+            "inLanguage": "ko",
+            "image": "https://ryushin01.github.io/GAON/og-image.png",
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" }
+          }
+        ]
+      }
+    </script>
     <script>
       // 앱에서 고른 테마를 첫 화면에도 적용합니다. 저장값은 features/change-theme이 씁니다.
       try {
@@ -27,7 +67,11 @@
     </style>
   </head>
   <body>
-    <noscript>GAON을 사용하려면 JavaScript를 켜 주세요.</noscript>
+    <noscript>
+      <h1>GAON</h1>
+      <p>GAON은 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. 가수·앨범·가사·순위를 둘러보고 원음 그대로 들을 수 있습니다.</p>
+      <p>웹 데모를 사용하려면 JavaScript를 켜 주세요. PC 앱(Windows·macOS)은 <a href="https://github.com/ryushin01/GAON/releases/latest">GitHub 릴리스</a>에서 받을 수 있습니다.</p>
+    </noscript>
     <!-- 스크립트를 받는 동안 빈 화면 대신 보여 줍니다. 앱이 그려지면 이 내용을 대체합니다. -->
     <div id="root"><p class="boot">GAON</p></div>
   </body>
