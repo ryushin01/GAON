@@ -26,9 +26,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm lint:fsd
       - run: pnpm typecheck
+      - run: pip install numpy soundfile pillow
       - run: pnpm test
       - run: pnpm build:storybook
-      - run: pip install numpy soundfile pillow
       - run: python scripts/generate-media.py public-media
       - run: pnpm build:native
       # 같은 앨범(같은 형식)의 두 곡은 이어 붙이기(갭리스)를, 형식이 다른 곡은 이어 붙이지 않는지를 함께 봅니다.

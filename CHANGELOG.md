@@ -1,5 +1,11 @@
 # 버전 기록
 
+## 1.2.0 - 2026-11-23
+
+- 웹 데모에 검색·공유용 정보를 더함: 한국어 제목·설명, canonical(`https://ryushin01.github.io/GAON/`), Open Graph·트위터 카드(`og:image` 포함), JSON-LD(`WebSite`·`SoftwareApplication`), 스크립트가 꺼진 환경을 위한 `<noscript>` 안내 문장. 화면은 그대로
+- 배포 때 `scripts/generate-seo.py`가 `sitemap.xml`(웹 데모 루트·개인정보 처리방침)과 공유용 `og-image.png`(1200×630, 저장소 로고·글꼴로 합성)를 Pages 산출물에 만듦. 외부 요청 없음. `/GAON/` 하위 경로 사이트라 루트 `robots.txt`는 두지 않음
+- 검사: 메타·JSON-LD·제너레이터 산출물 단위 테스트(`src/_app/seo.test.ts`)
+
 ## 1.1.0 - 2026-11-22
 
 - 오프라인 데모: 공개 미디어에 닿지 못하면(요청 실패, 오류 응답, 8초 시간 초과) 앱에 든 데모 카탈로그로 자동 전환하고, 화면 위 알림 영역(`role="status"`)에 「오프라인 데모」를 알림. 연결이 돌아오면 다음 화면 이동 때 공개 미디어로 돌아감
