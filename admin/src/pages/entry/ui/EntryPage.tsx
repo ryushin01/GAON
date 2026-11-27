@@ -1,14 +1,12 @@
 import { DemoEntry, LoginForm } from '@admin/features/auth';
 import { ADMIN_DEMO, BASE_PATH } from '@admin/shared/config';
-import { BlackHole, Reveal, ShootingStar, Starfield } from '@admin/shared/ui';
+import { Reveal, UniverseBackdrop } from '@admin/shared/ui';
 
 /** 입장 화면. 공개 데모는 「관리자로 둘러보기」로, 운영은 관리자 계정으로 들어옵니다. */
 export function EntryPage() {
   return (
     <section className="hero" aria-labelledby="entry-title">
-      <Starfield />
-      <BlackHole />
-      <ShootingStar />
+      <UniverseBackdrop />
       <div className="hero-inner">
         <Reveal delay={0.55}>
           <p className="eyebrow">Hi-Res FLAC · 운영 어드민 · {ADMIN_DEMO ? '공개 데모' : '관리자 전용'}</p>

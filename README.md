@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.4.2-0A0A0A)
+![version](https://img.shields.io/badge/version-1.5.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -46,7 +46,7 @@
 - **들어가는 방법:** 첫 화면의 **「관리자로 둘러보기」** 를 누릅니다. 로그인 없이 데모 관리자로 들어갑니다.
 - **되는 것:** 대시보드(곡·앨범·가수 수, 사용자·동기화, 좋아요·재생 지표), 카탈로그 목록·검색·추가·수정·숨김(가수·앨범·곡·가사·FLAC 파일 정보), TOP 100 순서 바꾸기·넣기·빼기, 사용자별 보관함 동기화 상태, 바뀐 점 요약과 게시, 게시한 `catalog.json` 내려받기, 화면 위 「데모 데이터 초기화」. 인터넷이 끊겨도 앱에 든 시드 데이터와 글꼴로 모두 뜹니다.
 - **안 되는 것(데모):** 고친 내용은 이 브라우저(localStorage)에만 남고 앱에는 반영되지 않습니다. 사용자 24명과 지표는 가상 데이터이고, 실제 로그인·DB에는 닿지 않습니다. 운영 모드(Supabase 인증·관리자 역할)는 [개발 가이드](docs/development.md#운영-어드민)에 있습니다.
-- 디자인은 [singularitygroup.nl](https://singularitygroup.nl/en/)의 레이아웃·글꼴 구성·색·모션을 옮겼습니다(사용 허락을 받음). 그림(블랙홀·별·일식)은 CSS·SVG로 직접 그렸습니다.
+- 디자인은 [singularitygroup.nl](https://singularitygroup.nl/en/)의 레이아웃·글꼴 구성·색·모션을 옮겼습니다(사용 허락을 받음). 입장 화면의 블랙홀은 그 사이트의 블랙홀 렌더링 코드(three.js, 저작권자 허락을 받아 사용)를 그대로 씁니다(`admin/vendor/singularity`, 입장 화면에서만 따로 받고, WebGL2가 없거나 소프트웨어 렌더링·동작 줄이기면 같은 장면의 정지 이미지). 별·일식은 CSS·SVG로 직접 그렸습니다.
 
 | 입장 | 대시보드 |
 |---|---|
@@ -184,7 +184,9 @@ src/
 | Cormorant 글꼴 (어드민 영문 제목) | The Cormorant Project Authors(Christian Thalmann) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Cormorant) (@fontsource/cormorant의 latin 파일) |
 | Jost 글꼴 (어드민 영문 라벨·본문) | The Jost Project Authors(Owen Earl) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Jost) (@fontsource/jost의 latin 파일) |
 | 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목) | The Gowun Batang Project Authors(류양희) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
-| 어드민 디자인 레퍼런스 | Singularity Group B.V. | 레이아웃·색·모션 참고(사용 허락), 그림·글꼴 파일은 복사하지 않음 | [singularitygroup.nl](https://singularitygroup.nl/en/) |
+| 어드민 디자인 레퍼런스 | Singularity Group B.V. | 레이아웃·색·모션 참고(사용 허락), 글꼴 파일은 복사하지 않음 | [singularitygroup.nl](https://singularitygroup.nl/en/) |
+| 어드민 입장 화면 블랙홀 렌더링 코드(`univers3d.js`·`mondes3d.js`) | Singularity Group B.V.(CyberNovaLabs.io) | singularitygroup.nl 블랙홀 렌더링 코드, 저작권자 허락을 받아 사용(2026-11). 가져오기 경로만 바꿈(`admin/vendor/singularity/NOTICE.md`) | [singularitygroup.nl](https://singularitygroup.nl/en/) |
+| three.js r170 | three.js authors | MIT | [npm three@0.170.0](https://www.npmjs.com/package/three) |
 | Ionicons 아이콘 | Ionic | MIT | [ionic-team/ionicons](https://github.com/ionic-team/ionicons) (쓰는 아이콘만 남겨 GaonIcons로 씀) |
 
 음원과 앨범 아트는 코드로 합성했고, 가수·곡·가사·순위는 가상 데이터입니다. 어드민의 블랙홀·별·일식 그림은 CSS·SVG로 직접 그렸고, 데모 사용자 24명(example.com)도 가상 데이터입니다.
