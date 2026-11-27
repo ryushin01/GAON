@@ -1,3 +1,4 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { AlbumArt, useCatalogDraft } from '@admin/entities/catalog';
@@ -5,9 +6,9 @@ import { AlbumForm } from './AlbumForm';
 import { ArtistForm } from './ArtistForm';
 import { HideToggle } from './HideToggle';
 import { TrackForm } from './TrackForm';
-import type { Album, Artist, CatalogDraft, Track } from '@admin/shared/api';
+import { getRepository, type Album, type Artist, type CatalogDraft, type Track } from '@admin/shared/api';
 import { formatBytes, formatDuration, formatNumber, formatRate } from '@admin/shared/lib';
-import { Sheet } from '@admin/shared/ui';
+import { Sheet, announce } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
 type Tab = 'tracks' | 'albums' | 'artists';
@@ -40,6 +41,30 @@ function filterRows(draft: CatalogDraft, query: string, show: string) {
   };
 }
 
+/** 운영 DB가 비어 있으면 앱에 든 카탈로그로 처음 채웁니다(데모는 늘 차 있음). */
+function ImportSeed() {
+  const client = useQueryClient();
+  const seed = useMutation({
+    mutationFn: async () => (await getRepository()).importSeed(),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['catalog'] });
+      announce('앱에 든 카탈로그를 가져왔습니다.');
+    },
+    onError: (error) => announce(error instanceof Error ? error.message : '가져오지 못했습니다.', 'alert'),
+  });
+  return (
+    <div className="notice" style={{ marginTop: 32 }}>
+      <strong>카탈로그가 비어 있습니다</strong>
+      <span>처음이라면 앱에 든 카탈로그(가수·앨범·곡·TOP 100)를 가져와 편집을 시작하세요.</span>
+      <span>
+        <button type="button" className="solid-button" onClick={() => seed.mutate()} disabled={seed.isPending}>
+          앱에 든 카탈로그 가져오기
+        </button>
+      </span>
+    </div>
+  );
+}
+
 /** 음악 카탈로그: 곡·앨범·가수 목록, 검색, 추가, 수정, 숨김. */
 export function CatalogPage() {
   const draft = useCatalogDraft();
@@ -69,6 +94,7 @@ export function CatalogPage() {
         }
         lead="가수·앨범·곡·가사와 FLAC 파일 정보를 고칩니다. 숨긴 항목은 데이터는 남기고 다음 게시부터 앱에서 빠집니다."
       />
+      {draft.data && draft.data.tracks.length === 0 ? <ImportSeed /> : null}
       <div className="toolbar">
         <div className="tabs" role="group" aria-label="목록 종류">
           {TABS.map((t) => (

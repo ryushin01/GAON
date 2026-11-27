@@ -5,14 +5,15 @@
 ## 1. 프로젝트 개요
 
 - 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. 백엔드 없이 정적 카탈로그와 FLAC을 받아 동작하고, 가수·앨범·가사·순위는 가상 데이터, 음원·앨범 아트는 코드로 합성합니다.
-- 화면 축: 모바일 앱(iOS·Android, Expo) · PC 앱(Electron, Windows·macOS). 웹 데모는 모바일 앱의 웹 빌드입니다.
-- 웹 데모: https://ryushin01.github.io/GAON/ · PC 설치본: https://github.com/ryushin01/GAON/releases/latest
+- 화면 축: 모바일 앱(iOS·Android, Expo) · PC 앱(Electron, Windows·macOS) · 운영 어드민(웹, `admin/`, Vite + React DOM). 웹 데모는 모바일 앱의 웹 빌드입니다.
+- 웹 데모: https://ryushin01.github.io/GAON/ · PC 설치본: https://github.com/ryushin01/GAON/releases/latest · 운영 어드민 데모: https://ryushin01.github.io/GAON/admin/ (「관리자로 둘러보기」)
 - 공개 미디어(카탈로그·FLAC): `https://ryushin01.github.io/GAON/media`
 
 ## 2. 기술 스택과 구조
 
 - Expo SDK 58(expo-router, expo-audio), React Native 0.88 + React Native Web, React 19, TypeScript 6, Unistyles, TanStack Query, Apollo Client(`apollo-link-rest`), Zustand, Supabase(선택), Electron 45(PC 앱), C 비트 퍼펙트 재생기(`native/gaon-audio`, macOS Core Audio HAL·Windows WASAPI 독점).
 - Feature-Sliced Design(Expo Router `app/`와 겹치지 않게 층 이름을 바꿈): `src/_app` → `_pages` → `widgets` → `features` → `entities` → `shared`. 슬라이스는 공개 API(`index.ts`)로만 가져옵니다. `pnpm lint:fsd`(Steiger)로 검사하고 예외는 `steiger.config.ts`에 이유와 함께 적습니다.
+- 어드민(`admin/src`)은 표준 FSD 층 이름(`app`·`pages`·`widgets`·`features`·`entities`·`shared`)을 쓰고 `@admin/*`로 가져옵니다. 데모(`ADMIN_DEMO=1`, localStorage)와 Supabase(관리자 역할·RLS) 저장소가 같은 창구(`shared/api/repository.ts`)를 씁니다. 카탈로그 반영 구조는 `docs/development.md#운영-어드민`.
 - `ios/`·`android/`는 `expo prebuild`로 만드는 폴더라 커밋하지 않습니다. 네이티브 설정은 `app.json`에서 바꿉니다.
 - 재생 엔진은 `features/player/model/engine.ts`입니다. 큐를 바꾸는 작업은 `serial` 줄을 거치게 합니다.
 
@@ -54,6 +55,8 @@ pnpm test:e2e        # 프로덕션 웹 빌드, phone·wide·dark, axe
 pnpm test:offline    # 외부 요청을 모두 막고 앱에 든 데모 카탈로그로 화면·재생(e2e/offline.spec.ts)
 EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web:pages
 pnpm test:pages      # Pages와 같은 /GAON 하위 경로 빌드에서 글꼴을 기본 경로로 받는지(e2e/fonts.spec.ts)
+pnpm build:admin:demo
+pnpm test:admin      # 운영 어드민 공개 데모: 모든 화면·편집·게시·초기화, axe, 인터넷 차단(e2e/admin.spec.ts)
 ```
 
 - **오프라인 대체:** 카탈로그를 받지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) `public/offline-media/` 스냅숏(카탈로그 전체, 그림, 데모 곡 FLAC 2개)으로 넘어가고 「오프라인 데모」 안내(`role="status"`)를 띄웁니다. iOS·Android는 카탈로그만 번들에 넣습니다. 카탈로그를 바꾸면 `pnpm media:generate` 뒤 `pnpm media:snapshot`으로 스냅숏을 다시 만듭니다. 자세한 내용은 `docs/development.md`.

@@ -42,6 +42,44 @@ CD 라벨(`disc/*.webp`)은 `scripts/disc_labels.py`가 실제 CD 구조(테두�
 - 데모 미디어를 다시 만들면(`scripts/generate-media.py`를 바꾼 경우) `pnpm media:generate && pnpm media:snapshot`으로 스냅숏도 다시 만듭니다.
 - 검사: `pnpm test:offline`(Playwright가 `localhost:8081` 밖의 요청을 모두 막은 채 홈·TOP 100·앨범·곡 정보·검색·재생·데모 로그인과 axe를 봄, CI에 포함), `pnpm test:desktop`(설치본을 닿지 않는 프록시로 실행해 데모 카탈로그와 기본·비트 퍼펙트 재생을 봄).
 
+## 운영 어드민
+
+`admin/`은 음악 카탈로그·TOP 100·사용자 보관함 동기화·재생·좋아요 지표를 관리하는 웹 앱입니다. 앱(Expo)과 따로 Vite + React DOM으로 빌드하고, 같은 패키지(`package.json`)의 React·TanStack Query·Zustand·Supabase·zod를 씁니다. 층은 표준 FSD 이름(`app`·`pages`·`widgets`·`features`·`entities`·`shared`)이고 `pnpm lint:fsd`가 `admin/src`도 검사합니다.
+
+```bash
+pnpm admin                 # 개발 서버(데모 모드)
+pnpm build:admin:demo      # 공개 데모 빌드(/GAON/admin/, dist-admin/)
+pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, 인터넷 차단)
+```
+
+### 데모 모드와 운영 모드
+
+| | 데모(`ADMIN_DEMO=1`, 공개 데모) | 운영(플래그 없음) |
+|---|---|---|
+| 들어가기 | 「관리자로 둘러보기」 | Supabase 이메일·비밀번호 로그인 + `public.admins`에 든 계정만(`admin_is_admin()`) |
+| 데이터 | 앱에 든 카탈로그(`public/offline-media/catalog.json`, 빌드에 들어감)와 가상 사용자 24명. 이 브라우저 localStorage(`gaon-admin-demo`)에만 저장, 「데모 데이터 초기화」로 처음 상태 | Supabase 표(RLS로 관리자만 읽고 씀) |
+| 환경 변수 | 없음(DB 접속 정보를 넣지 않음) | `EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(공개용 키만) |
+
+화면 코드는 `shared/api/repository.ts`의 같은 창구만 쓰고, 데모(`demoRepository.ts`)와 Supabase(`supabaseRepository.ts`, 데모가 아닐 때만 따로 받는 묶음) 구현이 갈아 끼워집니다. 바깥에서 온 값(localStorage, DB 응답, 폼)은 모두 zod로 검사합니다. 인터넷이 없어도 글꼴(Cormorant·Jost·고운바탕·함렛)과 앨범 아트가 어드민 빌드에 들어 있어 내용과 함께 뜹니다.
+
+### 카탈로그 반영 구조
+
+앱은 지금처럼 공개 미디어의 정적 `catalog.json`만 읽습니다(오프라인 데모 대체도 그대로). 어드민은 그 파일을 만드는 쪽입니다.
+
+1. **편집:** 어드민이 `catalog_items`(가수·앨범·곡 한 줄씩, `data`는 catalog.json 항목 모양, `hidden`)와 `chart_entries`(1~100위)를 고칩니다. 처음에는 「앱에 든 카탈로그 가져오기」(`importSeed`)로 채웁니다.
+2. **게시:** 게시 화면이 `buildPublicCatalog`(숨김 제외, 앨범 정보 맞춤, 순위·변동 계산)로 catalog.json을 만들어 `admin_publish_catalog`로 `catalog_publications`에 남깁니다. 게시본은 공개 카탈로그라 누구나 읽을 수 있습니다.
+3. **배포:** `deploy-media.yml`이 `generate-media.py` 뒤에 `scripts/catalog-publication.mjs apply site/media`로 마지막 게시본을 받아 zod로 검사하고, 공개 미디어에 없는 음원·그림을 가리키는 곡·앨범은 빼고 `catalog.json`을 바꿉니다(`publication` 번호를 남김). 6시간마다 도는 예약 실행은 새 게시본이 있을 때만 배포합니다.
+
+이렇게 정한 까닭: 앱(모바일·PC·웹)과 오프라인 대체를 바꾸지 않고, 서버 없는 정적 배포(Pages)를 유지하며, 새 비밀값 없이 공개용 키로만 게시본을 읽을 수 있기 때문입니다. 음원은 지금처럼 생성기가 만들므로, 새 곡은 공개 미디어에 있는 FLAC 경로(`audio/…flac`)를 가리켜야 반영됩니다.
+
+### 운영 Supabase에 적용하기
+
+저장소에는 마이그레이션을 운영 DB에 자동으로 올리는 방식이 없습니다([로그인](auth.md)과 같이 SQL Editor에서 실행). 운영으로 쓰려면:
+
+1. SQL Editor에서 `supabase/migrations/20261127000000_admin.sql`을 실행합니다(보관함 표 `20261110000000_libraries.sql` 뒤).
+2. 관리자 계정을 등록합니다: `insert into public.admins (user_id) values ('<auth.users의 id>');`
+3. 저장소 변수 `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`를 두고, 운영 어드민은 `EXPO_PUBLIC_SUPABASE_*`를 넣어 `ADMIN_DEMO` 없이 빌드합니다(공개 데모 배포는 계속 데모 모드).
+
 ## 네이티브 빌드
 
 `ios/`와 `android/`는 `expo prebuild`로 만드는 폴더이고 저장소에 올리지 않습니다. 네이티브 설정(아이콘·스플래시·권한·플러그인)은 `app.json`에서 바꿉니다.

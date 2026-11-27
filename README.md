@@ -1,11 +1,11 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.3.0-0A0A0A)
+![version](https://img.shields.io/badge/version-1.4.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
-**[웹 데모 바로 보기](https://ryushin01.github.io/GAON/)** · **[PC 설치본 내려받기](https://github.com/ryushin01/GAON/releases/latest)** (Windows, macOS)
+**[웹 데모 바로 보기](https://ryushin01.github.io/GAON/)** · **[PC 설치본 내려받기](https://github.com/ryushin01/GAON/releases/latest)** (Windows, macOS) · **[운영 어드민 데모](https://ryushin01.github.io/GAON/admin/)**
 
 > **프로젝트 상태:** 포트폴리오 프로젝트입니다. 백엔드 없이 정적 카탈로그와 FLAC 파일을 내려받아 동작합니다. 가수, 앨범, 가사, 순위는 모두 가상 데이터이고, 음원과 앨범 아트는 코드로 합성했습니다.
 
@@ -39,6 +39,25 @@
 
 ![가상 앨범 100장의 정사각형 커버와 CD 라벨을 격자로 모은 그림](docs/images/catalog-covers.jpg)
 
+### 운영 어드민
+
+**[운영 어드민 데모](https://ryushin01.github.io/GAON/admin/)** — 음악 카탈로그·TOP 100·사용자 보관함 동기화·재생·좋아요 지표를 관리하는 웹 화면입니다(`admin/`).
+
+- **들어가는 방법:** 첫 화면의 **「관리자로 둘러보기」** 를 누릅니다. 로그인 없이 데모 관리자로 들어갑니다.
+- **되는 것:** 대시보드(곡·앨범·가수 수, 사용자·동기화, 좋아요·재생 지표), 카탈로그 목록·검색·추가·수정·숨김(가수·앨범·곡·가사·FLAC 파일 정보), TOP 100 순서 바꾸기·넣기·빼기, 사용자별 보관함 동기화 상태, 바뀐 점 요약과 게시, 게시한 `catalog.json` 내려받기, 화면 위 「데모 데이터 초기화」. 인터넷이 끊겨도 앱에 든 시드 데이터와 글꼴로 모두 뜹니다.
+- **안 되는 것(데모):** 고친 내용은 이 브라우저(localStorage)에만 남고 앱에는 반영되지 않습니다. 사용자 24명과 지표는 가상 데이터이고, 실제 로그인·DB에는 닿지 않습니다. 운영 모드(Supabase 인증·관리자 역할)는 [개발 가이드](docs/development.md#운영-어드민)에 있습니다.
+- 디자인은 [singularitygroup.nl](https://singularitygroup.nl/en/)의 레이아웃·글꼴 구성·색·모션을 옮겼습니다(사용 허락을 받음). 그림(블랙홀·별·일식)은 CSS·SVG로 직접 그렸습니다.
+
+| 입장 | 대시보드 |
+|---|---|
+| ![블랙홀 그림 위에 데모 안내와 관리자로 둘러보기 단추가 있는 어드민 입장 화면](docs/images/admin-entry.jpg) | ![곡·앨범·사용자·좋아요·재생 숫자 칸과 많이 들은 곡 막대가 있는 대시보드](docs/images/admin-dashboard.jpg) |
+| 카탈로그 | TOP 100 |
+| ![곡·앨범·가수 탭, 검색, 곡 표와 수정·숨김 단추가 있는 카탈로그](docs/images/admin-catalog.jpg) | ![순위 번호와 위로·아래로·빼기 단추가 있는 TOP 100 편집](docs/images/admin-chart.jpg) |
+
+| 모바일 입장 | 모바일 카탈로그 |
+|---|---|
+| <img src="docs/images/admin-mobile-entry.jpg" alt="휴대폰 화면의 어드민 입장 화면" width="240"> | <img src="docs/images/admin-mobile-catalog.jpg" alt="휴대폰 화면의 카탈로그와 데모 모드 띠" width="240"> |
+
 ## 주요 기능
 
 | 기능 | 내용 |
@@ -54,6 +73,7 @@
 | 계정 | 카카오·Google·GitHub 소셜 로그인 구현 (공개 데모는 데모 로그인), 소유자 계정은 비공개 Gist로 보관함 동기화 |
 | 카탈로그 | 가상 가수 85명·앨범 100장·곡 345곡(발라드·록·힙합·R&B·재즈·클래식·일렉트로닉·인디·OST 등 15장르, 정규·미니·싱글·OST·라이브, 2008~2026년). 앨범마다 장르에 맞춘 고유 커버와 CD 라벨, 곡·앨범·가수 상세, 피처링과 작사·작곡·편곡 크레딧, 통합 검색(띄어쓰기 무시, 초성 검색) |
 | 오프라인 데모 | 공개 미디어 서버에 닿지 못하면(인터넷 끊김, 시간 초과) 앱에 든 데모 카탈로그로 자동 전환, 화면 위에 「오프라인 데모」 안내. 웹·PC 앱은 앨범 아트·디스크 라벨과 「빛 (The Light)」 1·2번 곡까지 앱에 들어 있어 인터넷 없이 재생 |
+| 운영 어드민 | 카탈로그 편집·숨김, TOP 100 편집, 사용자·보관함 동기화 현황, 재생·좋아요 대시보드, 게시본으로 공개 카탈로그 반영. 공개 데모는 「관리자로 둘러보기」, 운영은 Supabase 인증과 관리자 역할(RLS) |
 | 접근성 | 키보드 조작, 본문 바로가기, 스크린 리더 이름과 알림, 입력 오류 연결, 색과 무관한 순위 변동 표시 |
 
 FLAC은 변환 없이 저장하고 손실 없이 디코딩합니다. PC 앱은 설정에서 비트 퍼펙트 출력을 켜면 운영체제 믹서를 거치지 않고 장치로 보내고, 실제 출력 상태를 플레이어에 표시합니다. 새 버전이 나오면 설정의 앱 정보에서 알려 줍니다. 모바일과 웹의 마지막 출력은 운영체제가 처리합니다. 자세한 내용은 [음질](docs/development.md#음질)을 참고하세요.
@@ -144,6 +164,7 @@ src/
 | 함렛 | 웹·PC 앱 한글 (제목·본문) | 300·500·700 |
 | LINE Seed | 모바일 앱 한글·영문 (제목·본문, KS X 1001로 줄임) | Thin·Regular·Bold |
 | 나눔고딕코딩(GaonMono) | 라벨·수치 (웹·PC·모바일) | 400 |
+| Cormorant · Jost · 고운바탕 | 운영 어드민 (영문 제목 · 영문 라벨 · 한글 제목, 한글 본문은 함렛) | 400·500 · 300~500 · 400 |
 
 저작자·라이선스·원본은 아래 출처 표에 있습니다. 모두 같은 사이트에서 제공합니다. 함렛은 화면에 쓰는 글자만 담은 작은 파일을 먼저 받고 나머지 글자는 글자 묶음별 조각으로 나눠 그 글자를 쓸 때만 받습니다(`pnpm fonts`). 모바일 앱은 글꼴 하나로 한글과 영문을 함께 그려야 해서 영문이 들어 있는 LINE Seed를 굵기마다 앱에 넣었고, KS X 1001 한글 2,350자만 남겨 굵기마다 3.4MB를 0.56MB로 줄였습니다(`scripts/subset-fonts.py`).
 
@@ -157,6 +178,10 @@ src/
 | Lexend 글꼴 (웹·PC 앱 영문·숫자) | Bonnie Shaver-Troup, Thomas Jockin 외 | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Lexend) |
 | 함렛(Hahmlet) 글꼴 (웹·PC 앱 한글, 줄인 파일 이름 GaonSans) | The Hahmlet Project Authors(Hypertype) | SIL OFL 1.1 | [hyper-type/hahmlet](https://github.com/hyper-type/hahmlet) |
 | LINE Seed 글꼴 (모바일 앱, 필요한 글자만 남김) | LINE Corporation | SIL OFL 1.1 | [LINE Seed](https://seed.line.me) |
+| Cormorant 글꼴 (어드민 영문 제목) | The Cormorant Project Authors(Christian Thalmann) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Cormorant) (@fontsource/cormorant의 latin 파일) |
+| Jost 글꼴 (어드민 영문 라벨·본문) | The Jost Project Authors(Owen Earl) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Jost) (@fontsource/jost의 latin 파일) |
+| 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목) | The Gowun Batang Project Authors(류양희) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
+| 어드민 디자인 레퍼런스 | Singularity Group B.V. | 레이아웃·색·모션 참고(사용 허락), 그림·글꼴 파일은 복사하지 않음 | [singularitygroup.nl](https://singularitygroup.nl/en/) |
 | Ionicons 아이콘 | Ionic | MIT | [ionic-team/ionicons](https://github.com/ionic-team/ionicons) (쓰는 아이콘만 남겨 GaonIcons로 씀) |
 
-음원과 앨범 아트는 코드로 합성했고, 가수·곡·가사·순위는 가상 데이터입니다.
+음원과 앨범 아트는 코드로 합성했고, 가수·곡·가사·순위는 가상 데이터입니다. 어드민의 블랙홀·별·일식 그림은 CSS·SVG로 직접 그렸고, 데모 사용자 24명(example.com)도 가상 데이터입니다.
