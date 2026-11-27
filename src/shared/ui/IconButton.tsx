@@ -13,6 +13,11 @@ type Props = Omit<PressableProps, 'children' | 'aria-label'> & {
   badge?: string;
 };
 
+/** 글자·숫자 배지는 보이는 글자라 이름에도 넣습니다(WCAG 2.5.3 이름 안의 레이블). 기호(•)는 넣지 않습니다. */
+function accessibleName(label: string, badge?: string) {
+  return badge && /[\p{L}\p{N}]/u.test(badge) && !label.includes(badge) ? `${label} ${badge}` : label;
+}
+
 /** 터치 영역은 아이콘 크기와 상관없이 44px 이상입니다. */
 export function IconButton({ icon, label, size = 24, color, filled = false, badge, disabled, ...rest }: Props) {
   const { theme } = useUnistyles();
@@ -21,7 +26,7 @@ export function IconButton({ icon, label, size = 24, color, filled = false, badg
     <Pressable
       {...rest}
       role="button"
-      aria-label={label}
+      aria-label={accessibleName(label, badge)}
       aria-disabled={disabled ?? undefined}
       disabled={disabled}
       hitSlop={4}
