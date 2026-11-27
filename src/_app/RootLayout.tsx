@@ -13,6 +13,7 @@ import { useThemeStore } from '@/features/change-theme';
 import { restoreLocalArt } from '@/features/import-local';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
+import { webAssetPath } from '@/shared/config';
 import { SkipLink, useLiveReducedMotion } from '@/shared/ui';
 
 import { attachFonts } from './attachFonts';
@@ -78,8 +79,9 @@ export function RootLayout() {
       document.head.append(link);
       return link;
     };
-    const links = [add('/fonts/lexend.css'), add('/fonts/gaon-sans.css')];
-    const cancel = attachFonts('/fonts/gaon-sans-rest.css');
+    // GitHub Pages(/GAON)처럼 하위 경로에 올린 빌드도 그 아래의 fonts/를 찾습니다.
+    const links = [add(webAssetPath('fonts/lexend.css')), add(webAssetPath('fonts/gaon-sans.css'))];
+    const cancel = attachFonts(webAssetPath('fonts/gaon-sans-rest.css'));
     return () => {
       cancel();
       links.forEach((link) => link.remove());

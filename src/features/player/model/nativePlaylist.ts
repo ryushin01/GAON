@@ -138,8 +138,11 @@ export function createNativePlaylist(
   const prepare = async (uri: string) => {
     // 내 FLAC(blob)과 앱에 든 데모 곡(같은 출처)은 화면이 읽어 넘깁니다. 재생기는 공개 미디어 주소만 직접 받습니다.
     if (uri.startsWith('blob:') || isBundled(uri)) {
-      const response = await fetch(uri);
-      return bridge.prepareBytes(await response.arrayBuffer());
+      // 기기 안의 파일이라 다시 받거나 시간을 재지 않습니다(긴 고해상도 곡도 끝까지 읽음). 오류 응답은 HTTPError로 실패합니다.
+      // ky는 이 경우(PC 앱의 비트 퍼펙트 재생)에만 쓰므로 첫 묶음에 넣지 않고 처음 쓸 때 받습니다.
+      const { default: ky } = await import('ky');
+      const bytes = await ky.get(uri, { retry: 0, timeout: false }).arrayBuffer();
+      return bridge.prepareBytes(bytes);
     }
     return bridge.prepareUrl(uri);
   };

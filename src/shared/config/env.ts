@@ -13,3 +13,14 @@ export const PRIVACY_POLICY_URL = 'https://ryushin01.github.io/GAON/privacy.html
 
 /** 이 GitHub 계정의 토큰으로만 소유자 로그인을 받습니다. 보관함은 그 계정의 비공개 Gist에 저장합니다. */
 export const OWNER_GITHUB_LOGIN = 'ryushin01';
+
+/**
+ * 웹 빌드를 올린 기본 경로입니다(app.json `experiments.baseUrl`, GitHub Pages는 `/GAON`, 로컬·PC 앱은 빈 값).
+ * Expo가 빌드할 때 `process.env.EXPO_BASE_URL`에 넣어 줍니다.
+ */
+export const WEB_BASE_PATH = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '');
+
+/** 앱에 든 정적 파일(public/)의 주소를 기본 경로 아래로 만듭니다. 예: `fonts/lexend.css` → `/GAON/fonts/lexend.css` */
+export function webAssetPath(path: string): string {
+  return `${WEB_BASE_PATH}/${path.replace(/^\//, '')}`;
+}

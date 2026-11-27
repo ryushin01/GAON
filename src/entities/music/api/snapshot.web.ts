@@ -1,5 +1,5 @@
 import { restQuery } from '@/shared/api';
-import { MEDIA_BASE_URL } from '@/shared/config';
+import { MEDIA_BASE_URL, webAssetPath } from '@/shared/config';
 
 import { SNAPSHOT_CATALOG, type CatalogData } from './catalogQuery';
 import type { Snapshot } from './snapshotTypes';
@@ -7,8 +7,7 @@ import type { Snapshot } from './snapshotTypes';
 /** 웹 빌드와 PC 앱에 함께 들어가는 데모 미디어 폴더입니다(public/offline-media). */
 function snapshotBaseUrl() {
   // GitHub Pages처럼 하위 경로(/GAON)에 올린 빌드도 같은 폴더를 찾습니다.
-  const basePath = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '');
-  return `${window.location.origin}${basePath}/offline-media`;
+  return `${window.location.origin}${webAssetPath('offline-media')}`;
 }
 
 /**

@@ -54,10 +54,19 @@ export async function saveLocalFile(id: string, ref: LocalFileRef, art?: { mime:
   }
 }
 
+/**
+ * FLAC·앨범 아트를 Blob으로 받습니다. 큰 파일이라 시간 제한을 두지 않고, 실패하면 다시 받지 않고 바로 알립니다
+ * (오프라인 저장이 곡마다 실패를 모아 다시 하기를 보여 줌). 취소하면 signal의 이유(AbortError)로 실패합니다.
+ */
 async function fetchBlob(url: string, signal?: AbortSignal): Promise<Blob> {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`파일을 받지 못했습니다. (${response.status})`);
-  return response.blob();
+  // ky는 오프라인 저장 때만 쓰므로 첫 묶음에 넣지 않고 처음 쓸 때 받습니다(앱에 든 파일이라 오프라인에서도 받음).
+  const { default: ky, isHTTPError } = await import('ky');
+  try {
+    return await ky.get(url, { signal, retry: 0, timeout: false }).blob();
+  } catch (error) {
+    if (isHTTPError(error)) throw new Error(`파일을 받지 못했습니다. (${error.response.status})`);
+    throw error;
+  }
 }
 
 /** 스트리밍 곡을 받아 IndexedDB에 넣습니다(오프라인 저장). 내 FLAC과 같은 자리에 두어 같은 방법으로 재생합니다. */

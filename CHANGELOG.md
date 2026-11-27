@@ -1,5 +1,11 @@
 # 버전 기록
 
+## 1.2.2 - 2026-11-27
+
+- 운영 웹 데모(GitHub Pages `/GAON`)에서 글꼴 CSS(`fonts/lexend.css`·`gaon-sans.css`·`gaon-sans-rest.css`)를 하위 경로 없이 `/fonts/…`로 불러 404가 나고 Lexend·한글 함렛 대신 시스템 글꼴로 보이던 문제를 고침. 앱에 든 파일 주소는 `webAssetPath`(`shared/config`, `experiments.baseUrl`을 따름)로 만듦. 로컬·PC 앱(루트 경로)은 그대로
+- 내 FLAC(blob 주소)·앱에 든 데모 곡을 PC 앱 재생기에 넘길 때와 오프라인 저장할 FLAC·앨범 아트를 받을 때 남아 있던 Fetch API 직접 호출을 ky로 바꿈(`retry: 0`, `timeout: false`). 오류 응답·취소 처리는 같음. ky(gzip 약 11KB)는 처음 쓸 때 받아 첫 묶음 크기는 그대로
+- 검사: Pages와 같은 `/GAON` 하위 경로 빌드에서 글꼴 CSS·파일 상태 200과 계산된 글꼴(Lexend·GaonSans)을 보는 E2E(`pnpm build:web:pages`, `pnpm test:pages`, CI에 포함)와 PC 앱 글꼴 검사, ky로 바꾼 두 곳의 단위 테스트를 더함
+
 ## 1.2.1 - 2026-11-27
 
 - 앱 코드의 HTTP 요청을 Fetch API 직접 호출에서 Apollo Client로 바꿈. GraphQL 서버는 없고 `apollo-link-rest`(RestLink)가 쿼리의 `@rest`대로 REST 주소를 부름(`src/shared/api/rest.ts`·`apolloClient.ts`). 화면과 동작은 같음
