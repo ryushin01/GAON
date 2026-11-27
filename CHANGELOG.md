@@ -3,8 +3,9 @@
 ## 1.2.2 - 2026-11-27
 
 - 운영 웹 데모(GitHub Pages `/GAON`)에서 글꼴 CSS(`fonts/lexend.css`·`gaon-sans.css`·`gaon-sans-rest.css`)를 하위 경로 없이 `/fonts/…`로 불러 404가 나고 Lexend·한글 함렛 대신 시스템 글꼴로 보이던 문제를 고침. 앱에 든 파일 주소는 `webAssetPath`(`shared/config`, `experiments.baseUrl`을 따름)로 만듦. 로컬·PC 앱(루트 경로)은 그대로
+- 「유신 - 빛 (The Light)」 앨범 커버가 디스크 라벨(흑백 블랙홀)과 달리 모든 앨범이 함께 쓰는 기본 그라디언트 그림으로 나오던 문제를 고침. 디스크만 따로 디자인(`disc_labels.py`의 `OVERRIDES`)하고 커버는 기본 생성기(`make_art`)를 그대로 써서 생긴 일로, 블랙홀 그림을 디스크·커버가 함께 쓰게 하고(`black_hole_level`) 공개 미디어와 앱에 든 데모 미디어의 `art/bit.jpg`를 다시 만듦. 다른 앨범은 커버·디스크 파일 연결, 곡과 앨범의 그림 경로, 데모 카탈로그와 공개 카탈로그(파일 크기 말고 같음)를 모두 점검해 빠진 곳이 없음
 - 내 FLAC(blob 주소)·앱에 든 데모 곡을 PC 앱 재생기에 넘길 때와 오프라인 저장할 FLAC·앨범 아트를 받을 때 남아 있던 Fetch API 직접 호출을 ky로 바꿈(`retry: 0`, `timeout: false`). 오류 응답·취소 처리는 같음. ky(gzip 약 11KB)는 처음 쓸 때 받아 첫 묶음 크기는 그대로
-- 검사: Pages와 같은 `/GAON` 하위 경로 빌드에서 글꼴 CSS·파일 상태 200과 계산된 글꼴(Lexend·GaonSans)을 보는 E2E(`pnpm build:web:pages`, `pnpm test:pages`, CI에 포함)와 PC 앱 글꼴 검사, ky로 바꾼 두 곳의 단위 테스트를 더함
+- 검사: Pages와 같은 `/GAON` 하위 경로 빌드에서 글꼴 CSS·파일 상태 200과 계산된 글꼴(Lexend·GaonSans)을 보는 E2E(`pnpm build:web:pages`, `pnpm test:pages`, CI에 포함)와 PC 앱 글꼴 검사, ky로 바꾼 두 곳의 단위 테스트, 데모 미디어의 커버·디스크 연결과 「빛」 커버 디자인 검사를 더함
 
 ## 1.2.1 - 2026-11-27
 

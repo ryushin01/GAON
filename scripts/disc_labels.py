@@ -148,11 +148,18 @@ def footer(img: Image.Image, album: dict, catalog_no: str, ink):
     arc_text(img, info, 0.92, 90, mono_font(17), (*ink, 230), outside=False)
 
 
-def style_black_hole(album, catalog_no, art_path):
-    """흑백 블랙홀: 검은 그림자, 빛나는 광자 고리, 가로지르는 강착 원반."""
-    dx, dy, r, theta = grid()
+def black_hole_level(size: int, seed: int = 7, scale: float = 1.0, grain: float = 0.025) -> np.ndarray:
+    """흑백 블랙홀의 밝기(0~1)입니다. 디스크 라벨과 앨범 커버가 같은 그림을 씁니다.
+
+    scale은 그림 크기에 견준 블랙홀 크기입니다(디스크는 1, 커버는 가장자리가 잘리지 않게 줄임).
+    grain은 필름 같은 잡티의 세기입니다(커버는 JPEG 크기를 줄이려고 약하게).
+    """
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32)
+    half = size / 2
+    dx, dy = (x - half) / half / scale, (y - half) / half / scale
+    r, theta = np.hypot(dx, dy), np.arctan2(dy, dx)
     shadow, photon = 0.5, 0.53
-    level = np.zeros((SIZE, SIZE), np.float32)
+    level = np.zeros((size, size), np.float32)
     # 광자 고리와 위아래로 휘어 보이는 빛
     ring = np.exp(-((r - photon) / 0.01) ** 2)
     lensed = np.exp(-((r - photon - 0.04) / 0.045) ** 2) * (0.3 + 0.7 * np.abs(np.sin(theta)) ** 2)
@@ -167,11 +174,16 @@ def style_black_hole(album, catalog_no, art_path):
     inside = r < shadow
     level[inside] = (band * 0.9 * doppler)[inside]
     # 먼 별
-    rng = np.random.default_rng(7)
-    stars = (rng.random((SIZE, SIZE)) > 0.9985) & (r > 0.62)
+    rng = np.random.default_rng(seed)
+    stars = (rng.random((size, size)) > 0.9985) & (r > 0.62)
     level[stars] = 0.5 + 0.4 * rng.random(int(stars.sum()))
-    grain = rng.normal(0, 0.025, (SIZE, SIZE))
-    gray = np.clip((level + grain) * 255, 0, 255).astype(np.uint8)
+    noise = rng.normal(0, grain, (size, size))
+    return np.clip(level + noise, 0, 1)
+
+
+def style_black_hole(album, catalog_no, art_path):
+    """흑백 블랙홀: 검은 그림자, 빛나는 광자 고리, 가로지르는 강착 원반."""
+    gray = (black_hole_level(SIZE) * 255).astype(np.uint8)
     img = Image.fromarray(np.stack([gray] * 3, -1)).convert("RGBA")
     draw = ImageDraw.Draw(img)
     white = (244, 243, 238)
@@ -180,6 +192,12 @@ def style_black_hole(album, catalog_no, art_path):
     arc_text(img, "유  신", 0.68, -90, serif_font(24), (*white, 220), spacing=1.2)
     footer(img, album, catalog_no, white)
     return finish(img, album, catalog_no, mirror_tint=(0, 0, 0))
+
+
+def cover_black_hole(album: dict, size: int) -> Image.Image:
+    """「빛」 커버: 디스크 라벨과 같은 흑백 블랙홀을 글자 없이 정사각형에 그립니다."""
+    gray = (black_hole_level(size, scale=0.82, grain=0.006) * 255).astype(np.uint8)
+    return Image.fromarray(np.stack([gray] * 3, -1))
 
 
 def style_picture(album, catalog_no, art_path):
@@ -314,6 +332,15 @@ STYLES = {
     "split": style_split,
     "type_ring": style_type_ring,
 }
+
+
+# 디스크를 따로 디자인한 앨범은 커버도 같은 그림으로 만듭니다. 없으면 generate-media.py의 기본 커버를 씁니다.
+COVERS = {"black_hole": cover_black_hole}
+
+
+def cover_for(album: dict):
+    """앨범의 디스크 디자인에 맞춘 커버 함수입니다. 따로 정한 디자인이 없으면 None입니다."""
+    return COVERS.get(OVERRIDES.get(album["id"], ""))
 
 
 def style_for(album: dict, index: int) -> str:

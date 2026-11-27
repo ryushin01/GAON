@@ -21,7 +21,7 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter
 
-from disc_labels import make_disc
+from disc_labels import cover_for, make_disc
 
 # Windows 콘솔의 기본 인코딩(cp1252)으로는 한글을 출력하지 못합니다.
 sys.stdout.reconfigure(encoding="utf-8")
@@ -284,8 +284,12 @@ def hex_rgb(value):
 
 
 def make_art(album, path: Path, seed: int):
-    """글자 없는 정사각형 추상 앨범 아트."""
+    """글자 없는 정사각형 앨범 아트. 디스크를 따로 디자인한 앨범(「빛」의 블랙홀)은 커버도 그 그림을 씁니다."""
     size = 1024
+    cover = cover_for(album)
+    if cover:
+        cover(album, size).save(path, "JPEG", quality=88, optimize=True)
+        return
     rng = random.Random(seed)
     a, b = np.array(hex_rgb(album["colors"][0])), np.array(hex_rgb(album["colors"][1]))
     y, x = np.mgrid[0:size, 0:size] / size
