@@ -70,6 +70,31 @@ test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합�
   await app.close();
 });
 
+test('PC 앱도 앱에 든 글꼴(Lexend·GaonSans) CSS와 파일을 받아 그립니다', async () => {
+  test.setTimeout(120_000);
+  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const app = await _electron.launch({ executablePath: executablePath!, args: [`--user-data-dir=${join(dir, 'data')}`] });
+  const win = await app.firstWindow();
+  const heading = win.getByRole('heading', { name: '빛 (The Light)', level: 2 });
+  await expect(heading).toBeVisible({ timeout: 30_000 });
+  // 앱 안의 없는 파일은 index.html로 돌아와 CSS로 읽히지 않으므로, 규칙(@font-face)이 든 스타일시트 3개가 붙었는지 봅니다.
+  const sheets = () =>
+    win.evaluate(() =>
+      [...document.styleSheets]
+        .filter((sheet) => sheet.href?.includes('/fonts/'))
+        .map((sheet) => ({ path: new URL(sheet.href ?? '').pathname, faces: [...sheet.cssRules].filter((rule) => rule instanceof CSSFontFaceRule).length })),
+    );
+  await expect.poll(async () => (await sheets()).filter((sheet) => sheet.faces > 0).map((sheet) => sheet.path).sort(), { timeout: 15_000 }).toEqual(['/fonts/gaon-sans-rest.css', '/fonts/gaon-sans.css', '/fonts/lexend.css']);
+  const loaded = () =>
+    win.evaluate(async () => {
+      await document.fonts.ready;
+      return [...new Set([...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family.replace(/["']/g, '')))].sort();
+    });
+  await expect.poll(loaded, { timeout: 15_000 }).toEqual(expect.arrayContaining(['GaonSans', 'Lexend']));
+  expect(await win.evaluate(() => document.fonts.check('16px Lexend') && document.fonts.check('16px GaonSans', '가온'))).toBe(true);
+  await app.close();
+});
+
 test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생합니다', async () => {
   test.setTimeout(180_000);
   const dir = mkdtempSync(join(tmpdir(), 'gaon-'));

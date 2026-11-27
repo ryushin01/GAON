@@ -288,4 +288,40 @@ describe('비트 퍼펙트 재생기의 Media Session', () => {
     expect(onMediaPlay).toHaveBeenCalledTimes(1);
     expect(bridge.play).not.toHaveBeenCalled();
   });
+
+  describe('화면이 읽어 넘기는 곡(ky)', () => {
+    const realFetch = global.fetch;
+    afterEach(() => {
+      global.fetch = realFetch;
+    });
+
+    it('내 FLAC(blob 주소)은 바이트로 읽어 재생기에 넘깁니다', async () => {
+      const bytes = new Uint8Array([0x66, 0x4c, 0x61, 0x43]);
+      global.fetch = jest.fn(async () => new Response(bytes, { status: 200 }));
+      const { bridge, list } = setup();
+      list.clear();
+      list.add({ uri: 'blob:gaon-app://app/1234' });
+      list.play();
+      await settle();
+      await settle();
+      expect(bridge.prepareUrl).not.toHaveBeenCalled();
+      const [sent] = bridge.prepareBytes.mock.calls[0] as unknown[];
+      expect(sent).toBeInstanceOf(ArrayBuffer);
+      expect([...new Uint8Array(sent instanceof ArrayBuffer ? sent : new ArrayBuffer(0))]).toEqual([...bytes]);
+      expect(bridge.load).toHaveBeenCalledWith('bytes.name');
+    });
+
+    it('읽지 못하면(오류 응답) 다시 받지 않고 곡을 불러오지 못했다고 알립니다', async () => {
+      global.fetch = jest.fn(async () => new Response('', { status: 404 }));
+      const { bridge, list, onError } = setup();
+      list.clear();
+      list.add({ uri: 'blob:gaon-app://app/gone' });
+      list.play();
+      await settle();
+      await settle();
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      expect(bridge.load).not.toHaveBeenCalled();
+      expect(onError).toHaveBeenCalledWith('곡을 불러오지 못했습니다.');
+    });
+  });
 });

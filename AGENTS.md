@@ -52,12 +52,15 @@ SMOKE_SKIP_REAL=1 pnpm test:native:smoke public-media/audio/glass-city-1.flac pu
 EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web
 pnpm test:e2e        # 프로덕션 웹 빌드, phone·wide·dark, axe
 pnpm test:offline    # 외부 요청을 모두 막고 앱에 든 데모 카탈로그로 화면·재생(e2e/offline.spec.ts)
+EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web:pages
+pnpm test:pages      # Pages와 같은 /GAON 하위 경로 빌드에서 글꼴을 기본 경로로 받는지(e2e/fonts.spec.ts)
 ```
 
 - **오프라인 대체:** 카탈로그를 받지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) `public/offline-media/` 스냅숏(카탈로그 전체, 그림, 데모 곡 FLAC 2개)으로 넘어가고 「오프라인 데모」 안내(`role="status"`)를 띄웁니다. iOS·Android는 카탈로그만 번들에 넣습니다. 카탈로그를 바꾸면 `pnpm media:generate` 뒤 `pnpm media:snapshot`으로 스냅숏을 다시 만듭니다. 자세한 내용은 `docs/development.md`.
 - CI의 `native-windows` 작업은 Windows에서 재생기를 컴파일·검사합니다. 재생기 코드가 바뀐 PR에서는 `오디오 장치 검사`(`audio-device.yml`, Windows 가상 장치 VB-CABLE)도 돕니다.
 - 그 밖: `pnpm test:desktop`(설치본 실행 검사, `GAON_EXECUTABLE` 필요), `pnpm test:native:device`(실제 출력 장치, 소리가 남), `pnpm fonts`(화면 글자가 바뀌면 다시 실행, 빠진 글자는 단위 테스트가 잡음), `pnpm screenshots`.
 - 새 화면은 `e2e/app.spec.ts`의 axe 검사 목록에 더합니다.
+- 앱에 든 정적 파일(`public/`)은 `/fonts/…`처럼 루트 경로로 부르지 않고 `webAssetPath('fonts/…')`(`shared/config`)로 부릅니다. Pages는 `/GAON` 아래라 루트 경로는 404입니다.
 - **Testing Library 원칙:** 구현 세부가 아니라 사용자가 보는 동작을 검사하고, 요소는 역할·이름(`getByRole`)으로 찾습니다. 단위·컴포넌트는 Jest(`jest-expo`) + `@testing-library/react-native`, 화면 흐름은 Playwright E2E(웹 빌드·PC 설치본), 접근성은 axe(`@axe-core/playwright`)로 검사합니다. 버그를 고치면 고치기 전에 실패하는 테스트를 함께 넣습니다.
 
 ## 5. 코드 스타일

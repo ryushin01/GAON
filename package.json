@@ -1,6 +1,6 @@
 {
   "name": "gaon",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "description": "고해상도 FLAC 전용 음악 스트리밍 앱",
@@ -14,6 +14,7 @@
     "media:serve": "node scripts/serve-media.mjs public-media 8787",
     "media:snapshot": "node scripts/snapshot-offline-media.mjs public-media public/offline-media",
     "build:web": "expo export --platform web --output-dir dist",
+    "build:web:pages": "node scripts/build-web-pages.mjs dist-pages /GAON",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "lint:fsd": "steiger src",
@@ -23,6 +24,7 @@
     "test:e2e": "playwright test --project=phone --project=wide --project=dark",
     "test:desktop": "playwright test --project=desktop-app",
     "test:offline": "playwright test --project=offline",
+    "test:pages": "PAGES_E2E=1 playwright test --project=pages",
     "screenshots": "SCREENSHOTS=1 playwright test --project=screenshots",
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build",
@@ -57,6 +59,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
     "graphql": "^16.15.0",
+    "ky": "^2.2.0",
     "qs": "^6.17.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -113,10 +116,11 @@
       "/node_modules/",
       "/e2e/",
       "/dist/",
+      "/dist-pages/",
       "/release/"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-unistyles|react-native-nitro-modules|zustand|standard-navigation))"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-unistyles|react-native-nitro-modules|zustand|standard-navigation|ky))"
     ]
   }
 }
