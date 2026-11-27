@@ -266,6 +266,21 @@ test('TOP 100은 100곡을 순위대로 보여 주고 장르로 거릅니다', a
   await expectNoOverflow(page);
 });
 
+test('넓힌 카탈로그의 앨범·가수도 고유 커버와 디스크로 나오고, TOP 100에 여러 장르가 섞입니다', async ({ page }) => {
+  const loadedArt = (pattern: string) =>
+    page.evaluate((p) => [...document.images].filter((img) => (img.currentSrc || img.src).includes(p) && img.complete && img.naturalWidth > 0).length, pattern);
+  await page.goto('/album/more-07');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => loadedArt('/art/more-07.jpg'), { timeout: 15_000 }).toBeGreaterThan(0);
+  await page.goto('/artist/' + encodeURIComponent('붉은 활주로'));
+  await expect(page.getByRole('heading', { name: '붉은 활주로' }).first()).toBeVisible();
+  await expect.poll(() => loadedArt('/art/more-'), { timeout: 15_000 }).toBeGreaterThan(0);
+  await openChart(page);
+  for (const genre of ['힙합', 'OST', '클래식']) await expect(page.getByRole('button', { name: genre, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'OST', exact: true }).click();
+  await expect(page.getByText('100곡')).toBeHidden();
+});
+
 test('앨범 프레임은 정사각형입니다', async ({ page }) => {
   await openChart(page);
   const frames = page.locator('[data-testid="album-art"], [data-testid="disc"]');

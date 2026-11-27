@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.2.2-0A0A0A)
+![version](https://img.shields.io/badge/version-1.3.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -33,6 +33,12 @@
 |---|---|
 | <img src="docs/images/mobile-player.jpg" alt="모바일 플레이어의 앨범 아트 디스크와 재생 조작 버튼" width="240"> | <img src="docs/images/mobile-library.jpg" alt="보관함의 내 FLAC 탭과 파일 가져오기 버튼" width="240"> |
 
+### 앨범 커버와 CD 라벨
+
+가상 앨범 100장의 커버(위)와 CD 라벨(아래)입니다. 모두 코드로 그렸고(`scripts/cover_art.py`, `scripts/disc_labels.py`), 장르마다 그림 방식과 앨범마다 색이 달라 같은 그림이 없습니다.
+
+![가상 앨범 100장의 정사각형 커버와 CD 라벨을 격자로 모은 그림](docs/images/catalog-covers.jpg)
+
 ## 주요 기능
 
 | 기능 | 내용 |
@@ -46,7 +52,7 @@
 | 테마 | 라이트, 다크, 시스템 설정 따르기 |
 | 보관함 | 좋아요, 최근 재생, 플레이리스트 (앱을 다시 켜도 유지) |
 | 계정 | 카카오·Google·GitHub 소셜 로그인 구현 (공개 데모는 데모 로그인), 소유자 계정은 비공개 Gist로 보관함 동기화 |
-| 카탈로그 | 곡·앨범·가수 상세, 피처링과 작사·작곡·편곡 크레딧, 통합 검색(띄어쓰기 무시, 초성 검색) |
+| 카탈로그 | 가상 가수 85명·앨범 100장·곡 345곡(발라드·록·힙합·R&B·재즈·클래식·일렉트로닉·인디·OST 등 15장르, 정규·미니·싱글·OST·라이브, 2008~2026년). 앨범마다 장르에 맞춘 고유 커버와 CD 라벨, 곡·앨범·가수 상세, 피처링과 작사·작곡·편곡 크레딧, 통합 검색(띄어쓰기 무시, 초성 검색) |
 | 오프라인 데모 | 공개 미디어 서버에 닿지 못하면(인터넷 끊김, 시간 초과) 앱에 든 데모 카탈로그로 자동 전환, 화면 위에 「오프라인 데모」 안내. 웹·PC 앱은 앨범 아트·디스크 라벨과 「빛 (The Light)」 1·2번 곡까지 앱에 들어 있어 인터넷 없이 재생 |
 | 접근성 | 키보드 조작, 본문 바로가기, 스크린 리더 이름과 알림, 입력 오류 연결, 색과 무관한 순위 변동 표시 |
 

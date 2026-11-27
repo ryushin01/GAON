@@ -2,7 +2,7 @@
   "expo": {
     "name": "GAON",
     "slug": "gaon",
-    "version": "1.2.2",
+    "version": "1.3.0",
     "scheme": "gaon",
     "orientation": "default",
     "icon": "./assets/icon.png",

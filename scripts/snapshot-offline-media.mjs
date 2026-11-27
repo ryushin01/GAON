@@ -5,7 +5,7 @@
 //   pnpm media:snapshot            # public-media → public/offline-media
 //
 // 카탈로그·앨범 아트·디스크 라벨은 모두 넣고, 음원은 용량 때문에 BUNDLED_AUDIO의 곡만 넣습니다
-// (같은 앨범의 두 곡이라 갭리스 재생도 확인할 수 있음).
+// (같은 앨범의 두 곡이라 갭리스 재생도 확인할 수 있음). 그림은 생성기가 만든 720px 작은 그림(public-media/offline)을 씁니다.
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -27,8 +27,9 @@ for (const audio of BUNDLED_AUDIO) {
 
 rmSync(target, { recursive: true, force: true });
 mkdirSync(path.join(target, 'audio'), { recursive: true });
-cpSync(path.join(source, 'art'), path.join(target, 'art'), { recursive: true });
-cpSync(path.join(source, 'disc'), path.join(target, 'disc'), { recursive: true });
+const images = existsSync(path.join(source, 'offline', 'art')) ? path.join(source, 'offline') : source;
+cpSync(path.join(images, 'art'), path.join(target, 'art'), { recursive: true });
+cpSync(path.join(images, 'disc'), path.join(target, 'disc'), { recursive: true });
 for (const audio of BUNDLED_AUDIO) copyFileSync(path.join(source, audio), path.join(target, audio));
 // 앱은 bundledAudio에 있는 곡만 앱 안의 주소로, 나머지는 공개 미디어 주소로 재생합니다.
 writeFileSync(path.join(target, 'catalog.json'), `${JSON.stringify({ ...catalog, bundledAudio: BUNDLED_AUDIO })}\n`);
