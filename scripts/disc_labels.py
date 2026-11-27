@@ -27,9 +27,9 @@ PRINT_EDGE = 0.985
 # 장르마다 어울리는 실제 음반 디자인 방식입니다.
 GENRE_STYLES = {
     "발라드": ["picture", "spot"],
-    "R&B": ["picture", "split"],
-    "재즈": ["minimal_dark", "minimal_light"],
-    "클래식": ["minimal_light", "minimal_dark"],
+    "R&B": ["picture", "split", "type_ring"],
+    "재즈": ["minimal_dark", "picture", "spot"],
+    "클래식": ["minimal_light", "picture", "silver"],
     "포크": ["spot", "silver"],
     "인디": ["split", "silver"],
     "록": ["split", "spot"],
@@ -37,10 +37,10 @@ GENRE_STYLES = {
     "댄스": ["type_ring", "target"],
     "신스팝": ["target", "picture"],
     "시티팝": ["spot", "picture"],
-    "힙합": ["vinyl", "split"],
+    "힙합": ["vinyl", "split", "picture"],
     "로파이": ["vinyl", "silver"],
     "앰비언트": ["silver", "minimal_light"],
-    "OST": ["picture", "minimal_dark"],
+    "OST": ["picture", "target", "spot"],
 }
 
 # 앨범마다 따로 정한 디자인입니다.

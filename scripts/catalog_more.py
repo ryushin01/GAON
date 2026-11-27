@@ -141,7 +141,8 @@ def hex_color(h: float, s: float, v: float) -> str:
 def album_colors(genre: str, rng: random.Random) -> tuple[str, str]:
     """장르 색 범위 안에서 앨범마다 다른 진한 색·밝은 색 한 쌍을 고릅니다."""
     lo, hi = GENRE_HUES.get(genre, (0.55, 0.7))
-    h = rng.uniform(lo, hi)
+    # 장르 색을 기준으로 하되 앨범마다 꽤 다른 색이 나오도록 범위를 넓게 잡습니다.
+    h = rng.uniform(lo - 0.12, hi + 0.12)
     dark = hex_color(h, rng.uniform(0.55, 0.9), rng.uniform(0.18, 0.42))
     light = hex_color(h + rng.uniform(-0.12, 0.18), rng.uniform(0.25, 0.7), rng.uniform(0.75, 0.98))
     return dark, light
@@ -182,6 +183,11 @@ def build_more_albums(song, notes, used_titles: set[str], seconds: int):
                                arrangers=[rng.choice(WRITERS_MORE)]))
         # 2008~2026년이 고르게 섞이도록 돌려 가며 정합니다.
         year = 2008 + (n * 7) % 19
+
+        def released(y: int) -> str:
+            # 올해 앨범은 「빛 (The Light)」(2026-10-24)보다 앞서 나온 것으로 둬, 홈의 최신 앨범 첫 자리를 지킵니다.
+            month, day = rng.randint(1, 12), rng.randint(1, 28)
+            return f"{y}-{min(month, 9) if y == 2026 else month:02d}-{day:02d}"
         rate = [96000, 88200, 192000, 96000][n % 4]
         album_title = title(genre)
         if album_type == "라이브":
@@ -190,7 +196,7 @@ def build_more_albums(song, notes, used_titles: set[str], seconds: int):
             album_title = f"{album_title} OST"
         albums.append({
             "id": f"more-{n + 1:02d}", "title": album_title, "artists": [name], "albumType": album_type, "genre": genre,
-            "agency": rng.choice(AGENCIES_MORE), "released": f"{year}-{rng.randint(1, 12):02d}-{rng.randint(1, 28):02d}",
+            "agency": rng.choice(AGENCIES_MORE), "released": released(year),
             "rate": rate, "bpm": rng.randint(62, 132), "root": rng.choice(notes), "colors": album_colors(genre, rng),
             "seconds": seconds, "tracks": tracks,
         })

@@ -311,6 +311,198 @@ def synthpop(a, b, rng):
     return overlay(base, sun)
 
 
+def watercolor(a, b, rng):
+    """발라드 변형: 번지는 물감 얼룩 여러 겹."""
+    base = Image.new("RGB", (SIZE, SIZE), mix(b, (255, 255, 255), 0.55))
+
+    def washes(d, _):
+        for i in range(9):
+            r = rng.randint(140, 320)
+            x, y = rng.randint(80, 940), rng.randint(80, 940)
+            color = mix(a, b, rng.random())
+            d.ellipse((x - r, y - r * 0.8, x + r, y + r * 0.8), fill=(*color, rng.randint(60, 130)))
+    return grain(overlay(base, washes, blur=26), rng, 4)
+
+
+def moon_horizon(a, b, rng):
+    """발라드·앰비언트 변형: 큰 달과 잔잔한 물."""
+    base = gradient(mix(a, (0, 0, 0), 0.3), mix(b, a, 0.5), angle=1.57, power=1.2)
+
+    def moon(d, _):
+        cx, cy, r = rng.randint(360, 660), rng.randint(280, 420), rng.randint(110, 170)
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*mix(b, (255, 255, 255), 0.75), 255))
+        water = rng.randint(600, 700)
+        d.rectangle((0, water, SIZE, SIZE), fill=(*mix(a, (0, 0, 0), 0.45), 255))
+        for i in range(18):
+            y = water + 10 + i * 20
+            w = r * (1.1 - i / 22) * rng.uniform(0.7, 1.1)
+            d.line((cx - w, y, cx + w, y), fill=(*mix(b, (255, 255, 255), 0.6), 200 - i * 9), width=3)
+    return overlay(base, moon)
+
+
+def shatter(a, b, rng):
+    """록 변형: 가운데서 갈라지는 금과 굵은 고리."""
+    base = radial(mix(b, (255, 255, 255), 0.2), mix(a, (0, 0, 0), 0.6), 0.5, 0.5, 0.7)
+
+    def cracks(d, _):
+        cx, cy = rng.randint(380, 640), rng.randint(380, 640)
+        for i in range(rng.randint(14, 22)):
+            ang = rng.uniform(0, 2 * math.pi)
+            x, y = cx, cy
+            for _ in range(6):
+                nx, ny = x + math.cos(ang) * rng.randint(60, 140), y + math.sin(ang) * rng.randint(60, 140)
+                d.line((x, y, nx, ny), fill=(10, 10, 10, 230), width=rng.randint(3, 8))
+                x, y, ang = nx, ny, ang + rng.uniform(-0.5, 0.5)
+        for k in range(3):
+            r = 160 + k * 120
+            d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(*b, 160), width=14 - k * 4)
+    return grain(overlay(base, cracks), rng, 12)
+
+
+def graffiti(a, b, rng):
+    """힙합 변형: 비스듬한 굵은 붓 자국과 흘러내린 물감."""
+    base = Image.new("RGB", (SIZE, SIZE), mix(a, (30, 30, 30), 0.5))
+
+    def paint(d, _):
+        for i in range(5):
+            y = rng.randint(120, 860)
+            color = b if i % 2 == 0 else mix(b, (255, 255, 255), 0.6)
+            d.polygon([(-40, y), (SIZE + 40, y - rng.randint(60, 200)), (SIZE + 40, y - rng.randint(0, 40) + 90), (-40, y + 90)], fill=(*color, 220))
+            for _ in range(5):
+                x = rng.randint(40, 980)
+                d.rectangle((x, y + 60, x + 10, y + 60 + rng.randint(60, 220)), fill=(*color, 200))
+    return grain(overlay(base, paint), rng, 10)
+
+
+def orbs(a, b, rng):
+    """R&B 변형: 겹친 매끈한 빛의 구."""
+    base = gradient(mix(a, (0, 0, 0), 0.35), a, angle=0.8)
+
+    def glow(d, _):
+        for i in range(3):
+            r = rng.randint(200, 340)
+            x, y = rng.randint(200, 820), rng.randint(200, 820)
+            d.ellipse((x - r, y - r, x + r, y + r), fill=(*mix(b, (255, 200, 230), i / 3), 150))
+    return overlay(base, glow, blur=50)
+
+
+def tiles(a, b, rng):
+    """재즈 변형: 서로 다른 색의 사각 타일과 굵은 선."""
+    base = Image.new("RGB", (SIZE, SIZE), (18, 18, 22))
+
+    def grid(d, _):
+        n = rng.choice([3, 4])
+        cell = SIZE // n
+        palette = [a, b, mix(a, b, 0.5), (236, 230, 216), mix(b, (0, 0, 0), 0.4)]
+        for i in range(n):
+            for j in range(n):
+                if rng.random() < 0.8:
+                    d.rectangle((i * cell + 8, j * cell + 8, (i + 1) * cell - 8, (j + 1) * cell - 8), fill=(*rng.choice(palette), 255))
+        d.line((0, rng.randint(100, 900), SIZE, rng.randint(100, 900)), fill=(236, 230, 216, 255), width=10)
+    return grain(overlay(base, grid), rng, 5)
+
+
+def arches(a, b, rng):
+    """클래식 변형: 금빛 아치가 이어진 회랑."""
+    base = gradient(mix(b, (250, 244, 232), 0.5), mix(a, (40, 30, 20), 0.4), angle=1.57, power=1.3)
+
+    def colonnade(d, _):
+        n = rng.choice([3, 4, 5])
+        w = SIZE / n
+        top = rng.randint(220, 380)
+        for i in range(n):
+            x0 = i * w + w * 0.15
+            x1 = (i + 1) * w - w * 0.15
+            d.rectangle((x0, top + (x1 - x0) / 2, x1, SIZE), fill=(*mix(a, (0, 0, 0), 0.35), 235))
+            d.pieslice((x0, top, x1, top + (x1 - x0)), 180, 360, fill=(*mix(a, (0, 0, 0), 0.35), 235))
+            d.arc((x0 - 10, top - 10, x1 + 10, top + (x1 - x0) + 10), 180, 360, fill=(196, 160, 92, 255), width=6)
+    return grain(overlay(base, colonnade), rng, 5)
+
+
+def staff(a, b, rng):
+    """클래식 변형: 오선과 흩어진 음표 점."""
+    base = Image.new("RGB", (SIZE, SIZE), mix(b, (248, 242, 230), 0.7))
+
+    def lines(d, _):
+        for g in range(3):
+            top = 180 + g * 260
+            for k in range(5):
+                y = top + k * 22
+                d.line((60, y, SIZE - 60, y + rng.randint(-20, 20)), fill=(*mix(a, (20, 20, 20), 0.4), 200), width=3)
+            for _ in range(rng.randint(6, 12)):
+                x, y = rng.randint(80, 940), top + rng.randint(-20, 110)
+                d.ellipse((x - 14, y - 10, x + 14, y + 10), fill=(*a, 255))
+                d.line((x + 13, y, x + 13, y - 80), fill=(*a, 255), width=4)
+    return grain(overlay(base, lines), rng, 4)
+
+
+def equalizer(a, b, rng):
+    """일렉트로닉 변형: 빛나는 이퀄라이저 막대."""
+    base = gradient((8, 8, 18), mix(a, (0, 0, 0), 0.5), angle=1.57)
+
+    def bars(d, _):
+        n = rng.choice([16, 24, 32])
+        w = SIZE / n
+        for i in range(n):
+            h = abs(math.sin(i * 0.4 + rng.random())) * rng.uniform(250, 700) + 60
+            color = mix(b, (255, 255, 255), i / n * 0.5)
+            d.rectangle((i * w + 4, SIZE / 2 - h / 2, (i + 1) * w - 4, SIZE / 2 + h / 2), fill=(*color, 220))
+    glow = overlay(base, bars, blur=10)
+    return overlay(glow, bars)
+
+
+def collage(a, b, rng):
+    """인디 변형: 찢은 종이 띠를 겹친 콜라주."""
+    base = Image.new("RGB", (SIZE, SIZE), (232, 226, 210))
+
+    def strips(d, _):
+        for i in range(7):
+            y = rng.randint(0, SIZE)
+            h = rng.randint(60, 200)
+            color = [a, b, mix(a, b, 0.5), (40, 40, 40)][i % 4]
+            pts = [(x, y + rng.randint(-12, 12)) for x in range(-20, SIZE + 40, 40)] + [(x, y + h + rng.randint(-12, 12)) for x in range(SIZE + 20, -40, -40)]
+            d.polygon(pts, fill=(*color, 215))
+    return grain(overlay(base, strips), rng, 12)
+
+
+def skyline(a, b, rng):
+    """OST 변형: 노을 진 도시 실루엣."""
+    base = gradient(mix(b, (255, 210, 170), 0.4), mix(a, (0, 0, 0), 0.2), angle=1.57)
+
+    def city(d, _):
+        x = 0
+        while x < SIZE:
+            w, h = rng.randint(40, 110), rng.randint(120, 460)
+            d.rectangle((x, SIZE - h, x + w, SIZE), fill=(*mix(a, (0, 0, 0), 0.6), 255))
+            for wy in range(SIZE - h + 20, SIZE - 20, 30):
+                if rng.random() < 0.3:
+                    d.rectangle((x + 10, wy, x + 18, wy + 10), fill=(255, 220, 150, 230))
+            x += w + rng.randint(0, 12)
+    return overlay(base, city)
+
+
+def hills(a, b, rng):
+    """포크 변형: 굽이진 언덕과 해."""
+    base = gradient(mix(b, (255, 244, 220), 0.5), mix(b, a, 0.3), angle=1.57)
+
+    def land(d, _):
+        sx, sy = rng.randint(200, 820), rng.randint(180, 340)
+        d.ellipse((sx - 90, sy - 90, sx + 90, sy + 90), fill=(255, 236, 190, 255))
+        for k in range(4):
+            top = 520 + k * 110
+            pts = [(0, SIZE)] + [(x, top + 70 * math.sin(x / 210 + k * 1.7 + rng.random())) for x in range(0, SIZE + 40, 40)] + [(SIZE, SIZE)]
+            d.polygon(pts, fill=(*mix(a, (30, 50, 20), 0.15 + k * 0.17), 255))
+    return grain(overlay(base, land), rng, 7)
+
+
+VARIANTS = {
+    "발라드": ["ballad", "watercolor", "moon_horizon"], "록": ["rock", "shatter"], "힙합": ["hiphop", "graffiti"],
+    "R&B": ["rnb", "orbs"], "재즈": ["jazz", "tiles"], "클래식": ["classical", "arches", "staff"],
+    "일렉트로닉": ["electronic", "equalizer"], "인디": ["indie", "collage"], "OST": ["ost", "skyline", "moon_horizon"],
+    "포크": ["folk", "hills"], "앰비언트": ["ambient", "moon_horizon"],
+}
+
+
 GENRE_ART = {
     "발라드": ballad, "록": rock, "힙합": hiphop, "R&B": rnb, "재즈": jazz, "클래식": classical, "일렉트로닉": electronic,
     "인디": indie, "OST": ost, "포크": folk, "시티팝": citypop, "댄스": dance, "로파이": lofi, "앰비언트": ambient, "신스팝": synthpop,
@@ -321,7 +513,10 @@ def make_cover(album: dict, seed: int) -> Image.Image:
     """장르에 맞는 그림을 앨범마다 다른 색·씨앗으로 그립니다. 라이브 앨범은 무대 조명 띠를 더합니다."""
     rng = random.Random(seed)
     a, b = rgb(album["colors"][0]), rgb(album["colors"][1])
-    img = GENRE_ART.get(album["genre"], ballad)(a, b, rng).convert("RGB")
+    # 같은 장르라도 앨범마다 그림 방식이 달라지도록 변형을 돌려 씁니다.
+    names = VARIANTS.get(album["genre"])
+    draw = globals()[names[seed % len(names)]] if names else GENRE_ART.get(album["genre"], ballad)
+    img = draw(a, b, rng).convert("RGB")
     if album.get("albumType") == "라이브":
         def stage(d, _):
             for i in range(4):
