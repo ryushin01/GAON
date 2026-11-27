@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { restQuery } from '@/shared/api';
 import { MEDIA_BASE_URL } from '@/shared/config';
 import { matchesSearch } from '@/shared/lib';
 
 import type { Album, Artist, Catalog, LyricLine, Track } from '../model/types';
 
+import { REMOTE_CATALOG, type CatalogData } from './catalogQuery';
 import { readSnapshot } from './snapshot';
 
 type RawTrack = Omit<Track, 'source' | 'format' | 'uri' | 'artUri' | 'discUri'> & {
@@ -50,28 +52,36 @@ export function toCatalog(
   };
 }
 
+/**
+ * RestLink는 catalog.json에 없는 필드를 null로 채우고 맨 위에 __typename을 붙입니다.
+ * 받은 JSON과 같은 모양이 되도록 둘 다 지웁니다(없는 선택 필드는 원래처럼 undefined).
+ */
+function withoutRestFillers(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutRestFillers);
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key, field]) => field !== null && key !== '__typename')
+      .map(([key, field]) => [key, withoutRestFillers(field)]),
+  );
+}
+
 /** 형식이 어긋나면 화면을 그리다 깨지는 대신 불러오기 실패로 안내합니다. */
 export function parseRawCatalog(value: unknown): RawCatalog {
-  const raw = value as Partial<RawCatalog> | null;
+  const raw = withoutRestFillers(value) as Partial<RawCatalog> | null;
   if (!raw || !Array.isArray(raw.artists) || !Array.isArray(raw.albums) || !Array.isArray(raw.tracks)) {
     throw new Error('카탈로그 형식이 올바르지 않습니다.');
   }
   return raw as RawCatalog;
 }
 
-/** 공개 미디어 서버가 이 시간 안에 답하지 않으면 앱에 든 데모 카탈로그로 넘어갑니다. */
-const REMOTE_TIMEOUT_MS = 8000;
-
+/** 공개 미디어의 catalog.json을 Apollo 쿼리로 읽습니다. 8초 시간 초과는 Apollo 클라이언트(shared/api)가 겁니다. */
 async function fetchRemoteCatalog(): Promise<Catalog> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REMOTE_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${MEDIA_BASE_URL}/catalog.json`, { signal: controller.signal });
-    if (!response.ok) throw new Error(`카탈로그를 불러오지 못했습니다. (${response.status})`);
-    return toCatalog(parseRawCatalog(await response.json()));
-  } finally {
-    clearTimeout(timer);
-  }
+  // Pages의 HTML이 미리 받아 둔 응답(preload)을 그대로 쓰도록, 브라우저 fetch 기본값과 같은 Accept로 요청합니다.
+  const data = await restQuery<CatalogData>(REMOTE_CATALOG, { headers: { Accept: '*/*' } });
+  // 없는 파일(404)은 RestLink가 null로 돌려줍니다. 받지 못한 것과 같이 다룹니다.
+  if (!data?.catalog) throw new Error('카탈로그를 불러오지 못했습니다. (404)');
+  return toCatalog(parseRawCatalog(data.catalog));
 }
 
 /**

@@ -158,6 +158,7 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 
 - 카탈로그는 앱 입구(`src/_app/prefetch.ts`)에서 바로 요청하고, Pages 배포는 HTML에 미리 받기 태그를 넣습니다.
 - Supabase SDK는 로그인 키가 있는 빌드에서 처음 필요할 때만 받습니다(`getSupabase`).
+- HTTP 요청은 Apollo Client(`apollo-link-rest`)로 보냅니다(`shared/api/rest.ts`). Apollo·GraphQL 파서(gzip 약 210KB)는 첫 요청 때 따로 받는 묶음(`apolloClient.ts`)이라 첫 묶음에 들지 않습니다. Jest는 `import()`를 실행하지 못해 테스트에서만 `@babel/plugin-transform-dynamic-import`로 바꿉니다(`babel.config.js`).
 - 홈의 가운데 디스크 이미지를 혼자 먼저 받습니다(`shared/lib/firstImage.ts`). 옆 디스크와 아래 구역의 이미지는 그 이미지가 도착한 뒤에 받고, 오지 않으면 4초 뒤에 받습니다.
 - 한글 웹 글꼴(함렛)은 화면 글자 파일만 먼저 받고, 나머지 조각 CSS는 페이지를 다 받은 뒤 한가할 때 붙입니다(`src/_app/attachFonts.ts`).
 - 첫 묶음(gzip 약 520KB)의 대부분은 expo-router, React Native Web, Reanimated, react-dom입니다. Supabase(약 900KB 원본)는 따로 늦게 받고, 설정 화면의 `expo-web-browser`도 그 화면 묶음에만 있습니다. Reanimated가 Worklets 버전 확인에 `semver`를 함께 싣지만 라이브러리 안쪽이라 그대로 둡니다.
