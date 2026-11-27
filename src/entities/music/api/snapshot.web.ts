@@ -1,5 +1,7 @@
+import { restQuery } from '@/shared/api';
 import { MEDIA_BASE_URL } from '@/shared/config';
 
+import { SNAPSHOT_CATALOG, type CatalogData } from './catalogQuery';
 import type { Snapshot } from './snapshotTypes';
 
 /** 웹 빌드와 PC 앱에 함께 들어가는 데모 미디어 폴더입니다(public/offline-media). */
@@ -15,9 +17,9 @@ function snapshotBaseUrl() {
  */
 export async function readSnapshot(): Promise<Snapshot> {
   const baseUrl = snapshotBaseUrl();
-  const response = await fetch(`${baseUrl}/catalog.json`);
-  if (!response.ok) throw new Error(`데모 카탈로그를 불러오지 못했습니다. (${response.status})`);
-  const raw: unknown = await response.json();
+  const data = await restQuery<CatalogData, { url: string }>(SNAPSHOT_CATALOG, { variables: { url: `${baseUrl}/catalog.json` } });
+  const raw = data?.catalog;
+  if (!raw) throw new Error('데모 카탈로그를 불러오지 못했습니다. (404)');
   const bundled = new Set(bundledAudioOf(raw));
   return { raw, baseUrl, audioBaseFor: (audioPath) => (bundled.has(audioPath) ? baseUrl : MEDIA_BASE_URL) };
 }

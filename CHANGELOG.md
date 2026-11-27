@@ -1,5 +1,14 @@
 # 버전 기록
 
+## 1.2.1 - 2026-11-27
+
+- 앱 코드의 HTTP 요청을 Fetch API 직접 호출에서 Apollo Client로 바꿈. GraphQL 서버는 없고 `apollo-link-rest`(RestLink)가 쿼리의 `@rest`대로 REST 주소를 부름(`src/shared/api/rest.ts`·`apolloClient.ts`). 화면과 동작은 같음
+- Apollo Client와 GraphQL 파서(gzip 약 210KB)는 첫 묶음에 넣지 않고 첫 요청 때 따로 받음(첫 묶음은 약 4KB만 늘어남). 앱에 든 파일이라 인터넷이 끊겨도 받음
+- 음악 카탈로그(가수·앨범·곡·가사)는 `catalog.json`을 읽는 GraphQL 쿼리로 모양을 정함(`src/entities/music/api/catalogQuery.ts`). 앱에 든 웹·PC 데모 카탈로그도 같은 쿼리로 읽음. 공개 미디어에 닿지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) 데모 카탈로그로 넘어가는 동작은 그대로
+- GitHub REST(보관함 Gist 읽기·만들기·고치기, 잘린 Gist 원본, 최신 PC 설치본 확인)도 Apollo 쿼리·뮤테이션으로 부름. 오류 안내(401·403·404 등)는 같음
+- 화면별 다시 받기 시점·재시도는 그대로 TanStack Query가 정하고 Apollo 캐시는 쓰지 않음(`no-cache`). 내 FLAC·앱에 든 데모 곡·오프라인 저장처럼 파일(blob)을 받는 요청은 fetch 그대로
+- 검사: 오프라인 대체(404·형식 오류·8초 시간 초과)·웹 데모 카탈로그·GitHub 오류 안내 단위 테스트를 더함
+
 ## 1.2.0 - 2026-11-23
 
 - 웹 데모에 검색·공유용 정보를 더함: 한국어 제목·설명, canonical(`https://ryushin01.github.io/GAON/`), Open Graph·트위터 카드(`og:image` 포함), JSON-LD(`WebSite`·`SoftwareApplication`), 스크립트가 꺼진 환경을 위한 `<noscript>` 안내 문장. 화면은 그대로

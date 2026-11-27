@@ -48,15 +48,48 @@ describe('오프라인 대체', () => {
   });
 
   it('서버가 오류로 답해도 데모 카탈로그로 넘어갑니다', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    global.fetch = jest.fn().mockResolvedValue(new Response('', { status: 503 }));
     expect((await fetchCatalog()).snapshot).toBe(true);
   });
 
   it('공개 미디어를 받으면 데모 표시가 없습니다', async () => {
-    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, json: async () => raw });
+    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify(raw), { status: 200 }));
     const catalog = await fetchCatalog();
     expect(catalog.snapshot).toBeUndefined();
     expect(catalog.tracks[0].uri).toMatch(/\/audio\/t1\.flac$/);
+  });
+
+  it('카탈로그 파일이 없어도(404) 데모 카탈로그로 넘어갑니다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response('Not Found', { status: 404 }));
+    expect((await fetchCatalog()).snapshot).toBe(true);
+  });
+
+  it('형식이 어긋난 카탈로그를 받으면 데모 카탈로그로 넘어갑니다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify({ artists: [] }), { status: 200 }));
+    expect((await fetchCatalog()).snapshot).toBe(true);
+  });
+
+  it('공개 미디어가 8초 안에 답하지 않으면 데모 카탈로그로 넘어갑니다', async () => {
+    jest.useFakeTimers();
+    try {
+      global.fetch = jest.fn().mockReturnValue(new Promise<Response>(() => undefined));
+      const pending = fetchCatalog();
+      await jest.advanceTimersByTimeAsync(8000);
+      expect((await pending).snapshot).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('받은 카탈로그에 없는 선택 필드는 비워 둡니다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify(raw), { status: 200 }));
+    const catalog = await fetchCatalog();
+    expect(catalog.albumsById.get('a')?.discUri).toBeUndefined();
+    const track = catalog.tracksById.get('t1');
+    // catalog.json에 없는 발매일·좋아요 수는 null이 아니라 없는 값입니다.
+    expect(track && 'released' in track).toBe(false);
+    expect(track && 'likes' in track).toBe(false);
+    expect(track?.lyrics).toEqual([]);
   });
 
   it('음원 기준 주소를 곡마다 정할 수 있습니다', () => {
