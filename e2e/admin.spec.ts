@@ -44,19 +44,26 @@ test('입장 화면에 데모 안내·초기화 안내가 있고, 인터넷 없�
   await axe(page);
 });
 
-test('관리자로 둘러보면 모든 화면이 내용과 함께 뜨고 axe 위반이 없습니다', async ({ page }) => {
+test('대시보드가 지표와 함께 뜨고 axe 위반이 없습니다', async ({ page }) => {
   await enter(page);
   await expect(page.getByText('공개 곡')).toBeVisible();
   await expect(page.getByRole('heading', { name: '좋아요가 많은 곡' })).toBeVisible();
   await axe(page);
+});
 
+test('카탈로그가 앨범 아트와 함께 뜨고 axe 위반이 없습니다', async ({ page }) => {
+  await enter(page);
   await go(page, '카탈로그');
   await expect(page).toHaveTitle('음악 카탈로그 - GAON 어드민');
   await expect(page.getByRole('button', { name: '수정 빛 (The Light)' })).toBeVisible();
-  const art = await page.evaluate(() => [...document.images].filter((img) => img.src.includes('/media/art/') && img.complete && img.naturalWidth > 0).length);
-  expect(art).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => [...document.images].filter((img) => img.src.includes('/media/art/') && img.complete && img.naturalWidth > 0).length))
+    .toBeGreaterThan(0);
   await axe(page);
+});
 
+test('TOP 100·사용자·게시 화면이 내용과 함께 뜨고 axe 위반이 없습니다', async ({ page }) => {
+  await enter(page);
   await go(page, 'TOP 100');
   await expect(page.getByRole('list', { name: 'TOP 100 순위' }).getByRole('listitem')).toHaveCount(100);
   await axe(page);
