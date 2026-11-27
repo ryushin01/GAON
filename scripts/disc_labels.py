@@ -40,6 +40,7 @@ GENRE_STYLES = {
     "힙합": ["vinyl", "split"],
     "로파이": ["vinyl", "silver"],
     "앰비언트": ["silver", "minimal_light"],
+    "OST": ["picture", "minimal_dark"],
 }
 
 # 앨범마다 따로 정한 디자인입니다.

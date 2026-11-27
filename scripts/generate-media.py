@@ -21,6 +21,8 @@ import numpy as np
 import soundfile as sf
 from PIL import Image, ImageDraw, ImageFilter
 
+from catalog_more import album_colors, build_more_albums, lyric_lines
+from cover_art import make_cover
 from disc_labels import cover_for, make_disc
 
 # Windows 콘솔의 기본 인코딩(cp1252)으로는 한글을 출력하지 못합니다.
@@ -28,7 +30,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "public-media")
 HANDWRITTEN_SECONDS = 30
-GENERATED_SECONDS = 24
+# 늘어난 곡 수에도 공개 미디어(GitHub Pages, 1GB 한도)가 너무 커지지 않게 생성 곡은 짧게 만듭니다.
+GENERATED_SECONDS = 9
 CHART_SIZE = 100
 NOTE = {n: i for i, n in enumerate("C C# D D# E F F# G G# A A# B".split())}
 
@@ -176,6 +179,20 @@ for _album in ALBUMS:
     _album["seconds"] = HANDWRITTEN_SECONDS
 ALBUMS.extend(build_generated_albums())
 ARTISTS.extend({"name": name, "role": role} for name, role in EXTRA_ARTISTS)
+# 앨범 형태 이름을 정규·미니·싱글·OST·라이브로 맞춥니다.
+for _album in ALBUMS:
+    if _album["albumType"] == "EP":
+        _album["albumType"] = "미니"
+# 생성 앨범은 장르 색 범위 안에서 앨범마다 다른 색을 씁니다(예전에는 열 쌍을 돌려 썼음).
+_colors = random.Random(77)
+for _album in ALBUMS:
+    if _album["id"].startswith("album-"):
+        _album["colors"] = album_colors(_album["genre"], _colors)
+# 원래 34장(앞)은 예전과 같은 순서로 만들고, 넓힌 카탈로그(뒤)는 따로 씨앗을 써서 기존 순위·가사가 그대로 남게 합니다.
+ORIGINAL_COUNT = len(ALBUMS)
+_more_artists, _more_albums = build_more_albums(song, list(NOTE), {t["title"] for a in ALBUMS for t in a["tracks"]} | {a["title"] for a in ALBUMS}, GENERATED_SECONDS)
+ALBUMS.extend(_more_albums)
+ARTISTS.extend(_more_artists)
 
 # 이 곡은 차트 1위로 고정합니다.
 PINNED_FIRST = "bit-1"
@@ -197,7 +214,12 @@ MODE = {
     "pop": [(0, [0, 4, 7, 12]), (7, [0, 4, 7, 12]), (9, [0, 3, 7, 12]), (5, [0, 4, 7, 12])],
     "jazz": [(0, [0, 4, 11, 14]), (9, [0, 3, 10, 14]), (2, [0, 3, 10, 14]), (7, [0, 4, 10, 13])],
 }
-GENRE_MODE = {"앰비언트": "ambient", "재즈": "jazz"}
+MODE["minor"] = [(0, [0, 3, 7, 10]), (8, [0, 4, 7, 12]), (3, [0, 4, 7, 11]), (10, [0, 4, 7, 12])]
+MODE["power"] = [(0, [0, 7, 12]), (5, [0, 7, 12]), (10, [0, 7, 12]), (7, [0, 7, 12])]
+GENRE_MODE = {"앰비언트": "ambient", "재즈": "jazz", "R&B": "jazz", "클래식": "ambient", "OST": "ambient", "힙합": "minor", "로파이": "jazz", "록": "power"}
+# 장르마다 다른 짜임새입니다(북소리, 아르페지오 유무, 음색).
+DRUMS = {"힙합", "댄스", "록", "일렉트로닉", "시티팝", "신스팝"}
+NO_PLUCK = {"클래식", "앰비언트", "OST"}
 
 
 def midi_hz(midi: float) -> float:
@@ -238,6 +260,11 @@ def synthesize(album, index, rng: random.Random):
 
     pad_h = [(1, 1.0), (2, 0.38), (3, 0.16), (4, 0.08), (6, 0.03)]
     pluck_h = [(1, 1.0), (2, 0.55), (3, 0.3), (5, 0.16), (8, 0.08), (13, 0.04), (21, 0.02)]
+    genre = album["genre"]
+    if genre in ("록", "신스팝", "일렉트로닉", "댄스"):
+        pad_h = [(1, 1.0), (2, 0.6), (3, 0.42), (4, 0.3), (5, 0.2), (7, 0.1)]  # 톱니파에 가까운 밝은 음색
+    if genre in ("클래식", "OST"):
+        pad_h = [(1, 1.0), (2, 0.5), (3, 0.33), (4, 0.2), (5, 0.12)]  # 현악기에 가까운 음색
     bass_h = [(1, 1.0), (2, 0.25), (3, 0.08)]
     pattern = rng.sample([0, 1, 2, 3, 2, 1, 3, 0], 8)
 
@@ -253,7 +280,13 @@ def synthesize(album, index, rng: random.Random):
         sig = tone(midi_hz(root + offset - 12), bar, rate, harmonics=bass_h, attack=0.02, decay=bar * 0.6) * 0.16
         place(left, sig, start)
         place(right, sig, start)
-        if b >= 2:  # 인트로 뒤에 아르페지오가 들어옵니다.
+        if genre in DRUMS and b >= 1:
+            kick = tone(52, beat * 0.9, rate, harmonics=[(1, 1.0), (2, 0.2)], attack=0.002, decay=beat * 0.22) * 0.32
+            for step in range(4):
+                if step % 2 == 0 or genre in ("댄스", "일렉트로닉", "신스팝"):
+                    place(left, kick, start + step * beat * rate)
+                    place(right, kick, start + step * beat * rate)
+        if b >= 2 and genre not in NO_PLUCK:  # 인트로 뒤에 아르페지오가 들어옵니다.
             for step in range(8):
                 note = chord[pattern[step] % len(chord)] + 12
                 sig = tone(midi_hz(root + offset + note), beat * 2, rate,
@@ -272,7 +305,7 @@ def synthesize(album, index, rng: random.Random):
     wet_r[2 * delay:] += right[:-2 * delay] * 0.1
     audio = np.stack([left + wet_l, right + wet_r], axis=1)
 
-    fade = int(rate * 2.5)
+    fade = int(rate * min(2.5, seconds * 0.12))
     ramp = np.linspace(0, 1, fade)
     audio[:fade] *= ramp[:, None]
     audio[-fade:] *= ramp[::-1, None]
@@ -290,23 +323,21 @@ def make_art(album, path: Path, seed: int):
     if cover:
         cover(album, size).save(path, "JPEG", quality=88, optimize=True)
         return
-    rng = random.Random(seed)
-    a, b = np.array(hex_rgb(album["colors"][0])), np.array(hex_rgb(album["colors"][1]))
-    y, x = np.mgrid[0:size, 0:size] / size
-    mix = np.clip((x * 0.45 + y * 0.75) ** 1.4, 0, 1)[..., None]
-    base = Image.fromarray(np.uint8(a * (1 - mix) + b * mix))
+    # 장르·분위기에 맞춘 그림(cover_art.py). 앨범마다 색·씨앗이 달라 모두 다른 커버가 됩니다.
+    make_cover(album, seed).save(path, "JPEG", quality=86, optimize=True)
 
-    layer = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
-    for _ in range(7):
-        r = rng.randint(90, 380)
-        cx, cy = rng.randint(0, size), rng.randint(0, size)
-        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 255, 255, rng.randint(40, 120)), width=rng.randint(2, 9))
-    r = rng.randint(130, 240)
-    cx, cy = rng.randint(300, 720), rng.randint(280, 640)
-    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(*hex_rgb(album["colors"][1]), 215))
-    base = Image.alpha_composite(base.convert("RGBA"), layer.filter(ImageFilter.GaussianBlur(1.2)))
-    base.convert("RGB").save(path, "JPEG", quality=88, optimize=True)
+
+SMALL = 720
+
+
+def save_small(source: Path, target: Path, kind: str):
+    """앱에 든 데모 미디어(public/offline-media)용 작은 그림입니다. 앨범이 많아도 앱 크기가 너무 커지지 않게 줄입니다."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    img = Image.open(source).convert("RGB").resize((SMALL, SMALL), Image.LANCZOS)
+    if kind == "JPEG":
+        img.save(target, "JPEG", quality=80, optimize=True)
+    else:
+        img.save(target, "WEBP", quality=78, method=6)
 
 
 def main():
@@ -315,18 +346,24 @@ def main():
     (OUT / "disc").mkdir(parents=True, exist_ok=True)
     albums, tracks = [], []
     rng = random.Random(20261106)
+    # 넓힌 카탈로그는 다른 씨앗을 써서, 원래 34장의 합성·좋아요·순위 순서가 예전과 같게 남습니다.
+    rng_more = random.Random(20261128)
 
     for album_index, album in enumerate(ALBUMS):
+        original = album_index < ORIGINAL_COUNT
+        r = rng if original else rng_more
         art = f"art/{album['id']}.jpg"
         make_art(album, OUT / art, album_index + 7)
         # CD 윗면 라벨입니다. 앱의 디스크는 이 이미지를, 정사각형 커버는 art를 씁니다.
         disc = f"disc/{album['id']}.webp"
         make_disc(album, OUT / disc, album_index, OUT / art)
+        save_small(OUT / art, OUT / "offline" / art, "JPEG")
+        save_small(OUT / disc, OUT / "offline" / disc, "WEBP")
         ids = []
         for i, meta in enumerate(album["tracks"]):
             track_id = f"{album['id']}-{i + 1}"
             rel = f"audio/{track_id}.flac"
-            audio = synthesize(album, i, rng)
+            audio = synthesize(album, i, r)
             # FLAC은 수정 모드를 지원하지 않아 쓰기 전에 태그를 넣습니다.
             with sf.SoundFile(OUT / rel, "w", samplerate=album["rate"], channels=2, format="FLAC", subtype="PCM_24") as f:
                 f.title = meta["title"]
@@ -335,7 +372,13 @@ def main():
                 f.write(audio)
             info = sf.info(OUT / rel)
             has_lyrics = bool(meta["lyricists"])
-            lines = BIT_LYRICS if track_id == PINNED_FIRST else rng.sample(LYRIC_POOL, 8)
+            lead = 2 if album["seconds"] >= 20 else 0.8
+            if track_id == PINNED_FIRST:
+                lines = BIT_LYRICS
+            elif original:
+                lines = r.sample(LYRIC_POOL, 8)[: 8 if album["seconds"] >= 20 else 4]
+            else:
+                lines = lyric_lines(album["genre"], r, 4)
             tracks.append({
                 "id": track_id, "albumId": album["id"], "title": meta["title"], "artists": album["artists"],
                 "featuring": meta["featuring"], "albumTitle": album["title"], "genre": album["genre"],
@@ -344,8 +387,8 @@ def main():
                 "durationSec": round(info.duration, 3), "sampleRate": info.samplerate, "bitDepth": 24,
                 "channels": info.channels, "fileSize": os.path.getsize(OUT / rel),
                 "audioPath": rel, "artPath": art, "discPath": disc,
-                "likes": rng.randint(800, 48000),
-                "lyrics": [{"t": 2 + n * (album["seconds"] - 4) / len(lines), "text": line} for n, line in enumerate(lines)] if has_lyrics else [],
+                "likes": r.randint(800, 48000),
+                "lyrics": [{"t": round(lead + n * (album["seconds"] - 2 * lead) / len(lines), 3), "text": line} for n, line in enumerate(lines)] if has_lyrics else [],
             })
             ids.append(track_id)
             print(f"{rel}: {info.samplerate} Hz, {os.path.getsize(OUT / rel) / 1e6:.1f} MB", flush=True)
@@ -355,10 +398,18 @@ def main():
             "artPath": art, "discPath": disc, "trackIds": ids,
         })
 
-    # 차트 순위와 변동은 데모용 가상 값입니다.
-    order = [t for t in tracks if t["id"] != PINNED_FIRST]
+    # 차트 순위와 변동은 데모용 가상 값입니다. 원래 곡은 예전과 같은 순서로 섞고(홈의 TOP 12는 그대로),
+    # 넓힌 카탈로그의 곡을 13위부터 사이사이에 넣어 TOP 100에 여러 장르가 섞이게 합니다.
+    original_ids = {track_id for a in albums[:ORIGINAL_COUNT] for track_id in a["trackIds"]}
+    order = [t for t in tracks if t["id"] != PINNED_FIRST and t["id"] in original_ids]
     rng.shuffle(order)
     order.insert(0, next(t for t in tracks if t["id"] == PINNED_FIRST))
+    newcomers = [t for t in tracks if t["id"] not in original_ids]
+    rng_more.shuffle(newcomers)
+    picked = newcomers[:44]
+    for k, track in enumerate(picked):
+        order.insert(12 + k * 2, track)
+    order.extend(t for t in newcomers[44:])
     for rank, track in enumerate(order, 1):
         ranked = rank <= CHART_SIZE
         track["rank"] = rank if ranked else None
