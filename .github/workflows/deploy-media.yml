@@ -71,7 +71,22 @@ jobs:
         with:
           python-version: '3.13'
       - run: pip install numpy soundfile pillow
-      - run: python scripts/generate-media.py site/media
+      # 미디어는 생성 스크립트가 같으면 같은 결과라 스크립트 해시로 캐시합니다(CI와 같은 열쇠). 게시본 반영 전 생성본을 씁니다.
+      - name: 미디어 생성물 캐시 받기
+        id: media-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: public-media
+          key: media-${{ hashFiles('scripts/generate-media.py', 'scripts/disc_labels.py', 'scripts/cover_art.py', 'scripts/catalog_more.py') }}
+      - run: python scripts/generate-media.py public-media
+        if: steps.media-cache.outputs.cache-hit != 'true'
+      - name: 미디어 생성물 캐시 저장
+        if: steps.media-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: public-media
+          key: ${{ steps.media-cache.outputs.cache-primary-key }}
+      - run: mkdir -p site && cp -R public-media site/media && rm -f site/media/.generated-from
       - run: pnpm install --frozen-lockfile
       # 운영 어드민이 게시한 마지막 게시본으로 catalog.json을 바꿉니다. 게시본·설정이 없으면 생성본 그대로입니다.
       - name: 어드민 게시본 반영

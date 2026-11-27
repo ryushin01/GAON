@@ -1,4 +1,8 @@
-import { chartTracks, fetchCatalog, genresOf, latestAlbums, matchesQuery, toCatalog, type RawCatalog } from './catalog';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+
+import { chartTracks, fetchCatalog, genresOf, latestAlbums, matchesQuery, prefetchCatalog, toCatalog, useCatalog, type RawCatalog } from './catalog';
 
 const raw: RawCatalog = {
   artists: [{ name: '유신', role: '싱어송라이터' }],
@@ -97,5 +101,35 @@ describe('오프라인 대체', () => {
     expect(mixed.tracksById.get('t1')?.uri).toBe('app://offline/audio/t1.flac');
     expect(mixed.tracksById.get('t2')?.uri).toBe('https://media.test/audio/t2.flac');
     expect(mixed.albums[0].artUri).toBe('app://offline/art/a.jpg');
+  });
+});
+
+describe('화면이 쓰는 카탈로그(useCatalog)', () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  function wrapper() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return function Providers({ children }: { children: ReactNode }) {
+      return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    };
+  }
+
+  it('앱을 켤 때 미리 받은 카탈로그를 화면이 이어받아 다시 요청하지 않습니다', async () => {
+    global.fetch = jest.fn().mockResolvedValue(new Response(JSON.stringify(raw), { status: 200 }));
+    prefetchCatalog();
+    // 두 번 불러도 한 번만 받습니다.
+    prefetchCatalog();
+    const { result } = await renderHook(() => useCatalog(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.data?.tracks).toHaveLength(2));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('미리 받지 않았으면 화면이 처음 찾을 때 받고, 연결이 끊겼으면 데모 카탈로그를 보여 줍니다', async () => {
+    global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = await renderHook(() => useCatalog(), { wrapper: wrapper() });
+    await waitFor(() => expect(result.current.data?.snapshot).toBe(true));
   });
 });

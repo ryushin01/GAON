@@ -1,6 +1,6 @@
 {
   "name": "gaon",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "description": "고해상도 FLAC 전용 음악 스트리밍 앱",
@@ -22,6 +22,7 @@
     "lint": "expo lint",
     "lint:fsd": "steiger src && steiger admin/src",
     "test": "jest && jest --config admin/jest.config.js",
+    "test:coverage": "jest --coverage && jest --config admin/jest.config.js --coverage && node scripts/coverage-summary.mjs",
     "desktop": "pnpm build:native && electron electron/main.cjs",
     "build:desktop": "pnpm build:web && pnpm build:native && electron-builder --config electron-builder.json",
     "test:e2e": "playwright test --project=phone --project=wide --project=dark",
@@ -29,6 +30,11 @@
     "test:offline": "playwright test --project=offline --project=offline-phone",
     "test:pages": "PAGES_E2E=1 playwright test --project=pages",
     "test:admin": "ADMIN_E2E=1 playwright test --project=admin --project=admin-phone",
+    "test:visual": "VISUAL_E2E=1 playwright test --project=visual --project=visual-phone --project=storybook",
+    "test:visual:update": "VISUAL_E2E=1 playwright test --project=visual --project=visual-phone --project=storybook --update-snapshots",
+    "size": "size-limit",
+    "lighthouse": "lhci autorun --upload.target=filesystem --upload.outputDir=.lighthouseci/reports; status=$?; node scripts/lighthouse-summary.mjs; exit $status",
+    "check": "node scripts/check.mjs",
     "screenshots": "SCREENSHOTS=1 playwright test --project=screenshots",
     "storybook": "storybook dev -p 6006",
     "build:storybook": "storybook build",
@@ -85,7 +91,10 @@
     "@axe-core/playwright": "^4.14.0",
     "@babel/plugin-transform-dynamic-import": "^7.29.7",
     "@feature-sliced/steiger-plugin": "^0.8.2",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
+    "@size-limit/file": "^14.3.0",
+    "@storybook/addon-a11y": "10.6.6",
     "@storybook/react-native-web-vite": "^10.6.6",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
@@ -101,12 +110,14 @@
     "electron-builder": "^26.18.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "^58.0.4",
+    "fake-indexeddb": "^6.2.8",
     "fontverter": "2.1.0",
     "harfbuzzjs": "1.6.4",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jest-expo": "~58.0.15",
     "prettier": "^3.10.1",
+    "size-limit": "^14.3.0",
     "steiger": "^0.10.0",
     "storybook": "^10.6.6",
     "subset-font": "2.9.0",
@@ -133,6 +144,56 @@
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-unistyles|react-native-nitro-modules|zustand|standard-navigation|ky))"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.{ts,tsx}",
+      "!src/**/*.{test,stories}.{ts,tsx}"
+    ],
+    "coverageDirectory": "coverage/app",
+    "coverageReporters": [
+      "text-summary",
+      "json-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 73.6,
+        "branches": 60.8,
+        "functions": 71.9,
+        "lines": 75.7
+      },
+      "./src/entities/music/api/catalog.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/entities/music/api/snapshot.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/entities/music/api/snapshot.web.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/features/player/model/engine.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/features/player/model/nativePlaylist.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/features/save-offline/model/saveOffline.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/entities/library/lib/localStorage.ts": {
+        "statements": 80,
+        "lines": 80
+      },
+      "./src/entities/library/lib/localStorage.web.ts": {
+        "statements": 80,
+        "lines": 80
+      }
+    }
   }
 }

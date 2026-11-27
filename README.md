@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.4.1-0A0A0A)
+![version](https://img.shields.io/badge/version-1.4.2-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -117,11 +117,14 @@ pnpm web                                          # 또는 pnpm ios, pnpm androi
 | `pnpm build:desktop` | PC 설치본 빌드 |
 | `pnpm build:native` / `test:native <FLAC>...` | 비트 퍼펙트 재생기 빌드 / 무손실·곡 이어 붙이기(갭리스) 검사 (clang 필요) |
 | `pnpm test:native:device <FLAC> <다음 FLAC> [다른 형식 FLAC]` | 실제 출력 장치에서 독점·갭리스·형식 바꾸기 검사 (소리가 남, 먼저 `build:native`) |
-| `pnpm lint` / `typecheck` / `test` | ESLint / 타입 검사 / 단위 테스트 |
+| `pnpm check` | CI와 같은 검사 전체를 같은 순서로 (`CHECK_SKIP=…`, `CHECK_FROM=…`) |
+| `pnpm lint` / `typecheck` / `test` / `test:coverage` | ESLint / 타입 검사 / 단위 테스트 / 커버리지 기준 검사 |
 | `pnpm lint:fsd` | Feature-Sliced Design 구조 검사 (Steiger) |
 | `pnpm test:e2e` | 프로덕션 웹 빌드의 화면·접근성 검사 (먼저 `build:web` 필요) |
 | `pnpm test:offline` | 외부 요청을 모두 막고 데모 카탈로그로 모든 화면·상태·재생과 axe를 넓은 화면·휴대폰에서 검사 (먼저 `build:web` 필요) |
 | `pnpm test:pages` | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lexend·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요) |
+| `pnpm test:visual` | 시각 회귀(웹·어드민 넓은 화면·휴대폰, Storybook)와 Storybook axe (기준 이미지는 Linux CI 결과물) |
+| `pnpm size` / `lighthouse` | 번들 크기 예산(size-limit) / 웹 Lighthouse CI(결과는 `.lighthouseci/`에만) |
 | `pnpm media:snapshot` | `public-media/`에서 앱에 넣을 데모 미디어(`public/offline-media/`)를 다시 만듦 |
 | `pnpm test:desktop` | 설치본 실행 검사, 네트워크 없이 실행하는 검사 포함 (`GAON_EXECUTABLE` 필요) |
 | `pnpm screenshots` | README 화면 다시 찍기 (가상 음원 생성과 `build:web` 뒤) |

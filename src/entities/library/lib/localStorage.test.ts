@@ -1,6 +1,16 @@
 import { File } from 'expo-file-system';
 
-import { deleteLocalFile, downloadAudio, releaseAudioUris, resolveAudioUri } from './localStorage';
+import {
+  deleteLocalFile,
+  downloadArt,
+  downloadAudio,
+  keepStoredFiles,
+  readHeader,
+  releaseAudioUris,
+  resolveArtUri,
+  resolveAudioUri,
+  saveLocalFile,
+} from './localStorage';
 
 /** 앱(iOS·Android)의 파일 저장소를 흉내 냅니다. 있는 파일의 경로만 기억합니다. */
 const mockFiles = new Set<string>();
@@ -30,6 +40,16 @@ jest.mock('expo-file-system', () => {
     }
     delete() {
       mockFiles.delete(this.path);
+    }
+    copy(target: { path: string }) {
+      mockFiles.add(target.path);
+    }
+    create() {
+      mockFiles.add(this.path);
+    }
+    write() {}
+    open() {
+      return { size: 4, readBytes: (n: number) => new Uint8Array(n), close: () => undefined };
     }
     static downloadFileAsync = async (_url: string, target: File) => {
       mockFiles.add(target.path);
@@ -89,5 +109,43 @@ describe('앱의 저장 파일 지우기', () => {
     } finally {
       download.mockRestore();
     }
+  });
+});
+
+describe('앱의 내 FLAC·오프라인 저장 파일', () => {
+  it('가져온 FLAC은 문서 폴더로 옮기고, 앨범 아트는 형식에 맞는 확장자로 씁니다', async () => {
+    await saveLocalFile('mine', { uri: 'file:///picked/song.flac', name: 'song.flac' }, { mime: 'image/png', data: new Uint8Array([1]) });
+    expect(mockFiles.has(flac('mine'))).toBe(true);
+    await expect(resolveArtUri('mine')).resolves.toBe('file:///doc/local-library/mine.png');
+    await expect(resolveArtUri('none')).resolves.toBeUndefined();
+  });
+
+  it('파일 앞부분(태그)만 읽습니다', async () => {
+    const header = await readHeader({ uri: 'file:///picked/song.flac', name: 'song.flac' });
+    expect(header).toHaveLength(4);
+  });
+
+  it('앨범 아트는 주소의 확장자로 저장하고, 모르면 jpg로 둡니다', async () => {
+    await downloadArt('a', 'https://m/art/a.webp?v=1');
+    await downloadArt('b', 'https://m/art/b');
+    expect(mockFiles.has('doc/local-library/a.webp')).toBe(true);
+    expect(mockFiles.has('doc/local-library/b.jpg')).toBe(true);
+  });
+
+  it('받다 실패하면 반쯤 쓴 파일을 지우고 실패를 알립니다', async () => {
+    const download = jest.spyOn(File, 'downloadFileAsync').mockImplementation(async (_url, target) => {
+      if (typeof target === 'object' && 'path' in target && typeof target.path === 'string') mockFiles.add(target.path);
+      throw new Error('offline');
+    });
+    try {
+      await expect(downloadAudio('a', 'https://m/a.flac')).rejects.toThrow('offline');
+      expect(mockFiles.has(flac('a'))).toBe(false);
+    } finally {
+      download.mockRestore();
+    }
+  });
+
+  it('앱의 문서 폴더는 운영체제가 지우지 않아 따로 요청하지 않습니다', async () => {
+    await expect(keepStoredFiles()).resolves.toBeUndefined();
   });
 });

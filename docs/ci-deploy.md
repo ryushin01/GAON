@@ -4,9 +4,29 @@
 
 | 파일 | 실행 시점 | 내용 |
 |---|---|---|
-| `ci.yml` | `main` 푸시, PR | lint, 타입 검사, 단위 테스트, 프로덕션 웹 빌드 E2E, 외부 요청을 막은 오프라인 E2E |
+| `ci.yml` | `main` 푸시, PR(문서만 바뀌면 건너뜀) | `pnpm check`(lint, 타입 검사, 단위 테스트·커버리지, Storybook, 재생기, 웹·Pages·어드민 빌드 E2E, 오프라인 E2E, Lighthouse, 번들 크기, 시각 회귀·Storybook axe)와 Windows 재생기 검사(`native-windows`) |
 | `deploy-media.yml` | `main` 푸시(앱·미디어 변경), 수동 | 카탈로그와 FLAC, 웹 데모를 GitHub Pages에 배포 |
 | `desktop.yml` | `v*` 태그, 수동 | Windows·macOS 설치본 빌드, 설치본 실행 검사, 아티팩트 업로드, 태그일 때 GitHub Release 공개 |
+
+## CI 검사·리포트·캐시
+
+- `check` 작업은 준비(설치·캐시) 뒤 `pnpm check`(`scripts/check.mjs`) 하나만 부릅니다. 로컬에서 같은 명령으로 같은 검사를 돌립니다. CodeQL(기본 설정)과 `native-windows`는 따로 돕니다.
+- 실행 요약(`$GITHUB_STEP_SUMMARY`)에 단계별 시간, 커버리지 표, Lighthouse 점수가 남습니다. 실패했을 때만 Playwright 리포트·차이 이미지·Lighthouse 결과를 아티팩트(`check-report-*`, 7일 보관)로 올립니다.
+- 캐시: pnpm 저장소(setup-node), pip, 미디어 생성물(`public-media`, 생성 스크립트 해시가 열쇠라 바뀌지 않으면 약 5분 걸리는 생성을 건너뜀, `deploy-media.yml`·`desktop.yml`도 같은 방식), Metro·Expo·Vite·Jest 캐시(실행마다 새로 저장, 가장 가까운 것을 받음), Playwright 브라우저, electron-builder·Electron(`desktop.yml`). 원격 빌드 캐시(EAS 등)는 쓰지 않습니다.
+- 같은 PR에 새로 푸시하면 이전 실행을 멈춥니다(`concurrency`). 문서(`**.md`, `docs/**`)만 바꾼 커밋은 CI를 건너뜁니다.
+- 웹 빌드(`dist`)는 한 번 만들어 E2E·오프라인·Lighthouse·번들 크기·시각 회귀가 함께 씁니다.
+
+### 시각 회귀
+
+`e2e/visual.spec.ts`(웹·어드민 주요 화면, 1280px·390px)와 `e2e/storybook.spec.ts`(모든 스토리)는 기준 이미지 `e2e/__screenshots__/`와 비교합니다. 애니메이션은 멈추고(`animations: 'disabled'`, 동작 줄이기), 날짜와 `Math.random`을 고정하며, 바깥 요청을 막아 앱에 든 데모 카탈로그로 그립니다. 글꼴 렌더링이 운영체제마다 달라 기준 이미지는 **Linux CI 결과물만** 씁니다(macOS·Windows에서는 비교를 건너뛰고 Storybook axe만 봄).
+
+화면을 일부러 바꿨으면: CI가 실패하면서 올린 `check-report-*` 아티팩트의 `test-results/**/*-actual.png`를 `e2e/__screenshots__/` 같은 이름 자리에 넣어 커밋합니다. 새 화면을 더하면 처음 실행에서 기준 이미지가 없어 실패하면서 아티팩트의 `e2e/__screenshots__/`에 새 기준 이미지를 남기니, 그 파일을 커밋합니다.
+
+### 예산
+
+- 번들 크기(`pnpm size`, brotli 압축 크기, `.size-limit.cjs`): 웹 첫 묶음, Apollo 지연 묶음, 어드민 첫 묶음 JS·CSS. 1.4.2에서 처음 잰 값이 기준입니다.
+- Lighthouse(`pnpm lighthouse`, `lighthouserc.cjs`): 홈·TOP 100·앨범(데스크톱). 접근성·권장 사항·SEO는 처음 잰 점수, 성능은 실행기마다 흔들려 잰 값보다 0.05 낮게 둡니다. 결과는 파일로만 남깁니다(`--upload.target=filesystem`).
+- 기준은 스스로 바꾸지 않습니다. 바꿔야 하면 까닭을 PR에 적고 사용자 결정을 받습니다.
 
 ## 공개 미디어
 

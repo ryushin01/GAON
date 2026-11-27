@@ -4,6 +4,11 @@ import { defineConfig, devices } from '@playwright/test';
 const PAGES = process.env.PAGES_E2E === '1';
 /** 운영 어드민 공개 데모(pnpm build:admin:demo)를 검사할 때만 켭니다(pnpm test:admin). */
 const ADMIN = process.env.ADMIN_E2E === '1';
+/**
+ * 시각 회귀·Storybook 검사(pnpm test:visual). 웹 빌드(dist), 어드민 데모 빌드(dist-admin), storybook-static을 함께 띄웁니다.
+ * 화면 비교 기준 이미지는 Linux CI에서 만든 것만 씁니다(글꼴 렌더링이 운영체제마다 달라서). 다른 운영체제에서는 axe만 봅니다.
+ */
+const VISUAL = process.env.VISUAL_E2E === '1';
 const ONLY_STATIC = PAGES || ADMIN;
 
 /** 프로덕션 웹 빌드를 검사합니다. 먼저 EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web 이 필요합니다. */
@@ -12,16 +17,22 @@ export default defineConfig({
   timeout: 60_000,
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  // CI에서는 실패할 때 올릴 HTML 리포트도 남깁니다(차이 이미지 포함).
+  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  // 시각 회귀 기준 이미지는 운영체제 이름 없이 저장합니다(Linux CI 결과물만 커밋).
+  snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{projectName}/{arg}{ext}',
+  expect: {
+    toHaveScreenshot: { animations: 'disabled', caret: 'hide', scale: 'css', maxDiffPixelRatio: 0.01 },
+  },
   use: {
     baseURL: 'http://localhost:8081',
     locale: 'ko-KR',
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
-    { name: 'phone', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
-    { name: 'wide', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
-    { name: 'dark', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } },
+    { name: 'phone', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
+    { name: 'wide', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'dark', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } },
     // 외부 요청을 모두 막고 앱에 든 데모 카탈로그로 화면이 뜨는지 봅니다(pnpm test:offline).
     { name: 'offline', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'offline-phone', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
@@ -31,6 +42,14 @@ export default defineConfig({
       ? [
           { name: 'admin', testMatch: /admin\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8094/GAON/admin/', viewport: { width: 1280, height: 800 } } },
           { name: 'admin-phone', testMatch: /admin\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8094/GAON/admin/', viewport: { width: 390, height: 844 } } },
+        ]
+      : []),
+    // 시각 회귀: 웹·어드민 주요 화면(넓은 화면·휴대폰)과 Storybook(모든 스토리 axe·화면 비교)
+    ...(VISUAL
+      ? [
+          { name: 'visual', testMatch: /visual\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' as const } },
+          { name: 'visual-phone', testMatch: /visual\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const } },
+          { name: 'storybook', testMatch: /storybook\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:6007/', viewport: { width: 800, height: 600 }, reducedMotion: 'reduce' as const } },
         ]
       : []),
     // 하위 경로 배포에서 글꼴·데모 카탈로그 같은 앱 안의 파일을 기본 경로로 찾는지, 공개 미디어가 끊겨도 모든 화면이 뜨는지 봅니다.
@@ -45,6 +64,7 @@ export default defineConfig({
     ...(ONLY_STATIC ? [] : [{ command: 'node scripts/serve-web.mjs dist 8081', url: 'http://localhost:8081', reuseExistingServer: true }]),
     { command: 'node scripts/serve-media.mjs public-media 8787', url: 'http://localhost:8787/catalog.json', reuseExistingServer: true },
     ...(PAGES ? [{ command: 'node scripts/serve-web.mjs dist-pages 8082 /GAON', url: 'http://localhost:8082/GAON/', reuseExistingServer: true }] : []),
-    ...(ADMIN ? [{ command: 'node scripts/serve-web.mjs dist-admin 8094 /GAON/admin', url: 'http://localhost:8094/GAON/admin/', reuseExistingServer: true }] : []),
+    ...(VISUAL ? [{ command: 'node scripts/serve-web.mjs storybook-static 6007', url: 'http://localhost:6007/iframe.html', reuseExistingServer: true }] : []),
+    ...(ADMIN || VISUAL ? [{ command: 'node scripts/serve-web.mjs dist-admin 8094 /GAON/admin', url: 'http://localhost:8094/GAON/admin/', reuseExistingServer: true }] : []),
   ],
 });

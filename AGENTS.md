@@ -38,13 +38,13 @@ pnpm desktop             # 웹 빌드를 PC 앱으로 실행
 
 ## 4. 검사·테스트 명령
 
-CI(`.github/workflows/ci.yml`) 순서입니다. PR 전에 로컬에서 같은 순서로 돌립니다.
+`pnpm check`(`scripts/check.mjs`) 하나로 CI(`.github/workflows/ci.yml`의 `check` 작업)와 같은 검사를 같은 순서로 돌립니다. PR 전에 로컬에서 돌립니다. 단계 이름으로 건너뛰거나(`CHECK_SKIP=lighthouse,visual`) 중간부터(`CHECK_FROM=e2e`) 돌릴 수 있습니다. 순서는 아래와 같습니다.
 
 ```bash
 pnpm lint            # expo lint
 pnpm lint:fsd        # Steiger
 pnpm typecheck
-pnpm test            # Jest(jest-expo)
+pnpm test:coverage   # Jest(앱 jest-expo·어드민) + 커버리지 기준(로직 계층 80%, 나머지 전체는 기준선), 요약 표
 pnpm build:storybook
 python scripts/generate-media.py public-media
 pnpm build:native
@@ -57,7 +57,13 @@ EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web:pages
 pnpm test:pages      # Pages와 같은 /GAON 하위 경로 빌드에서 글꼴을 기본 경로로 받는지, 외부가 끊겨도 모든 화면이 뜨는지(fonts·offline.spec.ts)
 pnpm build:admin:demo
 pnpm test:admin      # 운영 어드민 공개 데모: 모든 화면·편집·게시·초기화, axe, 인터넷 차단(e2e/admin.spec.ts)
+pnpm lighthouse      # 웹 Lighthouse CI(파일로만 남김), pnpm size  # 번들 크기 예산(size-limit)
+pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, Storybook 모든 스토리) + Storybook axe
 ```
+
+- **커버리지 기준:** 로직 계층(카탈로그 쿼리·대체 `entities/music/api`, 재생 목록 `features/player/model`, 오프라인 저장 `features/save-offline`·`entities/library/lib`, 어드민 게시 검사 `admin/src/shared/lib/buildCatalog.ts`·`scripts/catalog-publication.mjs`)는 문장·줄 80%, 나머지 전체는 1.4.2 때 값이 바닥입니다(`package.json`·`admin/jest.config.js`의 `coverageThreshold`). 기준을 내리지 않습니다.
+- **예산:** 번들 크기(`.size-limit.cjs`)와 Lighthouse 점수(`lighthouserc.cjs`)는 기준을 스스로 올리거나 내리지 않습니다.
+- **시각 회귀:** 기준 이미지(`e2e/__screenshots__`)는 Linux CI 결과물만 씁니다(macOS에서는 비교를 건너뛰고 axe만 봄). 화면을 일부러 바꿨으면 CI 실패 리포트의 결과물로 바꿉니다(`docs/ci-deploy.md#시각-회귀`).
 
 - **오프라인 대체:** 카탈로그를 받지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) `public/offline-media/` 스냅숏(카탈로그 전체, 그림, 데모 곡 FLAC 2개)으로 넘어가고 「오프라인 데모」 안내(`role="status"`)를 띄웁니다. iOS·Android는 카탈로그만 번들에 넣습니다. 카탈로그를 바꾸면 `pnpm media:generate` 뒤 `pnpm media:snapshot`으로 스냅숏을 다시 만듭니다. 자세한 내용은 `docs/development.md`.
 - CI의 `native-windows` 작업은 Windows에서 재생기를 컴파일·검사합니다. 재생기 코드가 바뀐 PR에서는 `오디오 장치 검사`(`audio-device.yml`, Windows 가상 장치 VB-CABLE)도 돕니다.
@@ -71,7 +77,7 @@ pnpm test:admin      # 운영 어드민 공개 데모: 모든 화면·편집·�
 - ESLint(`eslint-config-expo`). 색은 `shared/config/theme.ts` 토큰으로만 씁니다. 아이콘은 `shared/ui`의 `Icon`으로 그리고 `@expo/vector-icons`에서 직접 가져오지 않습니다(새 아이콘은 `scripts/subset-icons.py`).
 - **TypeScript strict:** `tsconfig.json`에 `strict: true`(`expo/tsconfig.base` 확장). `any`·`as` 단언·`@ts-ignore`를 피하고 외부 입력은 검증합니다.
 - **형식:** 표준과 다른 점: `prettier`는 설치돼 있지만 설정 파일과 format 스크립트가 없습니다. 주변 코드 모양을 따르고, 필요하면 `pnpm exec prettier --check <파일>`(기본 설정)로 확인합니다.
-- **접근성(WCAG 2.2·KWCAG 2.2):** 네이티브 요소 먼저, 텍스트 대비 4.5:1 이상, 키보드 조작과 보이는 초점, 조작 크기 24×24px 이상. 자동 검사는 Playwright + axe E2E(360px·1280px·다크)입니다. 표준과 다른 점: React Native 코드라 `eslint-plugin-jsx-a11y`와 Storybook axe 애드온은 쓰지 않습니다.
+- **접근성(WCAG 2.2·KWCAG 2.2):** 네이티브 요소 먼저, 텍스트 대비 4.5:1 이상, 키보드 조작과 보이는 초점, 조작 크기 24×24px 이상. 자동 검사는 Playwright + axe E2E(360px·1280px·다크)입니다. 표준과 다른 점: React Native 코드라 `eslint-plugin-jsx-a11y`는 쓰지 않습니다. Storybook은 axe 애드온(`@storybook/addon-a11y`, 위반을 오류로)을 쓰고, CI는 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사해 위반이 있으면 실패합니다.
   - 누를 수 있는 요소의 이름은 보이는 글자에서 나오게 하고, 덧붙일 정보는 `aria-label` 대신 `VisuallyHidden`으로(6.5.3).
   - 상태를 색으로만 나타내지 않습니다(5.4.1). 되돌릴 수 없는 삭제는 `ConfirmDialog`로 한 번 더 묻습니다(7.3.1).
   - 입력 오류는 `FieldError`로 보여 주고 `aria-describedby`·`aria-errormessage`로 연결합니다. 빈 칸에는 `aria-invalid`를 붙이지 않습니다.

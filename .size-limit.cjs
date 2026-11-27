@@ -1,0 +1,24 @@
+// 번들 크기 예산(pnpm size, brotli 압축 크기). 1.4.2에서 처음 둘 때 잰 값이 기준입니다. 기준을 넘으면 CI가 실패합니다.
+// 웹 첫 묶음은 dist/index.html이 부르는 스크립트, Apollo 지연 묶음은 첫 요청 때 받는 apolloClient 조각입니다.
+// 기준을 바꿀 때는 까닭을 PR에 적습니다(이미 둔 기준은 스스로 올리지 않음).
+const { existsSync, readFileSync, readdirSync } = require('node:fs');
+const path = require('node:path');
+
+function entryScripts() {
+  const html = path.join(__dirname, 'dist', 'index.html');
+  if (!existsSync(html)) return ['dist/_expo/static/js/web/__missing-build__.js'];
+  return [...readFileSync(html, 'utf8').matchAll(/<script[^>]+src="\/?([^"]+\.js)"/g)].map(([, src]) => `dist/${src}`);
+}
+
+function find(dir, pattern) {
+  const full = path.join(__dirname, dir);
+  if (!existsSync(full)) return [`${dir}/__missing-build__`];
+  return readdirSync(full).filter((name) => pattern.test(name)).map((name) => `${dir}/${name}`);
+}
+
+module.exports = [
+  { name: '웹 첫 묶음(JS)', path: entryScripts(), limit: '486400 B' },
+  { name: 'Apollo 지연 묶음', path: find('dist/_expo/static/js/web', /^apolloClient-.*\.js$/), limit: '150200 B' },
+  { name: '어드민 첫 묶음(JS)', path: find('dist-admin/assets', /^index-.*\.js$/), limit: '123800 B' },
+  { name: '어드민 CSS', path: find('dist-admin/assets', /^index-.*\.css$/), limit: '4500 B' },
+];

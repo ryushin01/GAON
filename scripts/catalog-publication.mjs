@@ -68,7 +68,8 @@ async function latestPublication() {
   return rows.length ? publicationSchema.parse(rows[0]) : null;
 }
 
-async function main([command, target]) {
+/** 명령줄 진입점입니다. 테스트가 직접 부를 수 있게 내보냅니다. */
+export async function main([command, target]) {
   if (command === 'check') {
     const latest = await latestPublication();
     let live = null;
