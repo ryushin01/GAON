@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.4.0-0A0A0A)
+![version](https://img.shields.io/badge/version-1.4.1-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -120,7 +120,7 @@ pnpm web                                          # 또는 pnpm ios, pnpm androi
 | `pnpm lint` / `typecheck` / `test` | ESLint / 타입 검사 / 단위 테스트 |
 | `pnpm lint:fsd` | Feature-Sliced Design 구조 검사 (Steiger) |
 | `pnpm test:e2e` | 프로덕션 웹 빌드의 화면·접근성 검사 (먼저 `build:web` 필요) |
-| `pnpm test:offline` | 외부 요청을 모두 막고 데모 카탈로그로 주요 화면·재생이 되는지 검사 (먼저 `build:web` 필요) |
+| `pnpm test:offline` | 외부 요청을 모두 막고 데모 카탈로그로 모든 화면·상태·재생과 axe를 넓은 화면·휴대폰에서 검사 (먼저 `build:web` 필요) |
 | `pnpm test:pages` | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lexend·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요) |
 | `pnpm media:snapshot` | `public-media/`에서 앱에 넣을 데모 미디어(`public/offline-media/`)를 다시 만듦 |
 | `pnpm test:desktop` | 설치본 실행 검사, 네트워크 없이 실행하는 검사 포함 (`GAON_EXECUTABLE` 필요) |

@@ -24,6 +24,7 @@ export default defineConfig({
     { name: 'dark', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } },
     // 외부 요청을 모두 막고 앱에 든 데모 카탈로그로 화면이 뜨는지 봅니다(pnpm test:offline).
     { name: 'offline', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'offline-phone', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
     { name: 'desktop-app', testMatch: /desktop\.spec/ },
     // 운영 어드민 공개 데모(/GAON/admin/). 넓은 화면과 휴대폰 화면 둘 다 봅니다.
     ...(ADMIN
@@ -32,8 +33,8 @@ export default defineConfig({
           { name: 'admin-phone', testMatch: /admin\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8094/GAON/admin/', viewport: { width: 390, height: 844 } } },
         ]
       : []),
-    // 하위 경로 배포에서 글꼴·데모 카탈로그 같은 앱 안의 파일을 기본 경로로 찾는지 봅니다.
-    ...(PAGES ? [{ name: 'pages', testMatch: /fonts\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8082/GAON/', viewport: { width: 1280, height: 800 } } }] : []),
+    // 하위 경로 배포에서 글꼴·데모 카탈로그 같은 앱 안의 파일을 기본 경로로 찾는지, 공개 미디어가 끊겨도 모든 화면이 뜨는지 봅니다.
+    ...(PAGES ? [{ name: 'pages', testMatch: /fonts\.spec|offline\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8082/GAON/', viewport: { width: 1280, height: 800 } } }] : []),
     // README 화면 촬영(pnpm screenshots). 화면 파일을 덮어쓰므로 SCREENSHOTS=1일 때만 넣습니다.
     ...(process.env.SCREENSHOTS === '1'
       ? [{ name: 'screenshots', testMatch: /readme\.screenshots\.ts/, use: { ...devices['Desktop Chrome'] } }]

@@ -140,3 +140,10 @@ test('하위 주소를 바로 열거나 새로 고쳐도 같은 화면이 뜹니
   await page.goto('users/');
   await expect(page).toHaveTitle('사용자·보관함 동기화 - GAON 어드민');
 });
+
+test('없는 주소는 안내 화면이 뜨고 axe 위반이 없습니다', async ({ page }) => {
+  await enter(page);
+  await page.goto('no-such-page');
+  await expect(page.getByRole('heading', { level: 1, name: '없는 화면입니다' })).toBeVisible();
+  await axe(page);
+});

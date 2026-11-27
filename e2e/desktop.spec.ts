@@ -70,6 +70,41 @@ test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합�
   await app.close();
 });
 
+test('네트워크 없이 켜도 데모 카탈로그로 모든 화면이 커버·CD 라벨·글꼴과 함께 뜹니다', async () => {
+  test.setTimeout(180_000);
+  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  // 모든 호스트 이름을 찾지 못하게 하고 프록시도 닫힌 포트로 보내, 앱(gaon://) 밖으로 나가는 요청이 모두 실패하게 합니다.
+  const args = [`--user-data-dir=${join(dir, 'data')}`, '--host-resolver-rules=MAP * ~NOTFOUND', '--proxy-server=http://127.0.0.1:9'];
+  const app = await _electron.launch({ executablePath: executablePath!, args });
+  const win = await app.firstWindow();
+  const notice = win.getByRole('status').filter({ hasText: '오프라인 데모' });
+  await expect(win.getByRole('heading', { name: '빛 (The Light)', level: 2 })).toBeVisible({ timeout: 30_000 });
+  await expect(notice).toBeVisible();
+  const images = (folder: string) =>
+    win.evaluate((dir) => [...document.images].filter((img) => img.src.includes(`/offline-media/${dir}/`) && img.complete && img.naturalWidth > 0).length, folder);
+  await expect.poll(() => images('disc'), { timeout: 15_000 }).toBeGreaterThan(0);
+  expect(await win.evaluate(() => document.fonts.check('16px GaonSans', '가온'))).toBe(true);
+  const screens: [string, RegExp][] = [
+    ['TOP 100', /TOP 100 - GAON/],
+    ['검색', /검색 - GAON/],
+    ['보관함', /보관함 - GAON/],
+    ['설정', /설정 - GAON/],
+  ];
+  for (const [link, title] of screens) {
+    await win.getByRole('link', { name: link, exact: true }).click();
+    await expect(win).toHaveTitle(title);
+    await expect(notice).toBeVisible();
+  }
+  await win.getByRole('link', { name: 'TOP 100', exact: true }).click();
+  await expect.poll(() => images('art'), { timeout: 15_000 }).toBeGreaterThan(0);
+  // 앱에 든 데모 곡은 네트워크 없이 재생합니다.
+  await win.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).first().click();
+  await expect(async () => {
+    expect(await win.evaluate(() => navigator.mediaSession?.metadata?.title)).toBe('빛 (The Light)');
+  }).toPass({ timeout: 15_000 });
+  await app.close();
+});
+
 test('PC 앱도 앱에 든 글꼴(Lexend·GaonSans) CSS와 파일을 받아 그립니다', async () => {
   test.setTimeout(120_000);
   const dir = mkdtempSync(join(tmpdir(), 'gaon-'));

@@ -1,6 +1,6 @@
 {
   "name": "gaon",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "description": "고해상도 FLAC 전용 음악 스트리밍 앱",
@@ -26,7 +26,7 @@
     "build:desktop": "pnpm build:web && pnpm build:native && electron-builder --config electron-builder.json",
     "test:e2e": "playwright test --project=phone --project=wide --project=dark",
     "test:desktop": "playwright test --project=desktop-app",
-    "test:offline": "playwright test --project=offline",
+    "test:offline": "playwright test --project=offline --project=offline-phone",
     "test:pages": "PAGES_E2E=1 playwright test --project=pages",
     "test:admin": "ADMIN_E2E=1 playwright test --project=admin --project=admin-phone",
     "screenshots": "SCREENSHOTS=1 playwright test --project=screenshots",

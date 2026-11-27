@@ -1,4 +1,5 @@
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylistStatus } from 'expo-audio';
+import { Platform } from 'react-native';
 
 import { isStoredOffline, releaseAudioUris, resolveAudioUri, useLibraryStore } from '@/entities/library';
 import { artistLine, displayTitle, type Track } from '@/entities/music';
@@ -19,6 +20,13 @@ let orderShuffled: boolean | null = null;
 let lockScreenActive = false;
 /** 큐를 바꾸는 동안 나오는 곡 변경 이벤트는 무시합니다. */
 let rebuilding = false;
+/** 재생을 요청한 곡을 아직 불러오지 못했습니다. 웹에서 불러오기 실패를 알아차리는 데 씁니다. */
+let awaitingLoad = false;
+/** 지금 재생기가 웹 재생기(expo-audio)인지입니다. 비트 퍼펙트 재생기는 오류를 직접 알립니다(onError). */
+let webPlayer = false;
+
+/** 인터넷이 끊겨 곡 파일을 받지 못했을 때 알리는 문구입니다. */
+export const LOAD_FAILED_MESSAGE = '곡을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';
 
 /**
  * 큐를 바꾸는 작업(새 큐 올리기, 셔플 재배치, 곡 더하기·빼기)은 한 줄로 세워 하나씩 실행합니다.
@@ -60,7 +68,22 @@ function syncLockScreen(track: Track | undefined) {
   }
 }
 
+/**
+ * 웹 재생기(expo-audio)는 곡 파일을 받지 못해도 오류 없이 멈춘 상태만 보냅니다.
+ * 재생을 요청한 뒤 재생도, 받기도, 불러오기도 아닌 상태가 오면 불러오기 실패로 알립니다(인터넷이 끊겨 앱에 없는 곡을 고른 경우 등).
+ */
+function detectLoadFailure(status: AudioPlaylistStatus) {
+  if (!awaitingLoad || !webPlayer) return;
+  if (status.isLoaded) {
+    awaitingLoad = false;
+  } else if (!status.playing && !status.isBuffering) {
+    awaitingLoad = false;
+    usePlayerStore.setState({ error: LOAD_FAILED_MESSAGE });
+  }
+}
+
 function handleStatus(status: AudioPlaylistStatus) {
+  detectLoadFailure(status);
   usePlayerStore.setState({
     playing: status.playing,
     buffering: status.isBuffering,
@@ -73,6 +96,7 @@ function handleTrackChanged(currentIndex: number) {
   if (rebuilding) return;
   const { queue } = usePlayerStore.getState();
   usePlayerStore.setState({ index: currentIndex, currentTime: 0, error: null });
+  awaitingLoad = true;
   const track = queue[currentIndex];
   if (track) {
     useLibraryStore.getState().addRecent(track.id);
@@ -84,6 +108,7 @@ function createPlaylist(): PlaylistLike {
   const { exclusive, repeat } = usePlayerStore.getState();
   const bridge = getAudioBridge();
   if (exclusive && bridge) {
+    webPlayer = false;
     return createNativePlaylist(
       bridge,
       {
@@ -97,6 +122,7 @@ function createPlaylist(): PlaylistLike {
       LOOP[repeat],
     );
   }
+  webPlayer = Platform.OS === 'web';
   return createAudioPlaylist({ updateInterval: 250, loop: LOOP[repeat] }) as unknown as PlaylistLike;
 }
 
@@ -206,6 +232,7 @@ async function load(ticket: number, { queue, index, base, shuffledWith }: Start)
     useLibraryStore.getState().addRecent(first.id);
     syncLockScreen(first);
     list.play();
+    awaitingLoad = true;
   } catch (error) {
     rebuilding = false;
     releaseUnused();
@@ -244,8 +271,10 @@ export function togglePlay() {
     if (!pendingStarts && usePlayerStore.getState().queue.length) void startRestored();
     return;
   }
-  if (playlist.playing) playlist.pause();
-  else resume();
+  if (playlist.playing) {
+    awaitingLoad = false;
+    playlist.pause();
+  } else resume();
 }
 
 /** 다시 재생합니다. 앞서 난 오류는 지우고, 또 실패하면 재생기가 다시 알립니다. */
@@ -256,6 +285,7 @@ function resume() {
   }
   usePlayerStore.setState({ error: null });
   playlist.play();
+  awaitingLoad = true;
 }
 
 /** 복원한 큐에서 재생기 없이 곡만 옮깁니다. 새 큐를 올리는 중이면 올린 뒤에 조작합니다. */
@@ -451,6 +481,7 @@ function stop() {
 /** 큐를 비우고 재생을 멈춥니다. 줄을 선 요청은 그대로 두어, 마지막 곡을 뺀 뒤에 고른 곡은 재생됩니다. */
 function clearQueue() {
   loads += 1;
+  awaitingLoad = false;
   if (playlist) {
     playlist.pause();
     playlist.clear();
