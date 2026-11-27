@@ -6,7 +6,8 @@ module.exports = {
   roots: ['<rootDir>/admin/src'],
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/admin/jest.setup.ts'],
-  transform: { '^.+\\.[jt]sx?$': ['babel-jest', { configFile: path.resolve(__dirname, 'babel.config.js') }] },
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'mjs', 'json'],
+  transform: { '^.+\\.(m?js|jsx|ts|tsx)$': ['babel-jest', { configFile: path.resolve(__dirname, 'babel.config.js') }] },
   transformIgnorePatterns: ['/node_modules/(?!(zod|zustand)/)'],
   moduleNameMapper: {
     '^@admin/(.*)$': '<rootDir>/admin/src/$1',
