@@ -1,0 +1,298 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+
+import { AlbumArt, useCatalogDraft } from '@admin/entities/catalog';
+import { AlbumForm } from './AlbumForm';
+import { ArtistForm } from './ArtistForm';
+import { HideToggle } from './HideToggle';
+import { TrackForm } from './TrackForm';
+import { getRepository, type Album, type Artist, type CatalogDraft, type Track } from '@admin/shared/api';
+import { formatBytes, formatDuration, formatNumber, formatRate } from '@admin/shared/lib';
+import { Sheet, announce } from '@admin/shared/ui';
+import { PageHero } from '@admin/widgets/page-hero';
+
+type Tab = 'tracks' | 'albums' | 'artists';
+type Editing = { kind: 'track'; item?: Track } | { kind: 'album'; item?: Album } | { kind: 'artist'; item?: Artist } | null;
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'tracks', label: '곡' },
+  { id: 'albums', label: '앨범' },
+  { id: 'artists', label: '가수' },
+];
+const PAGE = 40;
+
+const has = (query: string, ...values: (string | undefined)[]) => values.some((v) => v?.toLowerCase().includes(query));
+
+function Visibility({ hidden }: { hidden: boolean }) {
+  return (
+    <span className="badge" data-state={hidden ? 'hidden' : 'public'}>
+      {hidden ? '숨김' : '공개'}
+    </span>
+  );
+}
+
+function filterRows(draft: CatalogDraft, query: string, show: string) {
+  const q = query.trim().toLowerCase();
+  const keep = (hidden: boolean) => show === 'all' || (show === 'hidden' ? hidden : !hidden);
+  return {
+    tracks: draft.tracks.filter((t) => keep(t.hidden) && (!q || has(q, t.item.title, t.item.albumTitle, t.item.id, ...t.item.artists, ...t.item.featuring))),
+    albums: draft.albums.filter((a) => keep(a.hidden) && (!q || has(q, a.item.title, a.item.id, a.item.genre, ...a.item.artists))),
+    artists: draft.artists.filter((a) => keep(a.hidden) && (!q || has(q, a.item.name, a.item.role))),
+  };
+}
+
+/** 운영 DB가 비어 있으면 앱에 든 카탈로그로 처음 채웁니다(데모는 늘 차 있음). */
+function ImportSeed() {
+  const client = useQueryClient();
+  const seed = useMutation({
+    mutationFn: async () => (await getRepository()).importSeed(),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['catalog'] });
+      announce('앱에 든 카탈로그를 가져왔습니다.');
+    },
+    onError: (error) => announce(error instanceof Error ? error.message : '가져오지 못했습니다.', 'alert'),
+  });
+  return (
+    <div className="notice" style={{ marginTop: 32 }}>
+      <strong>카탈로그가 비어 있습니다</strong>
+      <span>처음이라면 앱에 든 카탈로그(가수·앨범·곡·TOP 100)를 가져와 편집을 시작하세요.</span>
+      <span>
+        <button type="button" className="solid-button" onClick={() => seed.mutate()} disabled={seed.isPending}>
+          앱에 든 카탈로그 가져오기
+        </button>
+      </span>
+    </div>
+  );
+}
+
+/** 음악 카탈로그: 곡·앨범·가수 목록, 검색, 추가, 수정, 숨김. */
+export function CatalogPage() {
+  const draft = useCatalogDraft();
+  const [tab, setTab] = useState<Tab>('tracks');
+  const [query, setQuery] = useState('');
+  const [show, setShow] = useState('all');
+  const [limit, setLimit] = useState(PAGE);
+  const [editing, setEditing] = useState<Editing>(null);
+  const filtered = useMemo(() => (draft.data ? filterRows(draft.data, query, show) : { tracks: [], albums: [], artists: [] }), [draft.data, query, show]);
+  const count = filtered[tab].length;
+  const albums = useMemo(() => draft.data?.albums.map((a) => a.item) ?? [], [draft.data]);
+  const label = TABS.find((t) => t.id === tab)?.label ?? '';
+  const close = () => setEditing(null);
+  const title =
+    editing == null
+      ? ''
+      : `${editing.kind === 'track' ? '곡' : editing.kind === 'album' ? '앨범' : '가수'} ${editing.item ? '수정' : '추가'}${editing.item ? ` — ${'title' in editing.item ? editing.item.title : editing.item.name}` : ''}`;
+
+  return (
+    <div className="page">
+      <PageHero
+        eyebrow="Catalog · 음악 카탈로그"
+        title={
+          <>
+            모든 곡을 <em>한 줄로</em>
+          </>
+        }
+        lead="가수·앨범·곡·가사와 FLAC 파일 정보를 고칩니다. 숨긴 항목은 데이터는 남기고 다음 게시부터 앱에서 빠집니다."
+      />
+      {draft.data && draft.data.tracks.length === 0 ? <ImportSeed /> : null}
+      <div className="toolbar">
+        <div className="tabs" role="group" aria-label="목록 종류">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="tab"
+              aria-pressed={tab === t.id}
+              onClick={() => {
+                setTab(t.id);
+                setLimit(PAGE);
+              }}
+            >
+              {t.label} {draft.data ? formatNumber(draft.data[t.id].length) : ''}
+            </button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
+          <div className="field">
+            <label htmlFor="catalog-search">{label} 검색</label>
+            <input id="catalog-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="제목·가수·ID" />
+          </div>
+          <div className="field">
+            <label htmlFor="catalog-show">보기</label>
+            <select id="catalog-show" value={show} onChange={(e) => setShow(e.target.value)}>
+              <option value="all">전체</option>
+              <option value="public">공개만</option>
+              <option value="hidden">숨김만</option>
+            </select>
+          </div>
+          <button type="button" className="solid-button" onClick={() => setEditing({ kind: tab === 'tracks' ? 'track' : tab === 'albums' ? 'album' : 'artist' })}>
+            {label} 추가
+          </button>
+        </div>
+      </div>
+      <p className="caption" role="status">
+        {draft.data ? `${label} ${formatNumber(count)}개` : '불러오는 중…'}
+      </p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`${label} 목록 표`}>
+        {tab === 'tracks' ? (
+          <table>
+            <caption className="visually-hidden">곡 목록. 제목, 앨범, FLAC 정보, 좋아요, 공개 여부, 관리</caption>
+            <thead>
+              <tr>
+                <th scope="col">곡</th>
+                <th scope="col">앨범</th>
+                <th scope="col">FLAC</th>
+                <th scope="col">좋아요</th>
+                <th scope="col">공개</th>
+                <th scope="col">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.tracks.slice(0, limit).map((entry) => {
+                const t = entry.item;
+                return (
+                  <tr key={t.id} data-hidden={entry.hidden}>
+                    <th scope="row">
+                      <div className="cell-title">
+                        <AlbumArt path={t.artPath} />
+                        <div>
+                          <div>{t.title}</div>
+                          <div className="muted" style={{ fontSize: 13 }}>
+                            {t.artists.join(', ')}
+                            {t.isTitleTrack ? ' · 타이틀' : ''}
+                          </div>
+                        </div>
+                      </div>
+                    </th>
+                    <td>
+                      {t.albumTitle} <span className="muted">· {t.trackNumber}번</span>
+                    </td>
+                    <td className="num-cell">
+                      {t.bitDepth}bit/{formatRate(t.sampleRate)} · {formatDuration(t.durationSec)} · {formatBytes(t.fileSize)}
+                    </td>
+                    <td className="num-cell">{formatNumber(t.likes)}</td>
+                    <td>
+                      <Visibility hidden={entry.hidden} />
+                    </td>
+                    <td>
+                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'track', item: t })}>
+                          수정<span className="visually-hidden"> {t.title}</span>
+                        </button>
+                        <HideToggle kind="track" id={t.id} name={t.title} hidden={entry.hidden} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : tab === 'albums' ? (
+          <table>
+            <caption className="visually-hidden">앨범 목록. 제목, 종류·장르, 발매일, 곡 수, 공개 여부, 관리</caption>
+            <thead>
+              <tr>
+                <th scope="col">앨범</th>
+                <th scope="col">종류 · 장르</th>
+                <th scope="col">발매일</th>
+                <th scope="col">곡</th>
+                <th scope="col">공개</th>
+                <th scope="col">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.albums.slice(0, limit).map((entry) => {
+                const a = entry.item;
+                return (
+                  <tr key={a.id} data-hidden={entry.hidden}>
+                    <th scope="row">
+                      <div className="cell-title">
+                        <AlbumArt path={a.artPath} />
+                        <div>
+                          <div>{a.title}</div>
+                          <div className="muted" style={{ fontSize: 13 }}>
+                            {a.artists.join(', ')}
+                          </div>
+                        </div>
+                      </div>
+                    </th>
+                    <td>
+                      {a.albumType} · {a.genre}
+                    </td>
+                    <td className="num-cell">{a.released}</td>
+                    <td className="num-cell">{draft.data?.tracks.filter((t) => t.item.albumId === a.id).length ?? 0}</td>
+                    <td>
+                      <Visibility hidden={entry.hidden} />
+                    </td>
+                    <td>
+                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'album', item: a })}>
+                          수정<span className="visually-hidden"> {a.title}</span>
+                        </button>
+                        <HideToggle kind="album" id={a.id} name={a.title} hidden={entry.hidden} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <table>
+            <caption className="visually-hidden">가수 목록. 이름, 소개, 앨범 수, 공개 여부, 관리</caption>
+            <thead>
+              <tr>
+                <th scope="col">가수</th>
+                <th scope="col">소개</th>
+                <th scope="col">앨범</th>
+                <th scope="col">공개</th>
+                <th scope="col">관리</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.artists.slice(0, limit).map((entry) => {
+                const a = entry.item;
+                return (
+                  <tr key={a.name} data-hidden={entry.hidden}>
+                    <th scope="row">
+                      {a.name}
+                    </th>
+                    <td>{a.role}</td>
+                    <td className="num-cell">{draft.data?.albums.filter((al) => al.item.artists.includes(a.name)).length ?? 0}</td>
+                    <td>
+                      <Visibility hidden={entry.hidden} />
+                    </td>
+                    <td>
+                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'artist', item: a })}>
+                          수정<span className="visually-hidden"> {a.name}</span>
+                        </button>
+                        <HideToggle kind="artist" id={a.name} name={a.name} hidden={entry.hidden} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {count > limit ? (
+        <div className="form-actions" style={{ justifyContent: 'center' }}>
+          <button type="button" className="line-button" onClick={() => setLimit(limit + PAGE)}>
+            {label} {Math.min(PAGE, count - limit)}개 더 보기
+          </button>
+        </div>
+      ) : null}
+      <Sheet open={editing != null} title={title} onClose={close}>
+        {editing?.kind === 'track' && draft.data ? (
+          <TrackForm track={editing.item} albums={albums} existingIds={draft.data.tracks.map((t) => t.item.id)} onDone={close} />
+        ) : null}
+        {editing?.kind === 'album' && draft.data ? (
+          <AlbumForm album={editing.item} existingIds={albums.map((a) => a.id)} artPaths={[...new Set(albums.map((a) => a.artPath))]} onDone={close} />
+        ) : null}
+        {editing?.kind === 'artist' && draft.data ? <ArtistForm artist={editing.item} existingNames={draft.data.artists.map((a) => a.item.name)} onDone={close} /> : null}
+      </Sheet>
+    </div>
+  );
+}

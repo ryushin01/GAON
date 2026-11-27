@@ -57,6 +57,9 @@ jobs:
         env:
           EXPO_PUBLIC_MEDIA_BASE_URL: http://localhost:8787
       - run: pnpm test:pages
+      # 운영 어드민 공개 데모: 모든 화면·편집·게시·초기화와 axe, 인터넷 없이 뜨는지 봅니다.
+      - run: pnpm build:admin:demo
+      - run: pnpm test:admin
 
   # Windows 코드는 다른 운영체제에서 컴파일되지 않습니다. 러너에 소리 장치가 없어도 충돌하지 않는지 봅니다.
   native-windows:

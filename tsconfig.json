@@ -5,6 +5,9 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@admin/*": [
+        "./admin/src/*"
       ]
     },
     "types": [
@@ -21,6 +24,7 @@
     "node_modules",
     "dist",
     "dist-pages",
+    "dist-admin",
     "release",
     "ios",
     "android"

@@ -14,8 +14,13 @@ on:
       - app/**
       - public/**
       - app.json
+      - admin/**
+      - scripts/catalog-publication.mjs
       - .github/workflows/deploy-media.yml
   workflow_dispatch:
+  # 운영 어드민이 새 카탈로그를 게시했는지 6시간마다 보고, 새 게시본이 있을 때만 배포합니다.
+  schedule:
+    - cron: '17 */6 * * *'
 
 permissions:
   contents: read
@@ -28,7 +33,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 예약 실행 때만 새 게시본이 있는지 봅니다. Supabase 저장소 변수가 없으면(지금 공개 데모) 늘 건너뜁니다.
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.check.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'schedule'
+      - uses: pnpm/action-setup@v6
+        if: github.event_name == 'schedule'
+      - uses: actions/setup-node@v7
+        if: github.event_name == 'schedule'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: github.event_name == 'schedule'
+      - id: check
+        if: github.event_name == 'schedule'
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/catalog-publication.mjs check https://ryushin01.github.io/GAON/media/catalog.json
   build:
+    needs: check
+    if: github.event_name != 'schedule' || needs.check.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +73,12 @@ jobs:
       - run: pip install numpy soundfile pillow
       - run: python scripts/generate-media.py site/media
       - run: pnpm install --frozen-lockfile
+      # 운영 어드민이 게시한 마지막 게시본으로 catalog.json을 바꿉니다. 게시본·설정이 없으면 생성본 그대로입니다.
+      - name: 어드민 게시본 반영
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: node scripts/catalog-publication.mjs apply site/media
       - name: 웹 데모 빌드 (/GAON 경로)
         # 저장소 변수가 없으면 로그인이 꺼진 채로 빌드됩니다. 공개용 키라 화면 코드에 들어가도 됩니다.
         env:
@@ -59,6 +95,11 @@ jobs:
           # 검색·공유용 sitemap.xml과 og-image.png (외부 요청 없음)
           python scripts/generate-seo.py site
           touch site/.nojekyll
+      # 운영 어드민 공개 데모(/GAON/admin/). DB 접속 정보 없이 시드 데이터로 돕니다.
+      - name: 운영 어드민 빌드 (/GAON/admin, 공개 데모)
+        env:
+          ADMIN_OUT_DIR: site/admin
+        run: pnpm build:admin:demo
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
