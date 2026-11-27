@@ -11,6 +11,8 @@ const withTheme: Decorator = (Story, context) => {
 
 const preview: Preview = {
   decorators: [withTheme],
+  // axe 위반을 경고가 아니라 오류로 봅니다.
+  parameters: { a11y: { test: 'error' } },
   initialGlobals: { theme: 'light' },
   globalTypes: {
     theme: {
