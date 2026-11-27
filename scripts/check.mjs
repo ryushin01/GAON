@@ -5,6 +5,7 @@
 //   pnpm check                          # 전부
 //   CHECK_SKIP=lighthouse,visual pnpm check   # 이름으로 건너뛰기(쉼표로 여럿)
 //   CHECK_FROM=e2e pnpm check           # 그 단계부터(앞 단계의 빌드 결과가 있을 때)
+//   CHECK_ONLY=media pnpm check         # 그 단계만(쉼표로 여럿)
 //
 // 필요한 것: Node 22, pnpm, Python 3(numpy·soundfile·pillow, 다른 python은 PYTHON=…), Playwright Chromium.
 // 미디어(public-media)는 생성 스크립트가 바뀌지 않았으면 다시 만들지 않습니다(CI 캐시와 같은 기준).
@@ -75,7 +76,8 @@ function run(command, env = {}) {
 
 const skip = new Set((process.env.CHECK_SKIP ?? '').split(',').map((s) => s.trim()).filter(Boolean));
 const from = process.env.CHECK_FROM;
-const unknown = [...skip, ...(from ? [from] : [])].filter((name) => !STEPS.some(([step]) => step === name));
+const only = new Set((process.env.CHECK_ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+const unknown = [...skip, ...only, ...(from ? [from] : [])].filter((name) => !STEPS.some(([step]) => step === name));
 if (unknown.length) {
   console.error(`모르는 단계: ${unknown.join(', ')}. 단계: ${STEPS.map(([name]) => name).join(', ')}`);
   process.exit(2);
@@ -86,7 +88,7 @@ let started = !from;
 let failed = null;
 for (const [name, command, env] of STEPS) {
   if (!started && name === from) started = true;
-  if (!started || skip.has(name)) continue;
+  if (!started || skip.has(name) || (only.size > 0 && !only.has(name))) continue;
   const begin = Date.now();
   console.log(`\n::group::${name}`);
   const code = typeof command === 'function' ? await command() : run(command, env);

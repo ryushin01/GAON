@@ -5,7 +5,7 @@
 - 품질 검사를 한곳으로 모음: `pnpm check`(`scripts/check.mjs`)가 CI와 같은 검사를 같은 순서로 돌리고, CI(`check` 작업)는 준비 뒤 이 명령 하나만 부름(`native-windows`·CodeQL은 그대로). 단계별 시간을 실행 요약에 남김
 - 커버리지(Jest, 앱·어드민): 로직 계층(카탈로그 쿼리·오프라인 대체, 재생 목록, 오프라인 저장, 어드민 게시 검사)은 문장·줄 80%, 나머지 전체는 지금 값을 바닥으로 거는 기준선. 웹·앱 저장소(IndexedDB·문서 폴더), 카탈로그 미리 받기, 배포 때 게시본 반영 명령(check·apply) 테스트를 더함. 커버리지 표를 실행 요약에 씀
 - 시각 회귀: Playwright `toHaveScreenshot`으로 웹(홈·TOP 100·앨범·가수·곡 정보·보관함·검색·검색 결과·설정·없는 주소)과 어드민(입장·대시보드·카탈로그·TOP 100·사용자·게시)을 넓은 화면·휴대폰에서, Storybook 모든 스토리를 기준 이미지와 비교. 애니메이션을 멈추고 날짜·난수를 고정, 바깥 요청을 막아 데모 카탈로그로 그림. 기준 이미지는 Linux CI 결과물
-- 성능 예산: 번들 크기(size-limit, brotli) 웹 첫 묶음 486.4kB·Apollo 지연 묶음 150.2kB·어드민 첫 묶음 123.8kB·어드민 CSS 4.5kB(지금 잰 값). 웹 Lighthouse CI(홈·TOP 100·앨범, 결과는 파일로만)
+- 성능 예산: 번들 크기(size-limit, brotli) 웹 첫 묶음 486.4kB·Apollo 지연 묶음 150.2kB·어드민 첫 묶음 123.8kB·어드민 CSS 4.5kB(지금 잰 값). 웹 Lighthouse CI(홈·TOP 100·앨범, 데스크톱, 결과는 파일로만): 접근성 100·권장 사항 92·SEO 92(첫 CI 측정값), 성능은 측정값(47~61) 중 가장 낮은 값보다 5점 낮은 42
 - 접근성: Storybook axe 애드온(위반은 오류)과 모든 스토리 axe 검사(`e2e/storybook.spec.ts`). 이 검사로 찾은 문제 — 반복 버튼의 「1」 배지가 버튼 이름에 없어 보이는 글자와 이름이 어긋나던 것(WCAG 2.5.3)을 고침
 - 리포트: 실패할 때만 Playwright 리포트·차이 이미지·Lighthouse 결과를 아티팩트로 올림(7일 보관)
 - 빌드 시간 단축: 미디어 생성물 캐시(생성 스크립트 해시, 약 5분 절약, CI·웹 배포·설치본 공통), Metro·Expo·Vite·Jest 캐시, Playwright 브라우저 캐시, pip 캐시, electron-builder·Electron 캐시. 같은 PR의 이전 실행 취소(`concurrency`), 문서만 바뀐 커밋은 CI 건너뜀. 웹 빌드 한 번을 E2E·오프라인·Lighthouse·크기·시각 회귀가 함께 씀

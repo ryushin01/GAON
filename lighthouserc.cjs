@@ -12,10 +12,11 @@ module.exports = {
     },
     assert: {
       assertions: {
-        'categories:performance': ['error', { minScore: 0 }],
-        'categories:accessibility': ['error', { minScore: 0 }],
-        'categories:best-practices': ['error', { minScore: 0 }],
-        'categories:seo': ['error', { minScore: 0 }],
+        // 1.4.2 첫 CI 측정: 성능 홈 0.55·TOP 100 0.47·앨범 0.61, 접근성 1, 권장 사항 0.92, SEO 0.92(세 주소 같음)
+        'categories:performance': ['error', { minScore: 0.42 }],
+        'categories:accessibility': ['error', { minScore: 1 }],
+        'categories:best-practices': ['error', { minScore: 0.92 }],
+        'categories:seo': ['error', { minScore: 0.92 }],
       },
     },
   },

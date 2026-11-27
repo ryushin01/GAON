@@ -35,11 +35,24 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pip install numpy soundfile pillow
       # 미디어(카탈로그·FLAC·그림)는 생성 스크립트가 같으면 같은 결과라, 스크립트 해시로 캐시합니다(생성에 약 5분).
-      - name: 미디어 생성물 캐시
-        uses: actions/cache@v6
+      # 뒤 검사가 실패해도 캐시가 남도록, 만든 직후에 따로 저장합니다.
+      - name: 미디어 생성물 캐시 받기
+        id: media-cache
+        uses: actions/cache/restore@v6
         with:
           path: public-media
           key: media-${{ hashFiles('scripts/generate-media.py', 'scripts/disc_labels.py', 'scripts/cover_art.py', 'scripts/catalog_more.py') }}
+      - name: 미디어 생성
+        if: steps.media-cache.outputs.cache-hit != 'true'
+        run: pnpm check
+        env:
+          CHECK_ONLY: media
+      - name: 미디어 생성물 캐시 저장
+        if: steps.media-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: public-media
+          key: ${{ steps.media-cache.outputs.cache-primary-key }}
       # Metro(Expo 웹 빌드)·Vite(어드민·Storybook)·Jest 변환 결과를 이어 씁니다. 실행마다 새로 저장하고 가장 가까운 것을 받습니다.
       - name: 빌드 캐시 (Metro·Expo·Vite·Jest)
         uses: actions/cache@v6
