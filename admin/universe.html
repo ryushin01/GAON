@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>GAON 어드민 우주 배경</title>
+    <!--
+      입장 화면 뒤에 iframe으로 띄우는 장식 배경입니다(장식이라 부모가 aria-hidden으로 숨김).
+      singularitygroup.nl의 블랙홀 렌더링 코드(vendor/singularity, 저작권자 허락을 받아 사용)를 그대로 돌립니다.
+      원본은 문서의 [data-cam] 요소로 카메라를 정하므로, 원본 첫 화면(hero)과 같은 값을 둡니다.
+      iframe으로 떼어 두어 입장 화면을 떠나면 렌더 루프·WebGL 문맥이 함께 사라집니다.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+      #u3d { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; display: block; pointer-events: none; background: #000; }
+      .hero { height: 100vh; }
+      #filantes { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    </style>
+  </head>
+  <body class="home u3d">
+    <!-- 원본은 .intro가 있을 때 유성(#filantes)을 그리고, 첫 장면 뒤 html.ready를 붙입니다. 원본 첫 화면과 같게 둡니다(.intro는 보이지 않음). -->
+    <div class="intro" aria-hidden="true" hidden></div>
+    <div class="hero" data-cam="orbite 0 0.07 25 0 0 0.11"></div>
+    <script>
+      document.documentElement.classList.add('js');
+      setTimeout(function () { document.documentElement.classList.add('ready'); }, 1200);
+    </script>
+    <script type="module" src="/universe.ts"></script>
+  </body>
+</html>

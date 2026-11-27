@@ -14,6 +14,7 @@
 - Expo SDK 58(expo-router, expo-audio), React Native 0.88 + React Native Web, React 19, TypeScript 6, Unistyles, TanStack Query, Apollo Client(`apollo-link-rest`), Zustand, Supabase(선택), Electron 45(PC 앱), C 비트 퍼펙트 재생기(`native/gaon-audio`, macOS Core Audio HAL·Windows WASAPI 독점).
 - Feature-Sliced Design(Expo Router `app/`와 겹치지 않게 층 이름을 바꿈): `src/_app` → `_pages` → `widgets` → `features` → `entities` → `shared`. 슬라이스는 공개 API(`index.ts`)로만 가져옵니다. `pnpm lint:fsd`(Steiger)로 검사하고 예외는 `steiger.config.ts`에 이유와 함께 적습니다.
 - 어드민(`admin/src`)은 표준 FSD 층 이름(`app`·`pages`·`widgets`·`features`·`entities`·`shared`)을 쓰고 `@admin/*`로 가져옵니다. 데모(`ADMIN_DEMO=1`, localStorage)와 Supabase(관리자 역할·RLS) 저장소가 같은 창구(`shared/api/repository.ts`)를 씁니다. 카탈로그 반영 구조는 `docs/development.md#운영-어드민`.
+- `admin/vendor/singularity`는 singularitygroup.nl의 블랙홀 렌더링 코드(저작권자 허락, 압축 원본)라 고치지 않고 ESLint에서 뺍니다(NOTICE.md). 어드민 입장 화면이 iframe(`admin/universe.html`)으로만 부르고, 감싸는 쪽(`shared/ui/Cosmos.tsx`)은 strict를 지킵니다.
 - `ios/`·`android/`는 `expo prebuild`로 만드는 폴더라 커밋하지 않습니다. 네이티브 설정은 `app.json`에서 바꿉니다.
 - 재생 엔진은 `features/player/model/engine.ts`입니다. 큐를 바꾸는 작업은 `serial` 줄을 거치게 합니다.
 

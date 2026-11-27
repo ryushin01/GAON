@@ -1,7 +1,7 @@
 import { cpSync, createReadStream, existsSync, mkdirSync, readdirSync, statSync, writeFileSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 
-import { defineConfig, type Plugin } from 'vite';
+import { build, defineConfig, type Plugin } from 'vite';
 
 /**
  * GAON 운영 어드민(웹)입니다. 앱(Expo)과 따로 Vite로 빌드합니다.
@@ -54,6 +54,44 @@ function sharedFiles(): Plugin {
   };
 }
 
+/**
+ * 입장 화면의 우주 배경(universe.html, three.js + singularitygroup.nl 블랙홀 렌더링 코드)을 어드민과 따로 빌드합니다.
+ * 같은 빌드에 넣으면 두 페이지가 나눠 쓰는 작은 묶음이 생겨 어드민 첫 화면 묶음이 늘어납니다. 개발 서버는 그대로 universe.html을 줍니다.
+ */
+function universePage(): Plugin {
+  let outDir = '';
+  return {
+    name: 'gaon-admin-universe',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    async closeBundle() {
+      if (process.env.GAON_UNIVERSE_BUILD === '1') return;
+      process.env.GAON_UNIVERSE_BUILD = '1';
+      try {
+        await build({
+          configFile: false,
+          root: __dirname,
+          base,
+          publicDir: false,
+          logLevel: 'warn',
+          build: {
+            outDir,
+            emptyOutDir: false,
+            target: 'es2022',
+            // three.js와 렌더링 코드(압축 원본)라 큽니다. 입장 화면에서만 iframe으로 받습니다.
+            chunkSizeWarningLimit: 1400,
+            rollupOptions: { input: { universe: resolve(__dirname, 'universe.html') } },
+          },
+        });
+      } finally {
+        delete process.env.GAON_UNIVERSE_BUILD;
+      }
+    },
+  };
+}
+
 export default defineConfig({
   root: __dirname,
   base,
@@ -70,9 +108,11 @@ export default defineConfig({
     outDir: resolve(ROOT, process.env.ADMIN_OUT_DIR ?? 'dist-admin'),
     emptyOutDir: true,
     target: 'es2022',
+    // es2022를 도는 브라우저는 modulepreload를 지원해 폴리필을 넣지 않습니다.
+    modulePreload: { polyfill: false },
     // Supabase 클라이언트는 데모가 아닐 때만 받습니다.
     chunkSizeWarningLimit: 400,
   },
   server: { port: Number(process.env.ADMIN_PORT ?? 5174), strictPort: false },
-  plugins: [sharedFiles()],
+  plugins: [sharedFiles(), universePage()],
 });

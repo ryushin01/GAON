@@ -287,6 +287,9 @@ importers:
       rxjs:
         specifier: ^7.8.2
         version: 7.8.2
+      three:
+        specifier: 0.170.0
+        version: 0.170.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -7296,6 +7299,9 @@ packages:
 
   third-party-web@0.30.0:
     resolution: {integrity: sha512-p+PfyL5U0ediGzvwPzMSdD9MnC8rHW6nWJJVLIQvqN7RsSqfaZ+7n4c9GILqH36EYR0eXB9CzAeCRnKFr/9uJg==}
+
+  three@0.170.0:
+    resolution: {integrity: sha512-FQK+LEpYc0fBD+J8g6oSEyyNzjp+Q7Ks1C568WWaoMRLW+TkNNWmenWeGgJjV105Gd+p/2ql1ZcjYvNiPZBhuQ==}
 
   throat@5.0.0:
     resolution: {integrity: sha512-fcwX4mndzpLQKBS1DVYhGAcYaYt7vsHNIvQV+WXMvnow5cgjPphq5CaayLaGsjRdSCKZFNGt7/GYAuXaNOiYCA==}
@@ -16171,6 +16177,8 @@ snapshots:
       - '@types/react'
 
   third-party-web@0.30.0: {}
+
+  three@0.170.0: {}
 
   throat@5.0.0: {}
 

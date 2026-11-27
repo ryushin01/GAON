@@ -1,4 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+
+import { assetUrl } from '@admin/shared/config';
+
+import { UNIVERSE_DRAWN } from './webgl';
 
 /** 별 위치를 늘 같게 만드는 의사 난수입니다. */
 function random(seed: number) {
@@ -32,20 +36,31 @@ export function Starfield({ count = 140, seed = 7 }: { count?: number; seed?: nu
   );
 }
 
-/** 강착 원반이 도는 블랙홀(CSS 그라디언트로 직접 그림). 장식입니다. */
-export function BlackHole() {
+/**
+ * 입장 화면 뒤의 우주 배경입니다. singularitygroup.nl의 블랙홀 렌더링 코드(저작권자 허락을 받아 사용, admin/vendor/singularity)를
+ * iframe(universe.html)으로 띄워, 입장 화면을 떠나면 렌더 루프와 WebGL 문맥이 함께 사라지게 합니다.
+ * - 같은 장면의 정지 이미지를 먼저 보여 주고, iframe이 장면을 그렸다고 알려 오면 그 위로 겹칩니다(첫 화면 묶음에 3D 코드를 넣지 않음).
+ * - 동작 줄이기·WebGL2 없음·소프트웨어 렌더링이면 iframe이 장면을 그리지 않아 정지 이미지만 남습니다(universe.ts).
+ * - 탭을 숨기면 브라우저가 iframe의 렌더(requestAnimationFrame)를 멈춥니다. 장식이라 보조 기술에서 숨기고 초점이 들어가지 않게 합니다.
+ */
+export function UniverseBackdrop() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin === window.location.origin && event.data === UNIVERSE_DRAWN) setShown(true);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
   return (
-    <div className="black-hole" aria-hidden="true">
-      <div className="bh-disk" />
-      <div className="bh-halo" />
-      <div className="bh-core" />
-      <div className="bh-front" />
+    <div className="universe" aria-hidden="true">
+      <picture>
+        <source srcSet={assetUrl('media/universe/hero.avif')} type="image/avif" />
+        <img className="universe-poster" src={assetUrl('media/universe/hero.webp')} alt="" decoding="async" />
+      </picture>
+      <iframe className={shown ? 'universe-live is-shown' : 'universe-live'} src={assetUrl('universe.html')} title="장식용 우주 배경" tabIndex={-1} />
     </div>
   );
-}
-
-export function ShootingStar() {
-  return <div className="shooting-star" aria-hidden="true" />;
 }
 
 export function Eclipse() {
