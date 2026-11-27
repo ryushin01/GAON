@@ -11,9 +11,24 @@ test.beforeEach(async ({ context }) => {
   await context.route((url) => !url.href.startsWith(ORIGIN), (route) => route.abort('internetdisconnected'));
 });
 
+/**
+ * 진행 중인 유한 애니메이션(떠오르기, 알림이 사라지는 0.8초 등)을 끝까지 돌려, 다 보이거나 완전히 사라진 상태에서 잽니다.
+ * 반쯤 투명한 순간의 글자 대비를 재면 실행 속도에 따라 결과가 흔들립니다. 아직 시작하지 않은 애니메이션(사라지기 전 대기)과
+ * 끝없는 애니메이션(별 반짝임)은 그대로 두어, 보이는 알림은 그대로 검사합니다.
+ */
+async function settleAnimations(page: Page) {
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const timing = animation.effect?.getComputedTiming();
+      if (timing && timing.progress !== null && typeof timing.endTime === 'number' && Number.isFinite(timing.endTime)) animation.finish();
+    }
+  });
+}
+
 async function axe(page: Page) {
   // 떠오르는 모션이 끝난 뒤 잽니다.
   await page.waitForTimeout(1300);
+  await settleAnimations(page);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
 }
