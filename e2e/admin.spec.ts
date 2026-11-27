@@ -1,0 +1,135 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * 운영 어드민 공개 데모(pnpm build:admin:demo → pnpm test:admin).
+ * 모든 요청을 어드민 주소(localhost:8094) 안으로만 허용해, 인터넷 없이도 내용과 함께 뜨는지 함께 봅니다.
+ */
+const ORIGIN = 'http://localhost:8094/';
+
+test.beforeEach(async ({ context }) => {
+  await context.route((url) => !url.href.startsWith(ORIGIN), (route) => route.abort('internetdisconnected'));
+});
+
+async function axe(page: Page) {
+  // 떠오르는 모션이 끝난 뒤 잽니다.
+  await page.waitForTimeout(1300);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+}
+
+async function enter(page: Page) {
+  await page.goto('./');
+  await page.getByRole('button', { name: '관리자로 둘러보기' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: /오늘의 카탈로그/ })).toBeVisible();
+}
+
+async function go(page: Page, name: string) {
+  const menu = page.getByRole('button', { name: '메뉴' });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: '어드민 메뉴' }).getByRole('link', { name, exact: true }).click();
+}
+
+test('입장 화면에 데모 안내·초기화 안내가 있고, 인터넷 없이 글꼴과 함께 뜹니다', async ({ page }) => {
+  await page.goto('./');
+  await expect(page).toHaveTitle('입장 - GAON 어드민');
+  await expect(page.getByText('데모 안내')).toBeVisible();
+  await expect(page.getByText('데이터 초기화', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '관리자로 둘러보기' })).toBeVisible();
+  const fonts = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')))];
+  });
+  expect(fonts).toEqual(expect.arrayContaining(['Cormorant', 'Jost']));
+  await axe(page);
+});
+
+test('관리자로 둘러보면 모든 화면이 내용과 함께 뜨고 axe 위반이 없습니다', async ({ page }) => {
+  await enter(page);
+  await expect(page.getByText('공개 곡')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '좋아요가 많은 곡' })).toBeVisible();
+  await axe(page);
+
+  await go(page, '카탈로그');
+  await expect(page).toHaveTitle('음악 카탈로그 - GAON 어드민');
+  await expect(page.getByRole('button', { name: '수정 빛 (The Light)' })).toBeVisible();
+  const art = await page.evaluate(() => [...document.images].filter((img) => img.src.includes('/media/art/') && img.complete && img.naturalWidth > 0).length);
+  expect(art).toBeGreaterThan(0);
+  await axe(page);
+
+  await go(page, 'TOP 100');
+  await expect(page.getByRole('list', { name: 'TOP 100 순위' }).getByRole('listitem')).toHaveCount(100);
+  await axe(page);
+
+  await go(page, '사용자');
+  await expect(page.getByRole('table')).toContainText('@example.com');
+  await expect(page.getByText('동기화 안 함').first()).toBeVisible();
+  await axe(page);
+
+  await go(page, '게시');
+  await expect(page.getByRole('heading', { name: '카탈로그가 앱에 닿는 길' })).toBeVisible();
+  await axe(page);
+});
+
+test('곡을 고치고 숨긴 뒤 게시하면 바뀐 건수와 게시 기록이 남고, 새로 고침해도 유지됩니다', async ({ page }) => {
+  await enter(page);
+  await go(page, '카탈로그');
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('따뜻한 여름');
+  await page.getByRole('button', { name: '수정 따뜻한 여름' }).click();
+  const dialog = page.getByRole('dialog', { name: /곡 수정/ });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('곡 제목').fill('따뜻한 여름 (어드민 수정)');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('status').filter({ hasText: '곡을 저장했습니다' })).toBeAttached();
+  await page.getByRole('searchbox', { name: '곡 검색' }).fill('');
+  await page.getByRole('button', { name: '숨김 빛 (The Light)' }).click();
+  await expect(page.getByRole('button', { name: '숨김 빛 (The Light)', pressed: true })).toBeVisible();
+
+  await go(page, '게시');
+  const publish = page.getByRole('button', { name: /^바뀐 \d+건 게시$/ });
+  await expect(publish).toBeEnabled();
+  await publish.click();
+  await expect(page.getByRole('status').filter({ hasText: '1번 게시본을 만들었습니다' })).toBeAttached();
+  await expect(page.getByRole('button', { name: '바뀐 내용 없음' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'catalog.json 내려받기' })).toHaveAttribute('download', 'catalog.json');
+
+  await page.reload();
+  await expect(page.getByText('#1')).toBeVisible();
+});
+
+test('TOP 100 순서를 키보드로 옮기면 초점이 옮긴 곡의 같은 단추에 남고, 저장 전에 되돌릴 수 있습니다', async ({ page }) => {
+  await enter(page);
+  await go(page, 'TOP 100');
+  const down = page.getByRole('button', { name: '아래로 빛 (The Light)' });
+  await down.focus();
+  await page.keyboard.press('Enter');
+  await expect(down).toBeFocused();
+  await expect(page.getByRole('list', { name: 'TOP 100 순위' }).getByRole('listitem').nth(1)).toContainText('빛 (The Light)');
+  await expect(page.getByText('저장 안 함', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: '되돌리기' }).click();
+  await expect(page.getByRole('button', { name: '순위 저장' })).toBeDisabled();
+});
+
+test('데모 데이터 초기화는 한 번 더 묻고, Esc로 닫으면 연 단추로 초점이 돌아갑니다', async ({ page }) => {
+  await enter(page);
+  const reset = page.getByRole('button', { name: '데모 데이터 초기화' });
+  await reset.click();
+  const dialog = page.getByRole('dialog', { name: '데모 데이터를 초기화할까요?' });
+  await expect(dialog).toBeVisible();
+  await axe(page);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(reset).toBeFocused();
+  await reset.click();
+  await dialog.getByRole('button', { name: '초기화', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: '처음 상태로 되돌렸습니다' })).toBeAttached();
+});
+
+test('하위 주소를 바로 열거나 새로 고쳐도 같은 화면이 뜹니다', async ({ page }) => {
+  await enter(page);
+  await page.goto('catalog/');
+  await expect(page.getByRole('heading', { level: 1, name: /모든 곡을/ })).toBeVisible();
+  await page.goto('users/');
+  await expect(page).toHaveTitle('사용자·보관함 동기화 - GAON 어드민');
+});

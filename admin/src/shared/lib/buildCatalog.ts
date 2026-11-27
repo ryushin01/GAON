@@ -50,8 +50,9 @@ export function buildPublicCatalog(draft: CatalogDraft, chart: string[], bundled
 
 /** 앞서 게시한 카탈로그와 견줘 바뀐 항목 수를 셉니다(게시 화면의 요약). */
 export function countChanges(before: PublicCatalog | null, after: PublicCatalog) {
-  const key = (value: unknown) => JSON.stringify(value);
-  const diff = <T,>(prev: T[], next: T[], id: (value: T) => string) => {
+  // 순위 변동(rankChange·isNew)은 게시할 때마다 다시 세는 값이라 견주지 않습니다.
+  const key = (value: object) => JSON.stringify(value, (name, field) => (name === 'rankChange' || name === 'isNew' ? undefined : field));
+  const diff = <T extends object>(prev: T[], next: T[], id: (value: T) => string) => {
     const old = new Map(prev.map((value) => [id(value), key(value)]));
     const now = new Map(next.map((value) => [id(value), key(value)]));
     let added = 0;
