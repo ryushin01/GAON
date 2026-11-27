@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
@@ -190,6 +192,26 @@ describe('재생 오류와 멈춤', () => {
     expect(usePlayerStore.getState().error).toBe('저장된 파일을 찾을 수 없습니다.');
     mockList.playing = false;
     togglePlay();
+    expect(usePlayerStore.getState().error).toBeNull();
+  });
+
+  it('웹에서 곡 파일을 받지 못하면(인터넷 끊김) 멈춘 채로 두지 않고 오류를 알립니다', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await playTracks(tracks, 'a');
+    // 재생을 누른 뒤 받는 중에는 오류가 아닙니다.
+    statusListener()({ playing: true, isBuffering: true, isLoaded: false, currentTime: 0, duration: 30 });
+    expect(usePlayerStore.getState().error).toBeNull();
+    // 브라우저가 파일을 받지 못하면 재생도, 받기도, 불러오기도 아닌 상태가 됩니다.
+    statusListener()({ playing: false, isBuffering: false, isLoaded: false, currentTime: 0, duration: 30 });
+    expect(usePlayerStore.getState().error).toBe('곡을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+  });
+
+  it('불러오기 전에 사용자가 멈추면 오류로 알리지 않습니다', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    await playTracks(tracks, 'a');
+    mockList.playing = true;
+    togglePlay();
+    statusListener()({ playing: false, isBuffering: false, isLoaded: false, currentTime: 0, duration: 30 });
     expect(usePlayerStore.getState().error).toBeNull();
   });
 

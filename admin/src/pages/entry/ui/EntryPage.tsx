@@ -1,5 +1,5 @@
 import { DemoEntry, LoginForm } from '@admin/features/auth';
-import { ADMIN_DEMO, BASE_PATH, SUPABASE_READY } from '@admin/shared/config';
+import { ADMIN_DEMO, BASE_PATH } from '@admin/shared/config';
 import { BlackHole, Reveal, ShootingStar, Starfield } from '@admin/shared/ui';
 
 /** 입장 화면. 공개 데모는 「관리자로 둘러보기」로, 운영은 관리자 계정으로 들어옵니다. */
@@ -35,12 +35,10 @@ export function EntryPage() {
               </div>
               <DemoEntry />
             </div>
-          ) : SUPABASE_READY ? (
+          ) : (
             <div style={{ width: 'min(480px, 100%)', textAlign: 'left' }}>
               <LoginForm />
             </div>
-          ) : (
-            <p className="notice">이 빌드에는 Supabase 주소와 공개 키가 없습니다. 데모로 보려면 ADMIN_DEMO=1로 빌드해 주세요.</p>
           )}
         </Reveal>
         <Reveal delay={1}>

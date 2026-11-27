@@ -34,13 +34,19 @@ CD 라벨(`disc/*.webp`)은 `scripts/disc_labels.py`가 실제 CD 구조(테두�
 | Supabase 로그인·보관함 동기화 | 키가 없는 빌드(지금 공개 데모, `.env` 없는 로컬)는 데모 로그인으로 이 기기에만 저장합니다. 실제 소셜 로그인은 연결이 필요합니다. |
 | GitHub API(소유자 Gist 동기화, PC 앱 새 버전 확인) | 새 버전 확인은 실패하면 알리지 않고 넘어갑니다. 소유자 동기화는 연결이 필요하며, 보관함은 이 기기에 남습니다. |
 | 글꼴·아이콘 | 모두 `public/fonts`와 앱 번들에 들어 있습니다(CDN 없음). |
+| 앱에 없는 곡 재생 | 데모 곡(「빛」 1·2번) 밖의 곡은 파일을 받지 못하면 멈춘 채 두지 않고 「곡을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.」를 `role="alert"`로 알립니다(웹·PC 앱 기본 재생기. 비트 퍼펙트 재생기는 자체 오류를 알림). |
+| 운영 어드민 | 공개 데모는 DB 없이 앱에 든 카탈로그로 돕니다. `.env`·Supabase 키 없이 빌드·실행해도(`pnpm build:admin`, `pnpm admin`) 데모 모드로 들어가 모든 화면이 뜹니다. |
 | 분석·오류 수집 | 쓰지 않습니다. |
 
 - 스냅숏: `catalog.json`(곡 345곡 전체), `art/`·`disc/`(앨범 100장 모두, 생성기가 만든 720px 작은 그림 `public-media/offline/`을 써서 약 8MB), 그리고 「빛 (The Light)」의 1·2번 곡 FLAC(96kHz/24bit 원본, 합계 약 11MB). 음원 전체(약 650MB)는 넣지 않습니다. 앱에 든 데모 미디어는 모두 약 20MB입니다. 앱에 든 곡은 같은 앨범·같은 형식이라 PC 앱의 갭리스 이어 재생도 오프라인에서 확인할 수 있습니다. 나머지 곡은 공개 미디어 주소를 그대로 써서, 연결이 돌아오면 재생됩니다.
 - 웹·PC 앱은 빌드의 `/offline-media/`(Pages는 `/GAON/offline-media/`)에서 읽습니다. iOS·Android 앱은 카탈로그만 번들에 넣고 그림·음원은 공개 미디어 주소를 씁니다(한 번 본 그림은 캐시에 남음).
 - PC 앱의 비트 퍼펙트 재생기는 앱에 든 곡을 화면이 읽어 넘깁니다(`prepareBytes`). 재생기가 직접 받는 주소 목록(`electron/native-audio.cjs`)은 늘리지 않습니다.
 - 데모 미디어를 다시 만들면(`scripts/generate-media.py`를 바꾼 경우) `pnpm media:generate && pnpm media:snapshot`으로 스냅숏도 다시 만듭니다.
-- 검사: `pnpm test:offline`(Playwright가 `localhost:8081` 밖의 요청을 모두 막은 채 홈·TOP 100·앨범·곡 정보·검색·재생·데모 로그인과 axe를 봄, CI에 포함), `pnpm test:desktop`(설치본을 닿지 않는 프록시로 실행해 데모 카탈로그와 기본·비트 퍼펙트 재생을 봄).
+- 검사(모두 CI에 포함):
+  - `pnpm test:offline`(`e2e/offline.spec.ts`): Playwright가 웹 빌드 주소 밖의 요청을 모두 막은 채 모든 화면(홈·TOP 100·앨범·가수·곡 정보·보관함 5개 탭·검색 결과와 결과 없음·설정·플레이리스트·없는 주소·플레이어)과 상태(데모 곡 재생, 앱에 없는 곡의 불러오기 실패 알림, 데모 로그인, 다크 테마)를 넓은 화면·휴대폰에서 보고, 커버·CD 라벨·글꼴이 그려졌는지와 axe 위반을 봅니다.
+  - `pnpm test:pages`: 같은 검사를 GitHub Pages와 같은 `/GAON` 하위 경로 빌드에서 돌립니다(배포본에서 공개 미디어·GitHub API가 끊긴 경우).
+  - `pnpm test:admin`: 어드민 주소 밖의 요청을 모두 막고 모든 화면을 봅니다.
+  - `pnpm test:desktop`: 설치본을 호스트 이름을 찾지 못하게 하고 닿지 않는 프록시로 실행해 데모 카탈로그로 모든 화면·커버·CD 라벨·글꼴과 데모 곡 재생을 봅니다.
 
 ## 운영 어드민
 
@@ -48,13 +54,14 @@ CD 라벨(`disc/*.webp`)은 `scripts/disc_labels.py`가 실제 CD 구조(테두�
 
 ```bash
 pnpm admin                 # 개발 서버(데모 모드)
+pnpm build:admin           # 일반 빌드. Supabase 키가 없으면 데모 모드로 빌드됨
 pnpm build:admin:demo      # 공개 데모 빌드(/GAON/admin/, dist-admin/)
 pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, 인터넷 차단)
 ```
 
 ### 데모 모드와 운영 모드
 
-| | 데모(`ADMIN_DEMO=1`, 공개 데모) | 운영(플래그 없음) |
+| | 데모(`ADMIN_DEMO=1`이거나 Supabase 키가 없는 빌드, 공개 데모) | 운영(키가 있고 `ADMIN_DEMO` 없음) |
 |---|---|---|
 | 들어가기 | 「관리자로 둘러보기」 | Supabase 이메일·비밀번호 로그인 + `public.admins`에 든 계정만(`admin_is_admin()`) |
 | 데이터 | 앱에 든 카탈로그(`public/offline-media/catalog.json`, 빌드에 들어감)와 가상 사용자 24명. 이 브라우저 localStorage(`gaon-admin-demo`)에만 저장, 「데모 데이터 초기화」로 처음 상태 | Supabase 표(RLS로 관리자만 읽고 씀) |
