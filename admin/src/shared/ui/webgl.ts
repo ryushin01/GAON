@@ -31,3 +31,11 @@ export function supportsWebGL2(create: () => GLProbe | null = () => document.cre
     return false;
   }
 }
+
+/** 우주 배경 iframe이 장면을 다 그렸다고 부모(입장 화면)에 알리는 메시지입니다. */
+export const UNIVERSE_DRAWN = 'gaon-universe:drawn';
+
+/** 장면을 움직여 그릴지 정합니다. 동작 줄이기를 켰거나 하드웨어 WebGL2가 없으면 정지 이미지만 둡니다. */
+export function shouldDrawUniverse(reduceMotion: boolean, webgl: () => boolean = supportsWebGL2): boolean {
+  return !reduceMotion && webgl();
+}

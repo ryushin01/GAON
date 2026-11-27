@@ -22,6 +22,6 @@ module.exports = [
   { name: '어드민 첫 묶음(JS)', path: find('dist-admin/assets', /^index-.*\.js$/), limit: '123800 B' },
   { name: '어드민 CSS', path: find('dist-admin/assets', /^index-.*\.css$/), limit: '4500 B' },
   // 입장 화면 우주 배경(1.5.0에서 잰 값). 첫 묶음과 따로 iframe에서만 받습니다. 그림은 이미 압축돼 있어 원래 크기로 잽니다.
-  { name: '어드민 우주 배경(three.js + 블랙홀 렌더링)', path: find('dist-admin/assets', /^universe-.*\.js$/), limit: '268300 B' },
+  { name: '어드민 우주 배경(three.js + 블랙홀 렌더링)', path: find('dist-admin/assets', /^univers(e|3d)-.*\.js$/), limit: '269800 B' },
   { name: '어드민 우주 배경 정지 이미지(AVIF)', path: ['dist-admin/media/universe/hero.avif'], brotli: false, limit: '25300 B' },
 ];

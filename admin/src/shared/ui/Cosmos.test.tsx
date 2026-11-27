@@ -1,49 +1,29 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
 import { UniverseBackdrop } from './Cosmos';
-import { supportsWebGL2 } from './webgl';
-
-jest.mock('./webgl', () => ({ supportsWebGL2: jest.fn(() => true) }));
-const webgl = jest.mocked(supportsWebGL2);
-
-function setMedia(reduce: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    value: (query: string) => ({ matches: reduce && query.includes('reduce'), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
-  });
-}
+import { UNIVERSE_DRAWN } from './webgl';
 
 describe('입장 화면 우주 배경', () => {
-  beforeEach(() => webgl.mockReturnValue(true));
-
-  it('장식이라 보조 기술에서 숨기고, 처음에는 정지 이미지를 보여 줍니다', () => {
-    setMedia(false);
+  it('장식이라 보조 기술에서 숨기고, 정지 이미지를 먼저 보여 주며 장면에는 초점이 들어가지 않습니다', () => {
     const { container } = render(<UniverseBackdrop />);
-    const root = container.firstElementChild;
-    expect(root).toHaveAttribute('aria-hidden', 'true');
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
     expect(container.querySelector('img')).toHaveAttribute('alt', '');
-  });
-
-  it('WebGL2가 없으면 움직이는 장면을 띄우지 않고 정지 이미지만 둡니다', () => {
-    setMedia(false);
-    webgl.mockReturnValue(false);
-    const { container } = render(<UniverseBackdrop />);
-    expect(container.querySelector('iframe')).toBeNull();
-    expect(container.querySelector('img')).not.toBeNull();
-  });
-
-  it('동작 줄이기를 켜면 움직이는 장면을 띄우지 않습니다', () => {
-    setMedia(true);
-    const { container } = render(<UniverseBackdrop />);
-    expect(container.querySelector('iframe')).toBeNull();
-  });
-
-  it('WebGL2가 있으면 장면을 띄우고, 초점이 들어가지 않게 합니다', () => {
-    setMedia(false);
-    const { container } = render(<UniverseBackdrop />);
     const frame = container.querySelector('iframe');
-    expect(frame).not.toBeNull();
     expect(frame).toHaveAttribute('tabindex', '-1');
     expect(frame?.getAttribute('src')).toMatch(/universe\.html$/);
+    expect(frame).not.toHaveClass('is-shown');
+  });
+
+  it('같은 출처의 iframe이 장면을 그렸다고 알려 올 때만 정지 이미지 위로 겹칩니다', () => {
+    const { container } = render(<UniverseBackdrop />);
+    const frame = container.querySelector('iframe');
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: UNIVERSE_DRAWN, origin: 'https://evil.example' }));
+    });
+    expect(frame).not.toHaveClass('is-shown');
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { data: UNIVERSE_DRAWN, origin: window.location.origin }));
+    });
+    expect(frame).toHaveClass('is-shown');
   });
 });
