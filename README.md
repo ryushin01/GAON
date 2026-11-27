@@ -33,6 +33,12 @@
 |---|---|
 | <img src="docs/images/mobile-player.jpg" alt="모바일 플레이어의 앨범 아트 디스크와 재생 조작 버튼" width="240"> | <img src="docs/images/mobile-library.jpg" alt="보관함의 내 FLAC 탭과 파일 가져오기 버튼" width="240"> |
 
+### 앨범 커버와 CD 라벨
+
+가상 앨범 100장의 커버(위)와 CD 라벨(아래)입니다. 모두 코드로 그렸고(`scripts/cover_art.py`, `scripts/disc_labels.py`), 장르마다 그림 방식과 앨범마다 색이 달라 같은 그림이 없습니다.
+
+![가상 앨범 100장의 정사각형 커버와 CD 라벨을 격자로 모은 그림](docs/images/catalog-covers.jpg)
+
 ## 주요 기능
 
 | 기능 | 내용 |
