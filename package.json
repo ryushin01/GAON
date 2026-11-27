@@ -15,10 +15,12 @@
     "media:snapshot": "node scripts/snapshot-offline-media.mjs public-media public/offline-media",
     "build:web": "expo export --platform web --output-dir dist",
     "build:web:pages": "node scripts/build-web-pages.mjs dist-pages /GAON",
+    "admin": "ADMIN_DEMO=1 vite --config admin/vite.config.ts",
+    "build:admin": "vite build --config admin/vite.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "lint:fsd": "steiger src",
-    "test": "jest",
+    "lint:fsd": "steiger src && steiger admin/src",
+    "test": "jest && jest --config admin/jest.config.js",
     "desktop": "pnpm build:native && electron electron/main.cjs",
     "build:desktop": "pnpm build:web && pnpm build:native && electron-builder --config electron-builder.json",
     "test:e2e": "playwright test --project=phone --project=wide --project=dark",
@@ -74,6 +76,7 @@
     "react-native-web": "^0.21.4",
     "react-native-worklets": "0.13.0",
     "rxjs": "^7.8.2",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
@@ -82,7 +85,11 @@
     "@feature-sliced/steiger-plugin": "^0.8.2",
     "@playwright/test": "^1.65.1",
     "@storybook/react-native-web-vite": "^10.6.6",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
     "@testing-library/react-native": "^14.1.0",
+    "@testing-library/user-event": "^14.6.13",
     "@types/aes-js": "^3.1.4",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.6",
@@ -94,6 +101,7 @@
     "fontverter": "2.1.0",
     "harfbuzzjs": "1.6.4",
     "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "jest-expo": "~58.0.15",
     "prettier": "^3.10.1",
     "steiger": "^0.10.0",
@@ -117,7 +125,8 @@
       "/e2e/",
       "/dist/",
       "/dist-pages/",
-      "/release/"
+      "/release/",
+      "/admin/"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!((jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|react-native-unistyles|react-native-nitro-modules|zustand|standard-navigation|ky))"

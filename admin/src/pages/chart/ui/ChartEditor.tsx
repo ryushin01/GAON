@@ -1,0 +1,133 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import { AlbumArt, CATALOG_KEYS } from '@admin/entities/catalog';
+import { getRepository, type Track } from '@admin/shared/api';
+import { SelectField, announce } from '@admin/shared/ui';
+
+type Props = { chart: string[]; tracks: { item: Track; hidden: boolean }[] };
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * TOP 100 순위 편집입니다. 끌어 놓기 대신 위·아래 단추로 옮겨 키보드만으로도 됩니다.
+ * 옮긴 뒤에는 옮긴 곡의 같은 단추로 초점을 돌려 이어서 옮길 수 있습니다.
+ */
+export function ChartEditor({ chart, tracks }: Props) {
+  const client = useQueryClient();
+  const [order, setOrder] = useState(chart);
+  const [focus, setFocus] = useState<{ id: string; action: 'up' | 'down' } | null>(null);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => setOrder(chart), [chart]);
+  const byId = useMemo(() => new Map(tracks.map((t) => [t.item.id, t])), [tracks]);
+  const dirty = order.join() !== chart.join();
+  const candidates = tracks.filter((t) => !t.hidden && !order.includes(t.item.id));
+
+  useEffect(() => {
+    if (!focus) return;
+    list.current?.querySelector<HTMLButtonElement>(`[data-track="${focus.id}"][data-action="${focus.action}"]`)?.focus();
+  }, [order, focus]);
+
+  const move = (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= order.length) return;
+    const next = [...order];
+    [next[index], next[target]] = [next[target], next[index]];
+    setOrder(next);
+    const title = byId.get(order[index])?.item.title ?? '';
+    setFocus({ id: order[index], action: delta === -1 ? (target === 0 ? 'down' : 'up') : target === order.length - 1 ? 'up' : 'down' });
+    announce(`${title}을(를) ${target + 1}위로 옮겼습니다.`);
+  };
+
+  const save = useMutation({
+    mutationFn: async (ids: string[]) => (await getRepository()).saveChart(ids),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: CATALOG_KEYS.chart });
+      announce('TOP 100 순위를 저장했습니다. 게시하면 앱에 반영됩니다.');
+    },
+    onError: () => announce('순위를 저장하지 못했습니다.', 'alert'),
+  });
+
+  return (
+    <div>
+      <div className="toolbar">
+        <form
+          className="chart-add"
+          style={{ display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap' }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            const id = String(new FormData(event.currentTarget).get('trackId') ?? '');
+            if (!id || order.length >= 100) return;
+            setOrder([...order, id]);
+            announce(`${byId.get(id)?.item.title ?? ''}을(를) ${order.length + 1}위에 넣었습니다.`);
+            event.currentTarget.reset();
+          }}
+        >
+          <SelectField label="순위에 넣을 곡" name="trackId" defaultValue="">
+            <option value="">곡 고르기</option>
+            {candidates.map(({ item }) => (
+              <option key={item.id} value={item.id}>
+                {item.title} — {item.artists.join(', ')}
+              </option>
+            ))}
+          </SelectField>
+          <button type="submit" className="ghost-button" disabled={order.length >= 100}>
+            맨 아래에 넣기
+          </button>
+        </form>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <span className="caption">{order.length} / 100곡{dirty ? ' · 저장 안 함' : ''}</span>
+          <button type="button" className="ghost-button" disabled={!dirty} onClick={() => setOrder(chart)}>
+            되돌리기
+          </button>
+          <button type="button" className="solid-button" disabled={!dirty || save.isPending} onClick={() => save.mutate(order)}>
+            순위 저장
+          </button>
+        </div>
+      </div>
+      <ol className="numbered" ref={list} aria-label="TOP 100 순위">
+        {order.map((id, index) => {
+          const entry = byId.get(id);
+          if (!entry) return null;
+          const { item, hidden } = entry;
+          return (
+            <li key={id}>
+              <span className="num" aria-hidden="true">
+                {pad(index + 1)}
+              </span>
+              <div className="cell-title">
+                <AlbumArt path={item.artPath} />
+                <div>
+                  <span className="visually-hidden">{index + 1}위 </span>
+                  <span className="rank-title">{item.title}</span>
+                  <div className="muted" style={{ fontSize: 14 }}>
+                    {item.artists.join(', ')}
+                    {hidden ? ' · 숨김(게시 때 빠짐)' : ''}
+                  </div>
+                </div>
+              </div>
+              <div className="row-actions">
+                <button type="button" className="ghost-button" data-track={id} data-action="up" disabled={index === 0} onClick={() => move(index, -1)}>
+                  위로<span className="visually-hidden"> {item.title}</span>
+                </button>
+                <button type="button" className="ghost-button" data-track={id} data-action="down" disabled={index === order.length - 1} onClick={() => move(index, 1)}>
+                  아래로<span className="visually-hidden"> {item.title}</span>
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => {
+                    setOrder(order.filter((x) => x !== id));
+                    announce(`${item.title}을(를) 순위에서 뺐습니다.`);
+                  }}
+                >
+                  빼기<span className="visually-hidden"> {item.title}</span>
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
