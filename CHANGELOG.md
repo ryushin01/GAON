@@ -1,5 +1,10 @@
 # 버전 기록
 
+## 1.5.1 - 2026-12-05
+
+- 보안: 하위 의존성의 취약 버전을 `pnpm-workspace.yaml`의 `overrides`로 같은 메이저 안의 고친 버전으로 올림 — cross-spawn 7.0.6 → 7.1.2(GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh), ws 7.5.13 → 7.5.14·8.22.1 → 8.23.0(GHSA-37g9-w4hg-h9qr), terser 5.51.2 → 5.51.4(GHSA-6jpm-p5cq-9q44), node-forge 1.4.3 → 1.4.4(GHSA-w73w-hhm4-q25p), tar 7.5.22 → 7.5.24(GHSA-ph3c-p786-j4rp). `pnpm audit --prod`는 경고 없음
+- 남은 것: tar의 나머지 권고는 8.0.0(새 API, Node 22 이상)에서만 고쳐짐. tar는 PC 설치본을 만드는 electron-builder·node-gyp만 쓰고 둘 다 최신판도 tar 7을 요구해, 도구가 tar 8로 옮기면 올림. 앱(웹 번들, PC 설치본)에는 들어가지 않음
+
 ## 1.5.0 - 2026-11-27
 
 - 운영 어드민 입장 화면의 블랙홀을 CSS로 직접 그린 그림에서 singularitygroup.nl의 블랙홀 렌더링 코드(three.js, 저작권자 허락을 받아 사용)로 바꿈. 원본 첫 화면과 같은 카메라 값으로 같은 모습·움직임(강착 원반이 도는 블랙홀, 유성, 별)을 그림. 원본 파일은 `admin/vendor/singularity`에 그대로 두고 가져오기 경로만 바꿈(NOTICE), ESLint 검사에서는 이 폴더만 뺌
