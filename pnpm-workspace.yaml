@@ -7,13 +7,15 @@ allowBuilds:
 # 개발 도구(Jest·커버리지, ESLint, Storybook, electron-builder, Expo CLI)가 쓰는 옛 메이저를 고친 버전으로 올립니다.
 # 앱(웹 번들, PC 설치본)에는 들어가지 않습니다. 각 도구가 고친 버전을 쓰게 되면 지웁니다.
 # 아래 줄은 같은 메이저 안의 고친 버전으로 올립니다(react-native·Expo CLI·electron-builder가 끌어옴).
-# tar는 남은 권고가 8.0.0(새 API, node 22 이상)에서만 고쳐져 electron-builder·node-gyp가 쓰는 7.x 최신까지만 올립니다.
+# tar는 남은 권고가 8.0.0(새 API, node 22 이상)에서만 고쳐져 8로 강제합니다(electron-builder 26.18·node-gyp 13은 ^7.5.7).
+# electron-builder(app-builder-lib)는 파일 경로를 주는 tar.extract({ file })·tar.create({ file })만 써서 8에서도 같고,
+# node-gyp(스트림으로 pipe하는 install)는 npmRebuild: false라 설치본 빌드에서 돌지 않습니다(재생기는 clang으로 직접 빌드).
 overrides:
   'cross-spawn@>=7.0.0 <7.1.0': ^7.1.0
   'glob@>=9.0.0 <14.0.2': ^14.0.2
   'minimatch@>=7.0.0 <11.0.1': ^11.0.1
   'node-forge@<1.4.4': ^1.4.4
-  'tar@>=7.0.0 <7.5.24': ^7.5.24
+  'tar@<8.0.2': ^8.0.2
   'terser@>=5.0.0 <5.51.3': ^5.51.3
   'ws@>=7.0.0 <7.5.14': ^7.5.14
   'ws@>=8.0.0 <8.23.0': ^8.23.0

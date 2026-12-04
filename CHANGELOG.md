@@ -1,5 +1,10 @@
 # 버전 기록
 
+## 1.5.2 - 2026-12-05
+
+- 보안: 1.5.1에서 남긴 tar 권고(8.0.0·8.0.2에서만 고쳐짐)를 고침 — `pnpm-workspace.yaml`의 `overrides`로 tar 7.5.24 → 8.1.1. electron-builder 26.18·node-gyp 13은 최신판도 `tar ^7.5.7`이라 실제로 쓰는 API를 확인한 뒤 강제함. electron-builder(app-builder-lib)는 파일 경로를 주는 `tar.extract({ file })`·`tar.create({ file })`만 써 tar 8에서도 같고, 스트림으로 pipe하는 node-gyp의 install은 `npmRebuild: false`라 설치본 빌드에서 돌지 않음(재생기는 clang으로 직접 빌드). Node 22(`.nvmrc`)는 tar 8의 요구(22 이상)를 채움
+- 로컬에서 macOS dmg·Windows NSIS 설치본과 tar.gz(tar 8의 `create`를 거침)를 만들고 설치본 실행 검사(`pnpm test:desktop`) 통과. `pnpm audit`(운영·개발 전체) 경고 없음. 앱(웹 번들, PC 설치본)에는 tar가 들어가지 않음
+
 ## 1.5.1 - 2026-12-05
 
 - 보안: 하위 의존성의 취약 버전을 `pnpm-workspace.yaml`의 `overrides`로 같은 메이저 안의 고친 버전으로 올림 — cross-spawn 7.0.6 → 7.1.2(GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh), ws 7.5.13 → 7.5.14·8.22.1 → 8.23.0(GHSA-37g9-w4hg-h9qr), terser 5.51.2 → 5.51.4(GHSA-6jpm-p5cq-9q44), node-forge 1.4.3 → 1.4.4(GHSA-w73w-hhm4-q25p), tar 7.5.22 → 7.5.24(GHSA-ph3c-p786-j4rp). `pnpm audit --prod`는 경고 없음
