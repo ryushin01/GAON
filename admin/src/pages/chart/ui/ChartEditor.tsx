@@ -16,9 +16,14 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export function ChartEditor({ chart, tracks }: Props) {
   const client = useQueryClient();
   const [order, setOrder] = useState(chart);
+  // 서버의 순위가 바뀌면(저장·다시 불러오기) 편집 중인 순서를 그 값으로 되돌립니다.
+  const [syncedChart, setSyncedChart] = useState(chart);
+  if (syncedChart !== chart) {
+    setSyncedChart(chart);
+    setOrder(chart);
+  }
   const [focus, setFocus] = useState<{ id: string; action: 'up' | 'down' } | null>(null);
   const list = useRef<HTMLOListElement>(null);
-  useEffect(() => setOrder(chart), [chart]);
   const byId = useMemo(() => new Map(tracks.map((t) => [t.item.id, t])), [tracks]);
   const dirty = order.join() !== chart.join();
   const candidates = tracks.filter((t) => !t.hidden && !order.includes(t.item.id));

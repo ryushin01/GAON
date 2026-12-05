@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useCatalogDraft, usePublications } from '@admin/entities/catalog';
 import { useMembers } from '@admin/entities/member';
@@ -46,7 +46,8 @@ export function DashboardPage() {
   const draft = useCatalogDraft();
   const members = useMembers();
   const publications = usePublications();
-  const metrics = useMemo(() => (draft.data && members.data ? computeMetrics(draft.data, members.data, Date.now()) : null), [draft.data, members.data]);
+  const [now] = useState(() => Date.now());
+  const metrics = useMemo(() => (draft.data && members.data ? computeMetrics(draft.data, members.data, now) : null), [draft.data, members.data, now]);
   const last = publications.data?.[0];
 
   const tiles = metrics

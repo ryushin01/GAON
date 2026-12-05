@@ -17,13 +17,18 @@ type Props = { current: Route | null; signedIn: boolean; mode: 'demo' | 'supabas
 export function SiteHeader({ current, signedIn, mode }: Props) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  // 화면을 옮기면 열려 있던 메뉴를 닫습니다.
+  const [shownRoute, setShownRoute] = useState(current);
+  if (shownRoute !== current) {
+    setShownRoute(current);
+    setOpen(false);
+  }
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
-  useEffect(() => setOpen(false), [current]);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
