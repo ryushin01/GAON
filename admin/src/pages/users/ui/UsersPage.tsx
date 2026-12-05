@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 
 import { SyncBadge, useMembers } from '@admin/entities/member';
 import { formatDate, formatDateTime, formatNumber, syncStateOf } from '@admin/shared/lib';
@@ -8,7 +8,7 @@ import { PageHero } from '@admin/widgets/page-hero';
 /** 사용자와 보관함 동기화 현황. */
 export function UsersPage() {
   const members = useMembers();
-  const now = useMemo(() => Date.now(), []);
+  const [now] = useState(() => Date.now());
   const list = members.data ?? [];
   const counts = { recent: 0, stale: 0, never: 0 };
   for (const m of list) counts[syncStateOf(m, now)] += 1;

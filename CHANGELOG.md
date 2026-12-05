@@ -1,5 +1,14 @@
 # 버전 기록
 
+## 1.5.3 - 2026-12-05
+
+- 추가: Husky + lint-staged. 커밋 전에 스테이징된 파일에만 ESLint(--fix)·Stylelint(--fix)를 실행(`prepare`가 설치, 실패해도 설치는 계속). 이 저장소는 Prettier 설정을 두지 않아 Prettier는 돌리지 않음
+- 추가: Stylelint(`stylelint-config-standard`)와 `pnpm lint:css`(`pnpm check`·CI에 포함). 어드민 CSS의 형식 위반을 고치고, 폐기된 `clip`을 `clip-path`로 바꿈
+- 추가: 어드민(React DOM)에 `eslint-plugin-jsx-a11y` recommended 규칙. `pnpm lint`가 `src`·`app`·`admin`을 모두 검사하도록 넓힘(전에는 `admin`을 검사하지 않음)
+- 수정: 어드민의 `react-hooks` 규칙 위반(렌더 중 `Date.now()`, 효과 안 동기 `setState`)을 고침 — 차트 순서·머리글 메뉴는 값이 바뀔 때 렌더 중에 맞추고, 대시보드·사용자 화면의 기준 시각은 처음 한 번만 정하며, 게시 화면의 `catalog.json` 내려받기는 해제할 객체 주소 대신 data URL을 씀. 안 쓰는 `CATALOG_KEYS` 가져오기 제거
+- 추가: `SECURITY.md`, `ROADMAP.md`, `docs/ARCHITECTURE.md`·`RUNBOOK.md`·`INTEGRATION.md`·`DESIGN_SYSTEM.md`, `docs/adr/001`, PR 템플릿
+- 변경: README CI 배지가 main 기준으로 보이게 함
+
 ## 1.5.2 - 2026-12-05
 
 - 보안: 1.5.1에서 남긴 tar 권고(8.0.0·8.0.2에서만 고쳐짐)를 고침 — `pnpm-workspace.yaml`의 `overrides`로 tar 7.5.24 → 8.1.1. electron-builder 26.18·node-gyp 13은 최신판도 `tar ^7.5.7`이라 실제로 쓰는 API를 확인한 뒤 강제함. electron-builder(app-builder-lib)는 파일 경로를 주는 `tar.extract({ file })`·`tar.create({ file })`만 써 tar 8에서도 같고, 스트림으로 pipe하는 node-gyp의 install은 `npmRebuild: false`라 설치본 빌드에서 돌지 않음(재생기는 clang으로 직접 빌드). Node 22(`.nvmrc`)는 tar 8의 요구(22 이상)를 채움

@@ -36,6 +36,7 @@ async function chromePath() {
 const STEPS = [
   ['lint', ['pnpm', 'lint']],
   ['lint:fsd', ['pnpm', 'lint:fsd']],
+  ['lint:css', ['pnpm', 'lint:css']],
   ['typecheck', ['pnpm', 'typecheck']],
   ['coverage', ['pnpm', 'test:coverage']],
   ['storybook', ['pnpm', 'build:storybook']],

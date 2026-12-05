@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
-import { CATALOG_KEYS } from '@admin/entities/catalog';
 import { getRepository, seedPublicCatalog, type CatalogDraft, type PublicCatalog } from '@admin/shared/api';
 import { buildPublicCatalog, countChanges, formatNumber } from '@admin/shared/lib';
 import { announce } from '@admin/shared/ui';
@@ -24,12 +23,8 @@ export function PublishPanel({ draft, chart, lastPublished, mode }: Props) {
   const next = useMemo(() => buildPublicCatalog(draft, chart, bundled), [draft, chart, bundled]);
   const changes = useMemo(() => countChanges(lastPublished, next), [lastPublished, next]);
   const pending = KINDS.reduce((sum, [key]) => sum + changes[key].added + changes[key].changed + changes[key].removed, 0);
-  const [download, setDownload] = useState<string | null>(null);
-  useEffect(() => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(next, null, 2)], { type: 'application/json' }));
-    setDownload(url);
-    return () => URL.revokeObjectURL(url);
-  }, [next]);
+  // 내려받기 주소는 data URL로 만듭니다(해제할 객체 주소가 없어 렌더링 중에 만들어도 안전합니다).
+  const download = useMemo(() => `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(next, null, 2))}`, [next]);
 
   const publish = useMutation({
     mutationFn: async () => (await getRepository()).publish(next),
@@ -66,11 +61,9 @@ export function PublishPanel({ draft, chart, lastPublished, mode }: Props) {
         <button type="button" className="solid-button" onClick={() => publish.mutate()} disabled={publish.isPending || pending === 0}>
           {pending === 0 ? '바뀐 내용 없음' : `바뀐 ${pending}건 게시`}
         </button>
-        {download ? (
-          <a className="line-button" href={download} download="catalog.json">
-            catalog.json 내려받기
-          </a>
-        ) : null}
+        <a className="line-button" href={download} download="catalog.json">
+          catalog.json 내려받기
+        </a>
       </div>
     </div>
   );

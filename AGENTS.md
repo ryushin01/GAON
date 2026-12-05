@@ -1,6 +1,6 @@
 # AGENTS.md — GAON
 
-이 저장소에서 일하는 AI 에이전트(Codex, Claude Code 등)를 위한 안내입니다. 자세한 내용은 [개발 가이드](docs/development.md), [CI · 배포](docs/ci-deploy.md), [로그인](docs/auth.md)에 있습니다.
+이 저장소에서 일하는 AI 에이전트(Codex, Claude Code 등)를 위한 안내입니다. 자세한 내용은 [개발 가이드](docs/development.md), [CI · 배포](docs/ci-deploy.md), [로그인](docs/auth.md)에 있습니다. 운영 문서: [아키텍처](docs/ARCHITECTURE.md)·[운영 매뉴얼](docs/RUNBOOK.md)·[외부 연동](docs/INTEGRATION.md)·[디자인 시스템](docs/DESIGN_SYSTEM.md), 결정 기록 `docs/adr/`, 로드맵 `ROADMAP.md`, 보안 `SECURITY.md`.
 
 ## 1. 프로젝트 개요
 
@@ -42,8 +42,9 @@ pnpm desktop             # 웹 빌드를 PC 앱으로 실행
 `pnpm check`(`scripts/check.mjs`) 하나로 CI(`.github/workflows/ci.yml`의 `check` 작업)와 같은 검사를 같은 순서로 돌립니다. PR 전에 로컬에서 돌립니다. 단계 이름으로 건너뛰거나(`CHECK_SKIP=lighthouse,visual`) 중간부터(`CHECK_FROM=e2e`) 돌릴 수 있습니다. 순서는 아래와 같습니다.
 
 ```bash
-pnpm lint            # expo lint
+pnpm lint            # expo lint src app admin(ESLint)
 pnpm lint:fsd        # Steiger
+pnpm lint:css        # Stylelint(어드민 CSS)
 pnpm typecheck
 pnpm test:coverage   # Jest(앱 jest-expo·어드민) + 커버리지 기준(로직 계층 80%, 나머지 전체는 기준선), 요약 표
 pnpm build:storybook
@@ -75,10 +76,10 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 
 ## 5. 코드 스타일
 
-- ESLint(`eslint-config-expo`). 색은 `shared/config/theme.ts` 토큰으로만 씁니다. 아이콘은 `shared/ui`의 `Icon`으로 그리고 `@expo/vector-icons`에서 직접 가져오지 않습니다(새 아이콘은 `scripts/subset-icons.py`).
+- ESLint(`eslint-config-expo`, 어드민 `admin/src`은 `eslint-plugin-jsx-a11y` recommended 추가). CSS는 Stylelint(`stylelint-config-standard`, `pnpm lint:css`). pre-commit(husky)이 스테이징 파일에만 lint-staged(eslint --fix, stylelint --fix)를 돌립니다. 색은 `shared/config/theme.ts` 토큰으로만 씁니다. 아이콘은 `shared/ui`의 `Icon`으로 그리고 `@expo/vector-icons`에서 직접 가져오지 않습니다(새 아이콘은 `scripts/subset-icons.py`).
 - **TypeScript strict:** `tsconfig.json`에 `strict: true`(`expo/tsconfig.base` 확장). `any`·`as` 단언·`@ts-ignore`를 피하고 외부 입력은 검증합니다.
 - **형식:** 표준과 다른 점: `prettier`는 설치돼 있지만 설정 파일과 format 스크립트가 없습니다. 주변 코드 모양을 따르고, 필요하면 `pnpm exec prettier --check <파일>`(기본 설정)로 확인합니다.
-- **접근성(WCAG 2.2·KWCAG 2.2):** 네이티브 요소 먼저, 텍스트 대비 4.5:1 이상, 키보드 조작과 보이는 초점, 조작 크기 24×24px 이상. 자동 검사는 Playwright + axe E2E(360px·1280px·다크)입니다. 표준과 다른 점: React Native 코드라 `eslint-plugin-jsx-a11y`는 쓰지 않습니다. Storybook은 axe 애드온(`@storybook/addon-a11y`, 위반을 오류로)을 쓰고, CI는 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사해 위반이 있으면 실패합니다.
+- **접근성(WCAG 2.2·KWCAG 2.2):** 네이티브 요소 먼저, 텍스트 대비 4.5:1 이상, 키보드 조작과 보이는 초점, 조작 크기 24×24px 이상. 자동 검사는 Playwright + axe E2E(360px·1280px·다크)입니다. 표준과 다른 점: React Native 코드(`src`·`app`)는 DOM이 아니라 `eslint-plugin-jsx-a11y`를 쓸 수 없고, `eslint-plugin-react-native-a11y`는 옛 `accessibility*` 속성 기준이라 이 코드의 `role`·`aria-*`와 맞지 않아 쓰지 않으며 axe E2E로 검사합니다. 어드민(`admin/src`, React DOM)에는 `eslint-plugin-jsx-a11y` recommended를 씁니다. Storybook은 axe 애드온(`@storybook/addon-a11y`, 위반을 오류로)을 쓰고, CI는 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사해 위반이 있으면 실패합니다.
   - 누를 수 있는 요소의 이름은 보이는 글자에서 나오게 하고, 덧붙일 정보는 `aria-label` 대신 `VisuallyHidden`으로(6.5.3).
   - 상태를 색으로만 나타내지 않습니다(5.4.1). 되돌릴 수 없는 삭제는 `ConfirmDialog`로 한 번 더 묻습니다(7.3.1).
   - 입력 오류는 `FieldError`로 보여 주고 `aria-describedby`·`aria-errormessage`로 연결합니다. 빈 칸에는 `aria-invalid`를 붙이지 않습니다.

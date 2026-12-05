@@ -1,0 +1,2 @@
+# 스테이징된 파일에만 ESLint(--fix)·Stylelint(--fix)를 실행합니다. 설정은 package.json의 "lint-staged". 이 저장소는 Prettier 설정을 두지 않고 주변 코드 모양을 따릅니다(AGENTS.md 5절).
+pnpm exec lint-staged
