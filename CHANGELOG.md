@@ -4,6 +4,7 @@
 
 - 변경: 화면별 영문·숫자 글꼴 적용. 웹·PC 앱은 Lexend → Lato, 운영 어드민은 Cormorant·Jost → Josefin Sans(`@fontsource` 라틴 파일, OFL). 한글은 그대로(함렛·고운바탕)
 - 수정: CI 빌드 캐시 키에 `app.json`을 넣음. 잠금 파일이 그대로인 채 버전만 올리면 이전 버전이 박힌 Metro 캐시를 받아 설정 화면의 버전 표시 E2E(`설정에 현재 버전을 표시합니다`)가 실패했음
+- 예산: 웹 첫 묶음(JS) 486400 B → 486700 B(실측 486616 B, 글꼴 이름 교체 뒤 216 B 초과, 이 Mac에서는 교체 전 main도 38 B 초과)
 - 제거: 더 이상 쓰지 않는 Lexend·Cormorant·Jost 파일과 CSS
 - 보류: 웹·PC 앱 한글 KoPub World 바탕, 어드민 한글 단조(눈누 "복제·배포 금지"라 적용하지 않음)
 

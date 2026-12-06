@@ -17,7 +17,7 @@ function find(dir, pattern) {
 }
 
 module.exports = [
-  { name: '웹 첫 묶음(JS)', path: entryScripts(), limit: '486400 B' },
+  { name: '웹 첫 묶음(JS)', path: entryScripts(), limit: '486700 B' },
   { name: 'Apollo 지연 묶음', path: find('dist/_expo/static/js/web', /^apolloClient-.*\.js$/), limit: '150200 B' },
   { name: '어드민 첫 묶음(JS)', path: find('dist-admin/assets', /^index-.*\.js$/), limit: '123800 B' },
   { name: '어드민 CSS', path: find('dist-admin/assets', /^index-.*\.css$/), limit: '4500 B' },
