@@ -1,20 +1,22 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import { useSession } from '@admin/entities/session';
 import { ResetDemoButton } from '@admin/features/auth';
-import { CatalogPage } from '@admin/pages/catalog';
-import { ChartPage } from '@admin/pages/chart';
-import { DashboardPage } from '@admin/pages/dashboard';
 import { EntryPage } from '@admin/pages/entry';
 import { NotFoundPage } from '@admin/pages/not-found';
-import { PublishPage } from '@admin/pages/publish';
-import { UsersPage } from '@admin/pages/users';
 import { ADMIN_DEMO } from '@admin/shared/config';
 import { navigate, usePath, type Route } from '@admin/shared/lib';
-import { LiveRegion } from '@admin/shared/ui';
+import { LiveRegion, PageLoading } from '@admin/shared/ui';
 import { SiteFooter } from '@admin/widgets/site-footer';
 import { SiteHeader } from '@admin/widgets/site-header';
+
+// 입장·없는 화면을 뺀 화면은 옮길 때 코드를 받아 열고, 받는 동안 PageLoading을 보입니다.
+const CatalogPage = lazy(() => import('@admin/pages/catalog').then((m) => ({ default: m.CatalogPage })));
+const ChartPage = lazy(() => import('@admin/pages/chart').then((m) => ({ default: m.ChartPage })));
+const DashboardPage = lazy(() => import('@admin/pages/dashboard').then((m) => ({ default: m.DashboardPage })));
+const PublishPage = lazy(() => import('@admin/pages/publish').then((m) => ({ default: m.PublishPage })));
+const UsersPage = lazy(() => import('@admin/pages/users').then((m) => ({ default: m.UsersPage })));
 
 const TITLES: Record<Route, string> = {
   '': '입장',
@@ -82,7 +84,7 @@ function Shell() {
       <LiveRegion />
       <main id="main" ref={main} tabIndex={-1}>
         {signedIn && ADMIN_DEMO && path !== '' ? <DemoBar /> : null}
-        {page}
+        <Suspense fallback={<PageLoading />}>{page}</Suspense>
       </main>
       <SiteFooter />
     </>

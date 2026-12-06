@@ -1,5 +1,10 @@
 # 버전 기록
 
+## 1.5.6 - 2026-12-07
+
+- 추가: 어드민 화면 사이를 오갈 때 "불러오는 중…" 로딩 표시(`shared/ui/PageLoading`). 대시보드·카탈로그·순위·사용자·게시 화면을 `React.lazy`로 나눠 옮길 때 그 화면의 코드를 받는 동안 보이고, `role="status"`로 알리며 동작 줄이기에서는 선이 멈춤
+- 변경: 어드민 jest 변환에 `@babel/plugin-transform-dynamic-import`를 더해 지연 로딩 화면도 단위 테스트에서 열리게 함
+
 ## 1.5.5 - 2026-12-06
 
 - 변경: 화면별 영문·숫자 글꼴 적용. 웹·PC 앱은 Lexend → Lato, 운영 어드민은 Cormorant·Jost → Josefin Sans(`@fontsource` 라틴 파일, OFL). 한글은 그대로(함렛·고운바탕)
