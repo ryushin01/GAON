@@ -119,7 +119,7 @@ test('PC 앱도 앱에 든 글꼴(Lato·GaonSans) CSS와 파일을 받아 그립
         .filter((sheet) => sheet.href?.includes('/fonts/'))
         .map((sheet) => ({ path: new URL(sheet.href ?? '').pathname, faces: [...sheet.cssRules].filter((rule) => rule instanceof CSSFontFaceRule).length })),
     );
-  await expect.poll(async () => (await sheets()).filter((sheet) => sheet.faces > 0).map((sheet) => sheet.path).sort(), { timeout: 15_000 }).toEqual(['/fonts/gaon-sans-rest.css', '/fonts/gaon-sans.css', '/fonts/lexend.css']);
+  await expect.poll(async () => (await sheets()).filter((sheet) => sheet.faces > 0).map((sheet) => sheet.path).sort(), { timeout: 15_000 }).toEqual(['/fonts/gaon-sans-rest.css', '/fonts/gaon-sans.css', '/fonts/lato.css']);
   const loaded = () =>
     win.evaluate(async () => {
       await document.fonts.ready;
