@@ -53,6 +53,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* 본문 바로가기 */
+.page-loading { display: grid; gap: 16px; align-content: start; min-height: 60vh; }
+.page-loading-bar { position: relative; display: block; height: 2px; overflow: hidden; background: var(--filet); }
+.page-loading-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 30%; background: var(--flare); animation: page-loading-slide 1.1s var(--ease) infinite; }
+
+@keyframes page-loading-slide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+@media (prefers-reduced-motion: reduce) { .page-loading-bar::after { width: 100%; animation: none; opacity: 0.5; } }
+
 .skip-link { position: fixed; top: 12px; left: 12px; z-index: 100; padding: 10px 18px; background: var(--couronne); color: var(--noir); text-decoration: none; transform: translateY(-160%); transition: transform 0.3s var(--ease); }
 .skip-link:focus { transform: none; }
 
