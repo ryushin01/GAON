@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.5.4-0A0A0A)
+![version](https://img.shields.io/badge/version-1.5.5-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -133,7 +133,7 @@ pnpm web                                          # 또는 pnpm ios, pnpm androi
 | `pnpm lint:fsd`                                               | Feature-Sliced Design 구조 검사 (Steiger)                                                                                                |
 | `pnpm test:e2e`                                               | 프로덕션 웹 빌드의 화면·접근성 검사 (먼저 `build:web` 필요)                                                                              |
 | `pnpm test:offline`                                           | 외부 요청을 모두 막고 데모 카탈로그로 모든 화면·상태·재생과 axe를 넓은 화면·휴대폰에서 검사 (먼저 `build:web` 필요)                      |
-| `pnpm test:pages`                                             | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lexend·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요) |
+| `pnpm test:pages`                                             | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lato·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요) |
 | `pnpm test:visual`                                            | 시각 회귀(웹·어드민 넓은 화면·휴대폰, Storybook)와 Storybook axe (기준 이미지는 Linux CI 결과물)                                         |
 | `pnpm size` / `lighthouse`                                    | 번들 크기 예산(size-limit) / 웹 Lighthouse CI(결과는 `.lighthouseci/`에만)                                                               |
 | `pnpm media:snapshot`                                         | `public-media/`에서 앱에 넣을 데모 미디어(`public/offline-media/`)를 다시 만듦                                                           |
@@ -174,11 +174,11 @@ src/
 
 | 글꼴                        | 쓰는 곳                                                           | 굵기                    |
 | --------------------------- | ----------------------------------------------------------------- | ----------------------- |
-| Lexend                      | 웹·PC 앱 영문·숫자 (제목·본문)                                    | 100~900 가변            |
+| Lato                        | 웹·PC 앱 영문·숫자 (제목·본문)                                    | 300·400·700             |
 | 함렛                        | 웹·PC 앱 한글 (제목·본문)                                         | 300·500·700             |
 | LINE Seed                   | 모바일 앱 한글·영문 (제목·본문, KS X 1001로 줄임)                 | Thin·Regular·Bold       |
 | 나눔고딕코딩(GaonMono)      | 라벨·수치 (웹·PC·모바일)                                          | 400                     |
-| Cormorant · Jost · 고운바탕 | 운영 어드민 (영문 제목 · 영문 라벨 · 한글 제목, 한글 본문은 함렛) | 400·500 · 300~500 · 400 |
+| Josefin Sans · 고운바탕     | 운영 어드민 (영문·숫자 · 한글 제목, 한글 본문은 함렛)             | 300·400·500·400 이탤릭 · 400 |
 
 저작자·라이선스·원본은 아래 출처 표에 있습니다. 모두 같은 사이트에서 제공합니다. 함렛은 화면에 쓰는 글자만 담은 작은 파일을 먼저 받고 나머지 글자는 글자 묶음별 조각으로 나눠 그 글자를 쓸 때만 받습니다(`pnpm fonts`). 모바일 앱은 글꼴 하나로 한글과 영문을 함께 그려야 해서 영문이 들어 있는 LINE Seed를 굵기마다 앱에 넣었고, KS X 1001 한글 2,350자만 남겨 굵기마다 3.4MB를 0.56MB로 줄였습니다(`scripts/subset-fonts.py`).
 
@@ -189,11 +189,10 @@ src/
 | Diphylleia 글꼴 (CD 라벨)                                                             | The Diphylleia Project Authors(JAMO)              | SIL OFL 1.1                                                                                                                            | [JAMO-TYPEFACE/Diphylleia](https://github.com/JAMO-TYPEFACE/Diphylleia)                              |
 | Nanum Myeongjo(나눔명조) 글꼴 (CD 라벨)                                               | NHN(네이버), 디자인 FONTRIX                       | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Myeongjo)                                     |
 | Nanum Gothic Coding(나눔고딕코딩) 글꼴 (필요한 글자만 남겨 GaonMono로 이름을 바꿔 씀) | NHN(네이버), 디자인 산돌커뮤니케이션              | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Gothic+Coding)                                |
-| Lexend 글꼴 (웹·PC 앱 영문·숫자)                                                      | Bonnie Shaver-Troup, Thomas Jockin 외             | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Lexend)                                             |
+| Lato 글꼴 (웹·PC 앱 영문·숫자) | Łukasz Dziedzic(tyPoland) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Lato) |
 | 함렛(Hahmlet) 글꼴 (웹·PC 앱 한글, 줄인 파일 이름 GaonSans)                           | The Hahmlet Project Authors(Hypertype)            | SIL OFL 1.1                                                                                                                            | [hyper-type/hahmlet](https://github.com/hyper-type/hahmlet)                                          |
 | LINE Seed 글꼴 (모바일 앱, 필요한 글자만 남김)                                        | LINE Corporation                                  | SIL OFL 1.1                                                                                                                            | [LINE Seed](https://seed.line.me)                                                                    |
-| Cormorant 글꼴 (어드민 영문 제목)                                                     | The Cormorant Project Authors(Christian Thalmann) | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Cormorant) (@fontsource/cormorant의 latin 파일)     |
-| Jost 글꼴 (어드민 영문 라벨·본문)                                                     | The Jost Project Authors(Owen Earl)               | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Jost) (@fontsource/jost의 latin 파일)               |
+| Josefin Sans 글꼴 (어드민 영문·숫자) | Santiago Orozco | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Josefin+Sans) |
 | 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목)                                        | The Gowun Batang Project Authors(류양희)          | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
 | 어드민 디자인 레퍼런스                                                                | Singularity Group B.V.                            | 레이아웃·색·모션 참고(사용 허락), 글꼴 파일은 복사하지 않음                                                                            | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
 | 어드민 입장 화면 블랙홀 렌더링 코드(`univers3d.js`·`mondes3d.js`)                     | Singularity Group B.V.(CyberNovaLabs.io)          | singularitygroup.nl 블랙홀 렌더링 코드, 저작권자 허락을 받아 사용(2026-11). 가져오기 경로만 바꿈(`admin/vendor/singularity/NOTICE.md`) | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |

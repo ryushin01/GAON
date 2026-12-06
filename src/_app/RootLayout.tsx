@@ -69,7 +69,7 @@ export function RootLayout() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.bg);
   }, [rt.themeName, theme.colors.bg]);
 
-  // 웹·PC 앱: 영문 Lexend와 한글 함렛(화면 글자 파일)을 바로 붙이고, 나머지 한글 조각은 페이지를 다 받은 뒤 붙입니다.
+  // 웹·PC 앱: 영문 Lato를 바로 붙이고, 한글 함렛(화면 글자 파일)을 바로 붙이고, 나머지 한글 조각은 페이지를 다 받은 뒤 붙입니다.
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const add = (href: string) => {
@@ -80,7 +80,7 @@ export function RootLayout() {
       return link;
     };
     // GitHub Pages(/GAON)처럼 하위 경로에 올린 빌드도 그 아래의 fonts/를 찾습니다.
-    const links = [add(webAssetPath('fonts/lexend.css')), add(webAssetPath('fonts/gaon-sans.css'))];
+    const links = [add(webAssetPath('fonts/lato.css')), add(webAssetPath('fonts/gaon-sans.css'))];
     const cancel = attachFonts(webAssetPath('fonts/gaon-sans-rest.css'));
     return () => {
       cancel();

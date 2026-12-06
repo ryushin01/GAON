@@ -105,7 +105,7 @@ test('네트워크 없이 켜도 데모 카탈로그로 모든 화면이 커버�
   await app.close();
 });
 
-test('PC 앱도 앱에 든 글꼴(Lexend·GaonSans) CSS와 파일을 받아 그립니다', async () => {
+test('PC 앱도 앱에 든 글꼴(Lato·GaonSans) CSS와 파일을 받아 그립니다', async () => {
   test.setTimeout(120_000);
   const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
   const app = await _electron.launch({ executablePath: executablePath!, args: [`--user-data-dir=${join(dir, 'data')}`] });
@@ -125,8 +125,8 @@ test('PC 앱도 앱에 든 글꼴(Lexend·GaonSans) CSS와 파일을 받아 그�
       await document.fonts.ready;
       return [...new Set([...document.fonts].filter((face) => face.status === 'loaded').map((face) => face.family.replace(/["']/g, '')))].sort();
     });
-  await expect.poll(loaded, { timeout: 15_000 }).toEqual(expect.arrayContaining(['GaonSans', 'Lexend']));
-  expect(await win.evaluate(() => document.fonts.check('16px Lexend') && document.fonts.check('16px GaonSans', '가온'))).toBe(true);
+  await expect.poll(loaded, { timeout: 15_000 }).toEqual(expect.arrayContaining(['GaonSans', 'Lato']));
+  expect(await win.evaluate(() => document.fonts.check('16px Lato') && document.fonts.check('16px GaonSans', '가온'))).toBe(true);
   await app.close();
 });
 

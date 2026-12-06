@@ -44,7 +44,7 @@ test('인터넷 없이도 홈에 데모 목록·커버·CD 라벨·글꼴과 오
   await expect(notice(page)).toBeVisible();
   await expect(page.getByText('카탈로그를 불러오지 못했습니다')).toBeHidden();
   await expect.poll(() => loadedOfflineImages(page, 'disc')).toBeGreaterThan(0);
-  expect(await loadedFonts(page)).toEqual(expect.arrayContaining(['Lexend', 'GaonSans']));
+  expect(await loadedFonts(page)).toEqual(expect.arrayContaining(['Lato', 'GaonSans']));
   await expectNoAxeViolations(page);
 });
 

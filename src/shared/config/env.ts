@@ -20,7 +20,7 @@ export const OWNER_GITHUB_LOGIN = 'ryushin01';
  */
 export const WEB_BASE_PATH = (process.env.EXPO_BASE_URL ?? '').replace(/\/$/, '');
 
-/** 앱에 든 정적 파일(public/)의 주소를 기본 경로 아래로 만듭니다. 예: `fonts/lexend.css` → `/GAON/fonts/lexend.css` */
+/** 앱에 든 정적 파일(public/)의 주소를 기본 경로 아래로 만듭니다. 예: `fonts/lato.css` → `/GAON/fonts/lato.css` */
 export function webAssetPath(path: string): string {
   return `${WEB_BASE_PATH}/${path.replace(/^\//, '')}`;
 }
