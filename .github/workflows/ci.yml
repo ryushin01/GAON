@@ -63,9 +63,10 @@ jobs:
             node_modules/.cache
             node_modules/.vite
             admin/node_modules/.vite
-          key: build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          # app.json(버전)을 키에 넣어, 버전을 올린 PR이 이전 버전이 박힌 Metro 캐시(설정 화면의 버전 표시)를 받지 않게 함
+          key: build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'app.json') }}-${{ github.sha }}
           restore-keys: |
-            build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            build-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'app.json') }}-
       - name: Playwright 브라우저 캐시
         id: playwright-cache
         uses: actions/cache@v6
