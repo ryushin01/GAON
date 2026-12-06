@@ -1,10 +1,10 @@
 import { expect, test, type Page, type Response } from '@playwright/test';
 
 /**
- * 웹 글꼴(영문 Lexend, 한글 GaonSans)이 앱의 기본 경로에서 받아지는지 봅니다.
+ * 웹 글꼴(영문 Lato, 한글 GaonSans)이 앱의 기본 경로에서 받아지는지 봅니다.
  * 루트(localhost, PC 앱)와 GitHub Pages 하위 경로(/GAON, pnpm test:pages) 모두에서 돌립니다.
  */
-const STYLESHEETS = ['fonts/lexend.css', 'fonts/gaon-sans.css', 'fonts/gaon-sans-rest.css'];
+const STYLESHEETS = ['fonts/lato.css', 'fonts/gaon-sans.css', 'fonts/gaon-sans-rest.css'];
 
 function watchFontResponses(page: Page) {
   const responses: Response[] = [];
@@ -22,7 +22,7 @@ function loadedFamilies(page: Page) {
   });
 }
 
-test('글꼴 CSS와 파일을 앱의 기본 경로에서 받아 Lexend와 GaonSans로 그립니다', async ({ page }) => {
+test('글꼴 CSS와 파일을 앱의 기본 경로에서 받아 Lato와 GaonSans으로 그립니다', async ({ page }) => {
   const responses = watchFontResponses(page);
   await page.goto('./');
   const base = new URL('./', page.url());
@@ -38,7 +38,7 @@ test('글꼴 CSS와 파일을 앱의 기본 경로에서 받아 Lexend와 GaonSa
     expect(response?.headers()['content-type'], url).toContain('text/css');
   }
 
-  await expect.poll(() => loadedFamilies(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(['GaonSans', 'Lexend']));
+  await expect.poll(() => loadedFamilies(page), { timeout: 15_000 }).toEqual(expect.arrayContaining(['GaonSans', 'Lato']));
   // 받은 글꼴 파일(woff2)도 모두 기본 경로 아래에서 200으로 옵니다.
   const fontFiles = responses.filter((response) => response.url().endsWith('.woff2'));
   expect(fontFiles.length).toBeGreaterThan(0);
@@ -46,6 +46,6 @@ test('글꼴 CSS와 파일을 앱의 기본 경로에서 받아 Lexend와 GaonSa
 
   // 화면 글자는 받은 글꼴을 첫 순서로 씁니다.
   const family = await heading.evaluate((element) => getComputedStyle(element).fontFamily);
-  expect(family.split(',')[0].replace(/["']/g, '').trim()).toBe('Lexend');
-  expect(await page.evaluate(() => document.fonts.check('16px Lexend') && document.fonts.check('16px GaonSans', '가온'))).toBe(true);
+  expect(family.split(',')[0].replace(/["']/g, '').trim()).toBe('Lato');
+  expect(await page.evaluate(() => document.fonts.check('16px Lato') && document.fonts.check('16px GaonSans', '가온'))).toBe(true);
 });

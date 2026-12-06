@@ -55,7 +55,7 @@ test('입장 화면에 데모 안내·초기화 안내가 있고, 인터넷 없�
     await document.fonts.ready;
     return [...new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')))];
   });
-  expect(fonts).toEqual(expect.arrayContaining(['Cormorant', 'Jost']));
+  expect(fonts).toEqual(expect.arrayContaining(['Josefin Sans']));
   await axe(page);
 });
 

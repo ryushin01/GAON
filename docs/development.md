@@ -192,7 +192,7 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 
 | 역할 | 앱(iOS·Android) | 웹·PC 앱 |
 |---|---|---|
-| 제목·본문 `SANS_FONT`, `sansFont()` | LINE Seed Thin·Regular·Bold (`LINESeedKR-*-subset.ttf`) | 영문·숫자 Lexend, 한글 함렛(`public/fonts`, 줄인 이름 GaonSans) |
+| 제목·본문 `SANS_FONT`, `sansFont()` | LINE Seed Thin·Regular·Bold (`LINESeedKR-*-subset.ttf`) | 영문·숫자 Lato, 한글 함렛(`public/fonts`, 줄인 이름 GaonSans) |
 | 라벨·수치 `MONO_FONT` | Nanum Gothic Coding을 줄인 `GaonMono-app.ttf` (한글 포함) | `GaonMono-subset.woff2` (라틴 문자만, 한글은 다음 글꼴) |
 
 - 웹·PC 앱의 함렛은 화면에 쓰는 글자만 담은 파일을 먼저 받고, 나머지 글자는 글자 묶음별 조각으로 나눠 그 글자를 쓸 때만 받습니다(`pnpm fonts`). 화면 글자가 바뀌면 `pnpm fonts`를 다시 돌립니다. 빠진 글자가 있으면 단위 테스트(`pnpm fonts --check`)가 실패합니다.

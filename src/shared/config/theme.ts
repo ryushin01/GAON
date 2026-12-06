@@ -5,12 +5,12 @@ const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 const radius = { sm: 0, md: 0, lg: 0, pill: 999 } as const;
 
 /**
- * 기본 글꼴입니다. 웹과 PC 앱은 영문·숫자 Lexend, 한글 함렛(줄인 파일 이름 GaonSans, pnpm fonts로 만듦)이고,
+ * 기본 글꼴입니다. 웹과 PC 앱은 영문·숫자 Lato, 한글 함렛(줄인 파일 이름 GaonSans, pnpm fonts로 만듦)이고,
  * RootLayout이 글꼴 CSS를 붙이기 전에는 운영체제 산세리프로 보입니다.
  * 모바일 앱은 글꼴 하나로 한글과 영문을 함께 그려야 해서 영문이 들어 있는 LINE Seed를 씁니다(sansFont).
  */
 export const SANS_FONT = Platform.select({
-  web: '"Lexend", "GaonSans", system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif',
+  web: '"Lato", "GaonSans", system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", sans-serif',
   default: undefined,
 });
 

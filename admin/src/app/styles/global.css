@@ -1,21 +1,9 @@
 /*
  * GAON 운영 어드민. 레퍼런스(singularitygroup.nl)의 디자인 언어를 옮겼습니다.
- * 검정 바탕, 진주빛 글자(nacre), 돌빛 보조 글자(pierre), 가는 선(filet), 세리프 제목(Cormorant)과
- * 넓게 띄운 대문자 산세리프(Jost), 느린 페이드업(0.9s, cubic-bezier(0.2, 0.7, 0.1, 1)).
- * 한글은 함렛(GaonSans, 앱과 같은 파일)과 시스템 명조를 씁니다.
+ * 검정 바탕, 진주빛 글자(nacre), 돌빛 보조 글자(pierre), 가는 선(filet), 가는 산세리프 Josefin Sans로
+ * 제목·라벨, 느린 페이드업(0.9s, cubic-bezier(0.2, 0.7, 0.1, 1)).
+ * 영문·숫자는 Josefin Sans(`fonts/josefin-sans.css`), 한글은 함렛(GaonSans, 앱과 같은 파일)과 고운바탕(제목)을 씁니다.
  */
-@font-face { font-family: Cormorant; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
-@font-face { font-family: Cormorant; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-latin-400-italic.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
-@font-face { font-family: Cormorant; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
-@font-face { font-family: Jost; font-style: normal; font-weight: 300; font-display: swap; src: url('/fonts/jost-latin-300-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
-@font-face { font-family: Jost; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/jost-latin-400-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
-@font-face { font-family: Jost; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/jost-latin-500-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-
 :root {
   --noir: #000;
   --nacre: #edeae4;
@@ -29,8 +17,8 @@
   --flare: #ff6a1a;
   --flare-deep: #c23a00;
   --ember: #ffb066;
-  --serif: 'Cormorant', 'Gowun Batang', 'AppleMyungjo', 'Batang', 'Noto Serif KR', georgia, serif;
-  --sans: 'Jost', 'GaonSans', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --serif: 'Josefin Sans', 'Gowun Batang', 'AppleMyungjo', 'Batang', 'Noto Serif KR', georgia, serif;
+  --sans: 'Josefin Sans', 'GaonSans', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --pad: max(clamp(20px, 4.5vw, 64px), env(safe-area-inset-left), env(safe-area-inset-right));
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
   --header: 92px;
