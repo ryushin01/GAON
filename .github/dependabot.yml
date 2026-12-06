@@ -2,8 +2,20 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    cooldown:
+      default-days: 3
+      semver-major-days: 14
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+    commit-message:
+      prefix: 'build(deps)'
+      prefix-development: 'build(deps-dev)'
     schedule:
       interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
     # Expo SDK가 버전을 맞춰 두는 패키지는 올리지 않습니다. React는 React Native에 든 렌더러와 버전이 같아야 하고,
     # 네이티브 모듈은 SDK가 시험한 버전이어야 앱이 동작합니다. 이 패키지들은 SDK를 올릴 때 `npx expo install --fix`로 함께 올립니다.
     ignore:
