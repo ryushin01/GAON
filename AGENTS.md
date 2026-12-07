@@ -78,7 +78,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 ## 5. 코드 스타일
 
 - ESLint(`eslint-config-expo`, 어드민 `admin/src`은 `eslint-plugin-jsx-a11y` recommended 추가). CSS는 Stylelint(`stylelint-config-standard`, `pnpm lint:css`). pre-commit(husky)이 스테이징 파일에만 lint-staged(eslint --fix, stylelint --fix)를 돌립니다. 색은 `shared/config/theme.ts` 토큰으로만 씁니다. 아이콘은 `shared/ui`의 `Icon`으로 그리고 `@expo/vector-icons`에서 직접 가져오지 않습니다(새 아이콘은 `scripts/subset-icons.py`).
-- **공용 도우미를 먼저 씁니다:** 뒤로 가기 `goBackOr`·초점 옮기기 `focusNode`·자릿수 채우기 `zeroPad`(`shared/lib`), 큐 끝 판단 `useAtQueueEnd`(`features/player`), 어드민 폼 오류 `useFormErrors`·`errorsOf`와 링크 `routeLink`. `as` 단언으로 ref를 HTMLElement로 바꾸지 않습니다.
+- **공용 도우미를 먼저 씁니다:** 뒤로 가기 `goBackOr`·초점 옮기기 `focusNode`·자릿수 채우기 `zeroPad`(`shared/lib`), 큐 끝 판단 `useAtQueueEnd`(`features/player`), 어드민 폼 `useFormAction`·`errorsOf`와 링크 `routeLink`. `as` 단언으로 ref를 HTMLElement로 바꾸지 않습니다.
 - **주석:** 소스에는 신입 개발자용 설명 주석이 있습니다. 코드를 고치면 그 줄의 주석도 맞춥니다. JSX 자식 자리에는 `{/* */}`만 씁니다(`docs/development.md#코드-주석`).
 - **TypeScript strict:** `tsconfig.json`에 `strict: true`(`expo/tsconfig.base` 확장). `any`·`as` 단언·`@ts-ignore`를 피하고 외부 입력은 검증합니다.
 - **형식:** 표준과 다른 점: `prettier`는 설치돼 있지만 설정 파일과 format 스크립트가 없습니다. 주변 코드 모양을 따르고, 필요하면 `pnpm exec prettier --check <파일>`(기본 설정)로 확인합니다.

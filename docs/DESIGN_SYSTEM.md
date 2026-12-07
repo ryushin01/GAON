@@ -114,10 +114,11 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 
 ### 공용 UI (`admin/src/shared/ui`)
 
-- 입력 칸 `TextField`·`TextArea`·`SelectField`: 레이블·도움말·오류를 입력 칸과 잇습니다(`aria-describedby`, 오류가 있을 때만 `aria-invalid`). 폼의 오류 처리는 `useFormErrors`가 맡아 첫 오류 칸으로 초점을 옮깁니다.
+- 입력 칸 `TextField`·`TextArea`·`SelectField`: 레이블·도움말·오류를 입력 칸과 잇습니다(`aria-describedby`, 오류가 있을 때만 `aria-invalid`). 폼을 보내는 흐름(검사 → 오류 표시 → 저장)은 `useFormAction`(React `useActionState`)이 맡아, 오류를 칸에 보여 주고 첫 오류 칸으로 초점을 옮기며 보내는 동안 단추를 잠급니다.
 - 대화상자 `Sheet`: 네이티브 `<dialog>`의 `showModal`(초점 가두기, Escape, 닫힌 뒤 초점 복귀).
 - 알림 `LiveRegion`과 `announce()`: 보이는 토스트와 화면 낭독기용 상태 영역.
 - 등장 효과 `Reveal`(0.9초 페이드업), 화면 사이 로딩 `PageLoading`.
+- 화면 전환: 메뉴로 화면을 옮기면 본문이 겹쳐 바뀝니다(React `<ViewTransition>`, 브라우저 View Transition API). 같은 화면 안의 변화에는 걸지 않고(`update="none"`), 지원하지 않는 브라우저와 동작 줄이기에서는 바로 바뀝니다.
 - 꾸밈 `Starfield`·`Eclipse`(CSS·SVG로 직접 그림), `UniverseBackdrop`(입장 화면의 블랙홀, `admin/vendor/singularity`의 렌더링 코드를 iframe으로 띄움. WebGL2가 없거나 동작 줄이기면 정지 이미지).
 - 단추·배지·표는 CSS 클래스로 씁니다: `solid-button`·`ghost-button`·`line-button`, `badge`(`data-state`로 모양이 달라짐), `table-wrap`, `stats`·`stat`, `toolbar`, `field`.
 

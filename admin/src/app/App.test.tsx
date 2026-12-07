@@ -42,6 +42,8 @@ describe('어드민 데모 흐름', () => {
     expect(within(dialog).getByLabelText('음원 경로')).toHaveAccessibleDescription(/FLAC만 받습니다/);
     // 초점은 다음 프레임에 옮겨집니다. 한 프레임만 기다리면 병렬 실행이 느릴 때 놓치므로 옮겨질 때까지 기다립니다.
     await waitFor(() => expect(id).toHaveFocus());
+    // 검사에 걸려도 적어 둔 값은 지워지지 않습니다.
+    expect(within(dialog).getByLabelText('음원 경로')).toHaveValue('audio/new.mp3');
   });
 
   it('곡을 숨기면 공개 상태가 숨김으로 바뀌고 안내합니다', async () => {

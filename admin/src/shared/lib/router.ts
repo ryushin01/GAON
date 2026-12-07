@@ -1,6 +1,6 @@
 // 어드민의 작은 라우터입니다. 화면이 여섯 개뿐이라 라이브러리 없이 주소(History API)만으로 만듭니다.
 
-import { useSyncExternalStore, type MouseEvent } from 'react';
+import { startTransition, useEffect, useState, type MouseEvent } from 'react';
 
 import { BASE_PATH } from '../config';
 
@@ -28,9 +28,23 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** 지금 화면입니다. 모르는 주소면 null입니다. useSyncExternalStore로 React 밖의 값(주소)을 구독합니다. 셋째 인자는 서버에서 그릴 때의 값입니다. */
+/**
+ * 지금 화면입니다. 모르는 주소면 null입니다.
+ * 주소는 React 밖의 값이라 상태(useState)에 옮겨 담고, 주소가 바뀔 때마다 상태를 맞춥니다.
+ * 상태를 startTransition 안에서 바꾸는 까닭: React는 "전환(Transition)"으로 표시한 변경에만 `<ViewTransition>` 애니메이션을 겁니다.
+ * (전에 쓰던 useSyncExternalStore는 변경을 늘 "급한 변경"으로 처리해 화면 전환 애니메이션이 걸리지 않습니다.)
+ */
 export function usePath(): Route | null {
-  return useSyncExternalStore(subscribe, read, () => '');
+  // useState에 함수를 넘기면 처음 그릴 때 한 번만 불러 첫 값을 정합니다.
+  const [path, setPath] = useState(read);
+  useEffect(() => {
+    const sync = () => startTransition(() => setPath(read()));
+    // 처음 그린 뒤 구독하기 전 사이에 주소가 바뀌었을 수 있어 한 번 맞춥니다(같은 값이면 React가 다시 그리지 않습니다).
+    sync();
+    // subscribe가 돌려주는 "구독 끊기" 함수를 그대로 돌려주면, 화면이 사라질 때 React가 불러 줍니다.
+    return subscribe(sync);
+  }, []);
+  return path;
 }
 
 // 화면 이름을 주소로 바꿉니다. 예: 'catalog' → /GAON/admin/catalog/

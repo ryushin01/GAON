@@ -260,6 +260,11 @@ dialog.sheet[open] { animation: rise 0.6s var(--ease); }
   .hero-inner { margin-top: 200px; }
 }
 
+/* 화면 전환(React ViewTransition)의 겹쳐 바뀌는 효과도 동작 줄이기에서는 끕니다. 이 가상 요소들은 문서 맨 위에 붙어 * 선택자에 잡히지 않습니다. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .reveal { opacity: 1; transform: none; }
