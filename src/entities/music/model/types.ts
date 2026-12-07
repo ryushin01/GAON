@@ -1,6 +1,11 @@
+// 음악 데이터의 타입입니다. 화면 코드는 모두 이 모양을 기준으로 씁니다.
+
+// 음질입니다(샘플레이트 Hz, 비트 깊이, 채널 수).
 export type AudioFormat = { sampleRate: number; bitDepth: number; channels: number };
+// 가사 한 줄입니다. t는 그 줄이 시작하는 시각(초)이고, 시각을 모르면 -1입니다.
 export type LyricLine = { t: number; text: string };
 
+// 곡 하나입니다. 스트리밍 곡과 내 FLAC이 같은 모양을 써서 목록·플레이어가 둘을 구분하지 않고 그립니다.
 export type Track = {
   id: string;
   source: 'stream' | 'local';
@@ -26,11 +31,13 @@ export type Track = {
   discUri?: string;
   likes?: number;
   lyrics: LyricLine[];
+  // 차트 순위와 변동입니다. 순위에 없는 곡은 값이 없습니다.
   rank?: number | null;
   rankChange?: number;
   isNew?: boolean;
 };
 
+// 앨범 하나입니다. 곡은 id 목록(trackIds)으로만 갖고, 실제 곡은 카탈로그에서 찾습니다.
 export type Album = {
   id: string;
   title: string;
@@ -45,8 +52,10 @@ export type Album = {
   trackIds: string[];
 };
 
+// 가수입니다. role은 "솔로 가수", "밴드" 같은 소개 글입니다.
 export type Artist = { name: string; role: string };
 
+// 카탈로그 전체입니다. 배열 말고 Map도 함께 두어 id로 바로 찾습니다(배열을 처음부터 훑지 않음).
 export type Catalog = {
   artists: Artist[];
   albums: Album[];

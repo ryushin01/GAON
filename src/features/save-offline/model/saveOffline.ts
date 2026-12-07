@@ -1,8 +1,10 @@
+// 오프라인 저장의 본체입니다. 받을 곡을 줄 세워 하나씩 받고, 멈추기·삭제·실패 처리와 진행 상태를 맡습니다.
+
 import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import { deleteLocalFile, downloadArt, downloadAudio, keepStoredFiles, LOCAL_ID_PREFIX, resolveArtUri, useLibraryStore } from '@/entities/library';
-import type { Track } from '@/entities/music';
+import { totalFileSize, type Track } from '@/entities/music';
 
 /** 받지 못한 까닭입니다. 기기 저장 공간이 모자랐거나(storage), 그 밖에는 받는 길(인터넷)의 문제로 봅니다. */
 export type SaveFailure = 'network' | 'storage';
@@ -19,9 +21,11 @@ type SaveState = {
 /** 오프라인 저장의 진행 상태입니다. 앱을 다시 켜면 남지 않습니다(받던 곡은 다시 저장해야 함). */
 export const useOfflineSave = create<SaveState>(() => ({ queue: [], current: null, failed: [] }));
 
+// 받는 작업이 돌고 있는지와, 지금 받는 곡을 끊는 스위치입니다.
 let running = false;
 let controller: AbortController | null = null;
 
+// 이미 저장한 곡의 id 모음입니다.
 const savedIds = () => new Set(useLibraryStore.getState().offlineTracks.map((t) => t.id));
 
 /** 저장 공간이 모자라 쓰지 못한 오류인지 봅니다(웹 QuotaExceededError, 앱의 ENOSPC 등). */
@@ -43,8 +47,10 @@ export function saveOffline(tracks: Track[]) {
   const waiting = new Set(queue.map((t) => t.id));
   const fresh = tracks.filter((t) => canSaveOffline(t) && !saved.has(t.id) && !waiting.has(t.id));
   if (!fresh.length) return;
+  // 다시 저장하는 곡은 실패 목록에서 지웁니다.
   const retried = new Set(fresh.map((t) => t.id));
   useOfflineSave.setState({ queue: [...queue, ...fresh], failed: failed.filter((f) => !retried.has(f.id)) });
+  // 브라우저에 "저장한 파일을 지우지 말아 달라"고 요청하고, 받는 작업을 시작합니다.
   void keepStoredFiles();
   void work();
 }
@@ -53,6 +59,7 @@ export function saveOffline(tracks: Track[]) {
 export function cancelOffline(ids?: string[]) {
   const drop = ids ? new Set(ids) : null;
   const { queue, current } = useOfflineSave.getState();
+  // 받는 중인 곡(current)은 줄에 남겨 둡니다. 받는 작업이 끊긴 것을 알아채고 스스로 정리합니다.
   useOfflineSave.setState({ queue: drop ? queue.filter((t) => t.id === current || !drop.has(t.id)) : queue.filter((t) => t.id === current) });
   if (current && (!drop || drop.has(current))) controller?.abort();
 }
@@ -75,9 +82,11 @@ export async function removeOffline(ids: string[]) {
 
 /** 곡을 하나씩 받습니다. 한꺼번에 받으면 재생 중인 스트리밍이 끊길 수 있습니다. */
 async function work() {
+  // 이미 돌고 있으면 새로 시작하지 않습니다. 돌고 있는 작업이 줄의 다음 곡을 이어서 받습니다.
   if (running) return;
   running = true;
   try {
+    // 줄의 맨 앞 곡을 받고, 끝나면 다시 맨 앞을 봅니다. 받는 사이에 줄이 바뀌어도(더하기·빼기) 따라갑니다.
     for (let track = useOfflineSave.getState().queue[0]; track; track = useOfflineSave.getState().queue[0]) {
       const job = new AbortController();
       controller = job;
@@ -87,7 +96,7 @@ async function work() {
       useLibraryStore.getState().trashFiles([track.id]);
       try {
         await downloadAudio(track.id, track.uri, job.signal);
-        // 앨범 아트는 받지 못해도 곡은 들을 수 있습니다.
+        // 앨범 아트는 받지 못해도 곡은 들을 수 있습니다. 실패를 삼키고 넘어갑니다.
         if (track.artUri) await downloadArt(track.id, track.artUri, job.signal).catch(() => undefined);
         // 앱의 내려받기는 도중에 멈출 수 없어, 받은 뒤에 멈췄는지 봅니다.
         if (job.signal.aborted) throw new Error('cancelled');
@@ -95,11 +104,12 @@ async function work() {
         const art = await resolveArtUri(track.id).catch(() => undefined);
         if (art) useLibraryStore.getState().setLocalArt({ [track.id]: art });
       } catch (error) {
+        // 사용자가 멈춘 것이 아니면 실패로 기록합니다. 어느 쪽이든 받다 만 파일은 남기지 않습니다.
         if (!job.signal.aborted) useOfflineSave.setState((s) => ({ failed: [...s.failed, { id: track.id, reason: failureOf(error) }] }));
-        // 받다 만 파일은 남기지 않습니다.
         useLibraryStore.getState().trashFiles([track.id]);
         await deleteFiles([track.id], false);
       }
+      // 끝난 곡을 줄에서 뺍니다.
       const done = track.id;
       useOfflineSave.setState((s) => ({ queue: s.queue.filter((t) => t.id !== done), current: null }));
     }
@@ -141,11 +151,12 @@ export type OfflineStatus = {
   missingBytes: number;
 };
 
-/** 곡 목록의 오프라인 저장 상태입니다. */
+/** 곡 목록의 오프라인 저장 상태입니다. 두 스토어(보관함, 진행 상태)를 구독해 화면이 쓸 숫자로 정리합니다. */
 export function useOfflineStatus(tracks: Track[]): OfflineStatus {
   const offline = useLibraryStore((s) => s.offlineTracks);
   const queue = useOfflineSave((s) => s.queue);
   const failed = useOfflineSave((s) => s.failed);
+  // 재료가 바뀔 때만 다시 계산합니다. id를 Set으로 만들어 곡마다 "저장했는지"를 빠르게 물어봅니다.
   return useMemo(() => {
     const saved = new Set(offline.map((t) => t.id));
     const waiting = new Set(queue.map((t) => t.id));
@@ -154,7 +165,6 @@ export function useOfflineStatus(tracks: Track[]): OfflineStatus {
     const failures = failed.filter((f) => inList.has(f.id) && !saved.has(f.id));
     const done = stream.filter((t) => saved.has(t.id));
     const missing = stream.filter((t) => !saved.has(t.id) && !waiting.has(t.id));
-    const size = (list: Track[]) => list.reduce((sum, t) => sum + (t.fileSize ?? 0), 0);
     return {
       total: stream.length,
       saved: done.length,
@@ -162,8 +172,8 @@ export function useOfflineStatus(tracks: Track[]): OfflineStatus {
       failed: failures.length,
       storageFull: failures.some((f) => f.reason === 'storage'),
       missing,
-      savedBytes: size(done),
-      missingBytes: size(missing),
+      savedBytes: totalFileSize(done),
+      missingBytes: totalFileSize(missing),
     };
   }, [tracks, offline, queue, failed]);
 }

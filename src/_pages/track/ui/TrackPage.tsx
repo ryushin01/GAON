@@ -1,3 +1,5 @@
+// 곡 정보 화면입니다. 디스크, 제목, 상세 정보, 참여 정보, 가사를 보여 줍니다.
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -9,6 +11,7 @@ import { formatCount, formatDate, formatFileSize, formatTime } from '@/shared/li
 import { AppButton, AppText, Disc, MetaRow, Screen, ScreenHeader, Section, StateView } from '@/shared/ui';
 import { useTrackLookup } from '@/widgets/track-list';
 
+// 값이 있을 때만 그리는 정보 행입니다. 빈 값의 행이 표에 남지 않게 합니다.
 function Row({ label, value }: { label: string; value?: string }) {
   if (!value) return null;
   return <MetaRow label={label}>{value}</MetaRow>;
@@ -17,9 +20,11 @@ function Row({ label, value }: { label: string; value?: string }) {
 export function TrackPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { isPending } = useCatalog();
+  // 카탈로그 곡뿐 아니라 내 FLAC과 오프라인 저장한 곡도 id로 찾습니다.
   const { find } = useTrackLookup();
   const track = find(id);
 
+  // 찾지 못했을 때: 카탈로그를 아직 받는 중이면 기다리고, 다 받았는데도 없으면 없다고 알립니다.
   if (!track) {
     return (
       <Screen>
@@ -35,6 +40,7 @@ export function TrackPage() {
       <ScreenHeader eyebrow="GAON / TRACK" title="곡 정보" back />
       <View style={styles.summary}>
         <View style={styles.art}><Disc uri={track.discUri ?? track.artUri} label={`${track.albumTitle} 앨범 아트`} /></View>
+        {/* 화면 제목("곡 정보")이 1단계이므로 곡 제목은 2단계입니다. */}
         <AppText variant="display" role="heading" aria-level={2} style={styles.centered}>{title}</AppText>
         <AppText tone="muted" style={styles.centered}>{artistLine(track)}</AppText>
         <View style={styles.badge}><QualityBadge format={track.format} /></View>
@@ -46,6 +52,7 @@ export function TrackPage() {
 
       <Section eyebrow="METADATA" title="상세 정보">
         <View style={styles.info}>
+          {/* 앨범이 카탈로그에 있으면 앨범 화면으로 가는 링크로, 없으면(내 FLAC) 글자로만 보여 줍니다. */}
           {track.albumId ? (
             <MetaRow label="앨범">
               <Pressable role="link" style={styles.link} onPress={() => router.push(`/album/${track.albumId}`)}>
@@ -65,6 +72,7 @@ export function TrackPage() {
         </View>
       </Section>
 
+      {/* 참여 정보와 가사는 있을 때만 구역을 그립니다. */}
       {(track.lyricists.length > 0 || track.composers.length > 0 || track.arrangers.length > 0) && (
         <Section eyebrow="CREDITS" title="참여 정보">
           <View style={styles.info}>

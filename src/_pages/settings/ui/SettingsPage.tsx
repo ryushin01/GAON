@@ -1,3 +1,5 @@
+// 설정 화면입니다. 계정, 테마, 음질 안내, 도움말, 앱 정보 구역이 있습니다.
+
 import Constants from 'expo-constants';
 import { Linking, Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -10,15 +12,19 @@ import { AppText, Screen, ScreenHeader, Section } from '@/shared/ui';
 import { useUpdateNotice } from '../model/updateNotice';
 import { AccountSection } from './AccountSection';
 
+// 문의를 받는 주소입니다.
 const HELP_URL = 'https://github.com/ryushin01/GAON/issues';
 
 export function SettingsPage() {
+  // app.json에 적힌 앱 버전입니다.
   const version = Constants.expoConfig?.version;
+  // PC 앱에서 더 새 설치본이 있으면 그 정보가, 없으면 null이 옵니다.
   const update = useUpdateNotice(version);
   return (
     <Screen>
       <ScreenHeader eyebrow="GAON / SYSTEM" title="설정" back />
       <Section eyebrow="01 / ACCOUNT" title="계정">
+        {/* 로그아웃하면 동기화 기록을 지워, 다음 로그인 때 다시 합치게 합니다. 동기화 상태는 로그인한 동안만 보입니다. */}
         <AccountSection onSignedOut={forgetSync}>
           <SyncStatus />
         </AccountSection>
@@ -38,6 +44,7 @@ export function SettingsPage() {
       <Section eyebrow="04 / SUPPORT" title="도움말">
         <View style={styles.body}>
           <AppText tone="muted">문제가 있거나 제안할 내용이 있으면 알려 주세요.</AppText>
+          {/* 바깥 주소는 Linking으로 엽니다(웹은 새 탭, 앱은 브라우저). */}
           <Pressable role="link" style={styles.link} onPress={() => void Linking.openURL(HELP_URL)}>
             <View style={styles.linkRow}>
               <AppText aria-hidden variant="mono">{'>'}</AppText>
@@ -66,6 +73,7 @@ export function SettingsPage() {
 
 const styles = StyleSheet.create((theme) => ({
   body: { gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg },
+  // 글자 링크도 누르는 영역은 44px입니다.
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkRow: { flexDirection: 'row', gap: 6 },
   linkText: { textDecorationLine: 'underline' },

@@ -1,10 +1,12 @@
+// 화면마다 맨 위에 놓이는 머리말·제목·설명입니다.
+
 import type { ReactNode } from 'react';
 
 import { Reveal } from '@admin/shared/ui';
 
 type Props = { eyebrow: string; title: ReactNode; lead?: ReactNode; aside?: ReactNode };
 
-/** 화면 첫머리: 넓게 띄운 대문자 머리말, 세리프 제목, 가벼운 설명. 차례로 떠오릅니다. */
+/** 화면 첫머리: 넓게 띄운 대문자 머리말, 세리프 제목, 가벼운 설명. 지연을 조금씩 달리해 차례로 떠오릅니다. */
 export function PageHero({ eyebrow, title, lead, aside }: Props) {
   return (
     <div className="page-hero">

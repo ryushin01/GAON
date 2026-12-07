@@ -1,4 +1,6 @@
-import { useState } from 'react';
+// 사용자와 보관함 동기화 현황 화면입니다.
+
+import { useMemo, useState } from 'react';
 
 import { SyncBadge, useMembers } from '@admin/entities/member';
 import { formatDate, formatDateTime, formatNumber, syncStateOf } from '@admin/shared/lib';
@@ -8,8 +10,13 @@ import { PageHero } from '@admin/widgets/page-hero';
 /** 사용자와 보관함 동기화 현황. */
 export function UsersPage() {
   const members = useMembers();
+  // 화면을 연 시각입니다. "하루 안에 동기화했는지"의 기준입니다.
   const [now] = useState(() => Date.now());
-  const list = members.data ?? [];
+  // 사용자 목록과, 마지막 동기화가 최근인 순서로 정렬한 목록입니다.
+  // toSorted는 원래 배열을 건드리지 않고 정렬한 새 배열을 돌려줍니다(sort는 원래 배열을 바꿉니다).
+  const list = useMemo(() => members.data ?? [], [members.data]);
+  const sorted = useMemo(() => list.toSorted((a, b) => (b.syncedAt ?? '').localeCompare(a.syncedAt ?? '')), [list]);
+  // 상태별 사용자 수를 셉니다.
   const counts = { recent: 0, stale: 0, never: 0 };
   for (const m of list) counts[syncStateOf(m, now)] += 1;
   const tiles = [
@@ -45,6 +52,7 @@ export function UsersPage() {
           </h2>
           <span className="caption">마지막 동기화가 최근인 순서</span>
         </div>
+        {/* 넓은 표를 키보드로도 가로 스크롤할 수 있게 합니다. */}
         <div className="table-wrap" tabIndex={0} role="region" aria-label="사용자 목록 표">
           <table>
             <caption className="visually-hidden">사용자 목록. 이메일, 가입일, 마지막 동기화, 상태, 좋아요·최근 재생·플레이리스트 수</caption>
@@ -60,14 +68,13 @@ export function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {[...list]
-                .sort((a, b) => (b.syncedAt ?? '').localeCompare(a.syncedAt ?? ''))
-                .map((m) => (
+              {sorted.map((m) => (
                   <tr key={m.id}>
                     <th scope="row">
                       {m.email}
                     </th>
                     <td className="num-cell">{formatDate(m.createdAt)}</td>
+                    {/* 값이 없으면 빈칸 대신 줄표(—)를 보여 줍니다. */}
                     <td className="num-cell">{m.syncedAt ? formatDateTime(m.syncedAt) : '—'}</td>
                     <td>
                       <SyncBadge state={syncStateOf(m, now)} />

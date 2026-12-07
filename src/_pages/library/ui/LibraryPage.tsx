@@ -1,10 +1,12 @@
+// 보관함 화면입니다. 좋아요·최근 재생·플레이리스트·내 FLAC·오프라인 다섯 탭이 있습니다.
+
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { deleteLocalFile, useLibraryStore, useLocalTracks } from '@/entities/library';
-import type { Track } from '@/entities/music';
+import { totalFileSize, type Track } from '@/entities/music';
 import { usePlaylistNameField } from '@/features/create-playlist';
 import { ImportFlacButton } from '@/features/import-local';
 import { forgetTrack } from '@/features/player';
@@ -13,6 +15,7 @@ import { formatFileSize } from '@/shared/lib';
 import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, Screen, ScreenHeader, StateView } from '@/shared/ui';
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
+// 탭의 이름과 보이는 글자입니다.
 type Tab = 'liked' | 'recent' | 'playlists' | 'local' | 'offline';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'liked', label: '좋아요' },
@@ -22,6 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'offline', label: '오프라인' },
 ];
 
+// 탭마다 곡이 없을 때 보여 줄 안내입니다. 플레이리스트 탭은 곡 목록이 아니라서 Exclude로 뺐습니다.
 const EMPTY: Record<Exclude<Tab, 'playlists'>, { title: string; description: string }> = {
   liked: { title: '좋아요한 곡이 없습니다', description: '곡 목록에서 마음에 드는 곡을 찾아보세요.' },
   recent: { title: '최근 들은 곡이 없습니다', description: '곡 목록에서 마음에 드는 곡을 찾아보세요.' },
@@ -29,6 +33,7 @@ const EMPTY: Record<Exclude<Tab, 'playlists'>, { title: string; description: str
   offline: { title: '오프라인으로 저장한 곡이 없습니다', description: '좋아요 탭이나 플레이리스트에서 오프라인 저장을 누르면 인터넷 없이 들을 수 있습니다.' },
 };
 
+// 플레이리스트 탭의 내용입니다. 이름을 입력해 만들고, 목록에서 고르면 그 화면으로 갑니다.
 function Playlists() {
   const playlists = useLibraryStore((s) => s.playlists);
   const field = usePlaylistNameField();
@@ -37,8 +42,10 @@ function Playlists() {
   };
   return (
     <View style={styles.pane}>
+      {/* 보이는 레이블입니다. 입력 칸에는 같은 글이 aria-label로 달려 있어 여기서는 숨깁니다(두 번 읽지 않게). */}
       <AppText variant="label" tone="muted" aria-hidden>새 플레이리스트 이름</AppText>
       <View style={styles.form}>
+        {/* Enter(onSubmitEditing)로도, 버튼으로도 만들 수 있습니다. */}
         <TextInput aria-label="새 플레이리스트 이름" {...field.inputProps} onSubmitEditing={create} style={styles.input} />
         <AppButton label="만들기" onPress={create} />
       </View>
@@ -58,6 +65,7 @@ function Playlists() {
   );
 }
 
+// 내 FLAC을 지웁니다. 보관함에서 먼저 빼 화면에서 바로 사라지게 합니다.
 function deleteLocal(track: Track) {
   useLibraryStore.getState().removeLocalTrack(track.id);
   // 재생 목록에서 먼저 빼고(올리던 큐가 있으면 그 뒤에), 빠진 뒤에 파일을 지웁니다.
@@ -65,23 +73,29 @@ function deleteLocal(track: Track) {
 }
 
 export function LibraryPage() {
+  // 지금 탭입니다.
   const [tab, setTab] = useState<Tab>('liked');
+  // 보관함에서 필요한 조각만 따로 구독합니다. 다른 조각이 바뀌어도 이 화면은 다시 그리지 않습니다.
   const likedIds = useLibraryStore((s) => s.likedIds);
   const recentIds = useLibraryStore((s) => s.recentIds);
   const offlineTracks = useLibraryStore((s) => s.offlineTracks);
   const local = useLocalTracks();
   const { resolve } = useTrackLookup();
+  // 확인 창에 쓰는 상태입니다. 지우려는 곡(없으면 null)과 "모두 삭제" 확인 창이 열렸는지입니다.
   const [deleting, setDeleting] = useState<Track | null>(null);
   const [clearingOffline, setClearingOffline] = useState(false);
 
+  // 탭에 맞는 곡 목록입니다. 보관함은 id만 갖고 있어 resolve로 곡 정보를 찾습니다.
   const tracks = useMemo(() => {
     if (tab === 'liked') return resolve(likedIds);
     if (tab === 'recent') return resolve(recentIds);
     if (tab === 'offline') return resolve(offlineTracks.map((t) => t.id));
     return tab === 'local' ? local : [];
   }, [tab, likedIds, recentIds, offlineTracks, local, resolve]);
-  const offlineBytes = useMemo(() => offlineTracks.reduce((sum, t) => sum + (t.fileSize ?? 0), 0), [offlineTracks]);
+  // 오프라인 저장한 곡의 전체 크기입니다.
+  const offlineBytes = useMemo(() => totalFileSize(offlineTracks), [offlineTracks]);
 
+  // 화면 머리말과 탭, 탭마다 다른 안내·버튼입니다. 곡 목록의 머리말로 넣어 함께 스크롤되게 합니다.
   const tabs = (
     <View>
       <ScreenHeader eyebrow="GAON / ARCHIVE" title="보관함" trailing={<IconButton icon="settings-outline" label="설정" onPress={() => router.push('/settings')} />} />
@@ -110,6 +124,7 @@ export function LibraryPage() {
 
   return (
     <Screen scroll={false}>
+      {/* 플레이리스트 탭은 곡 목록이 아니라 따로 그립니다. */}
       {tab === 'playlists' ? (
         <View style={styles.flex}>
           {tabs}
@@ -117,13 +132,16 @@ export function LibraryPage() {
         </View>
       ) : (
         <TrackList
+          // key를 탭 이름으로 주어 탭을 바꾸면 목록을 새로 만듭니다. 고른 곡과 스크롤 위치가 다른 탭으로 넘어가지 않습니다.
           key={tab}
           tracks={tracks}
           header={tabs}
+          // 내 FLAC 탭에서만 더보기 메뉴에 "보관함에서 삭제"를 더합니다.
           extraActions={tab === 'local' ? (t) => [{ label: '보관함에서 삭제', onPress: () => setDeleting(t) }] : undefined}
           empty={<StateView {...EMPTY[tab]} />}
         />
       )}
+      {/* 되돌릴 수 없는 삭제는 한 번 더 묻습니다(WCAG 3.3.4). */}
       <ConfirmDialog
         visible={deleting != null}
         title={`${deleting?.title ?? ''} 삭제`}

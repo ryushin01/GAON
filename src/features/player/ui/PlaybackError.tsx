@@ -1,3 +1,5 @@
+// 재생 오류 안내입니다.
+
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import { AppText, LiveRegion } from '@/shared/ui';

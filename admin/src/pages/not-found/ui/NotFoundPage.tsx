@@ -1,4 +1,6 @@
-import { navigate, routeHref } from '@admin/shared/lib';
+// 모르는 주소로 들어왔을 때의 화면입니다.
+
+import { routeLink } from '@admin/shared/lib';
 
 export function NotFoundPage() {
   return (
@@ -9,14 +11,8 @@ export function NotFoundPage() {
         주소를 확인하거나 대시보드로 돌아가세요.
       </p>
       <p style={{ marginTop: 32 }}>
-        <a
-          className="line-button"
-          href={routeHref('dashboard')}
-          onClick={(event) => {
-            event.preventDefault();
-            navigate('dashboard');
-          }}
-        >
+        {/* 대시보드로 가는 링크입니다. routeLink가 href와 클릭 처리를 함께 줍니다. */}
+        <a className="line-button" {...routeLink('dashboard')}>
           대시보드로
         </a>
       </p>

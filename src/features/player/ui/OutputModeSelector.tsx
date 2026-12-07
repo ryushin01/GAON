@@ -1,3 +1,5 @@
+// 설정 화면의 오디오 출력 고르기입니다.
+
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -7,7 +9,7 @@ import { setExclusiveOutput } from '../model/engine';
 import { getAudioBridge } from '../model/nativePlaylist';
 import { usePlayerStore } from '../model/playerStore';
 
-/** 독점 출력은 재생기가 들어 있는 PC 앱에서만 고를 수 있습니다. */
+/** 독점 출력은 재생기가 들어 있는 PC 앱에서만 고를 수 있습니다. 웹과 모바일 앱에서는 아무것도 그리지 않습니다. */
 export function OutputModeSelector() {
   const exclusive = usePlayerStore((s) => s.exclusive);
   if (!getAudioBridge()) return null;
@@ -18,7 +20,7 @@ export function OutputModeSelector() {
         <Chip label="비트 퍼펙트 (독점)" selected={exclusive} onPress={() => setExclusiveOutput(true)} />
       </View>
       <AppText variant="caption" tone="muted">
-        운영체제 믹서를 거치지 않고 장치로 바로 보냅니다. 재생 중에는 다른 앱의 소리가 나오지 않고, 일시정지하면 장치를 놓아 줍니다. 곡을 바꿀 때 잠깐 끊길 수 있고, 키보드 미디어 키와 잠금 화면 조작은 쓸 수 없습니다.
+        운영체제 믹서를 거치지 않고 장치로 바로 보냅니다. 재생 중에는 다른 앱의 소리가 나오지 않고, 일시정지하면 장치를 놓아 줍니다. 곡과 곡 사이는 이어서 재생하지만, 형식이 다른 곡으로 바꿀 때는 잠깐 끊길 수 있습니다. 키보드 미디어 키로도 조작할 수 있습니다.
       </AppText>
       <AppText variant="caption" tone="muted">
         실제 상태는 플레이어 화면에 표시됩니다. 외장 DAC를 쓰면 장치 볼륨을 최대로 두는 것을 권합니다.

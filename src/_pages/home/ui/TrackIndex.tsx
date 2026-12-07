@@ -1,8 +1,11 @@
+// 무대의 "목록" 버튼으로 펼치는 순위 목록 패널입니다.
+
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { displayTitle, type Track } from '@/entities/music';
 import { MONO_FONT, sansFont } from '@/shared/config';
+import { zeroPad } from '@/shared/lib';
 import { Corners } from '@/shared/ui';
 
 type Props = { tracks: Track[]; current: number; wide: boolean; onSelect: (index: number) => void; onClose: () => void };
@@ -11,7 +14,9 @@ type Props = { tracks: Track[]; current: number; wide: boolean; onSelect: (index
 export function TrackIndex({ tracks, current, wide, onSelect, onClose }: Props) {
   return (
     <>
+      {/* 패널 바깥을 덮는 어두운 막입니다. 누르면 닫히지만 마우스·터치 전용이라 초점과 보조 기술에서는 뺍니다(키보드는 Esc). */}
       <Pressable accessible={false} focusable={false} aria-hidden onPress={onClose} style={styles.scrim} />
+      {/* 이름 붙은 영역으로 알립니다. */}
       <View aria-label="순위 목록" role="region" style={[styles.panel, wide ? styles.panelWide : styles.panelNarrow]}>
         <Corners />
         <ScrollView style={styles.list}>
@@ -19,7 +24,8 @@ export function TrackIndex({ tracks, current, wide, onSelect, onClose }: Props) 
             const selected = i === current;
             return (
               <Pressable key={track.id} role="button" aria-current={selected || undefined} onPress={() => onSelect(i)} style={[styles.row, selected && styles.rowSelected]}>
-                <Text aria-hidden style={[styles.rank, selected && styles.textSelected]}>{String(i + 1).padStart(2, '0')}</Text>
+                {/* 순위 숫자는 꾸밈으로 두고, 지금 곡은 aria-current로 알립니다. */}
+                <Text aria-hidden style={[styles.rank, selected && styles.textSelected]}>{zeroPad(i + 1)}</Text>
                 <Text numberOfLines={1} style={[styles.title, selected && styles.textSelected]}>{displayTitle(track)}</Text>
                 <Text style={[styles.year, selected && styles.textSelected]}>{track.released?.slice(0, 4)}</Text>
               </Pressable>

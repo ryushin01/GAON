@@ -1,12 +1,17 @@
+// 미니 플레이어입니다. 지금 곡과 재생·다음 버튼을 보여 주고, 누르면 전체 화면 플레이어를 엽니다.
+
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle, QualityBadge } from '@/entities/music';
-import { next, PlaybackError, PlayPauseButton, useCurrentTrack, usePlayerStore } from '@/features/player';
+import { next, PlaybackError, PlayPauseButton, useAtQueueEnd, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { AppText, Disc, IconButton, StatusDot, VisuallyHidden } from '@/shared/ui';
 
+// 재생 위치 막대만 따로 컴포넌트로 뗐습니다. 재생 위치는 1초에 네 번 바뀌는데,
+// 이렇게 떼어 두면 그때마다 이 작은 막대만 다시 그리고 미니 플레이어 전체는 다시 그리지 않습니다.
 function Progress() {
+  // 선택자(selector)가 돌려준 값이 바뀔 때만 다시 그립니다. 스토어에서 필요한 값만 계산해 꺼냅니다.
   const percent = usePlayerStore((s) => (s.duration > 0 ? Math.min(100, (s.currentTime / s.duration) * 100) : 0));
   return (
     <View style={styles.progress} aria-hidden>
@@ -19,24 +24,25 @@ function Progress() {
 export function NowPlayingBar() {
   const { theme } = useUnistyles();
   const track = useCurrentTrack();
-  const index = usePlayerStore((s) => s.index);
-  const count = usePlayerStore((s) => s.queue.length);
-  const repeat = usePlayerStore((s) => s.repeat);
+  // 마지막 곡이고 반복이 꺼져 있으면 "다음 곡"으로 갈 곳이 없어 버튼을 끕니다.
+  const atEnd = useAtQueueEnd();
   const playing = usePlayerStore((s) => s.playing);
 
-  // 곡이 있든 없든 재생 오류를 같은 자리에서 알립니다.
+  // 곡이 있든 없든 재생 오류를 같은 자리에서 알립니다(알림 영역은 늘 있어야 화면 낭독기가 읽습니다).
   if (!track) return <PlaybackError style={styles.error} />;
   const title = displayTitle(track);
   const artists = artistLine(track);
   const { text } = theme.colors.stage;
 
   return (
+    // 이름 붙은 영역으로 만들어 화면 낭독기가 "지금 재생 중" 영역으로 건너올 수 있게 합니다.
     <View style={styles.root} role="region" aria-label="지금 재생 중">
       <Progress />
       <PlaybackError style={styles.error} />
       <View style={styles.row}>
         <Pressable
           role="button"
+          // 곡 정보 영역을 누르면 플레이어 화면을 엽니다.
           onPress={() => router.push('/player')}
           style={styles.info}
         >
@@ -52,11 +58,12 @@ export function NowPlayingBar() {
               <AppText variant="caption" tone="onStageMuted" numberOfLines={1} style={styles.artist}>{artists}</AppText>
               <QualityBadge format={track.format} onStage compact />
             </View>
+            {/* 버튼 이름 끝에 동작을 붙입니다. "제목, 가수, 플레이어 열기, 버튼"으로 읽습니다. */}
             <VisuallyHidden>플레이어 열기</VisuallyHidden>
           </View>
         </Pressable>
         <PlayPauseButton color={text} />
-        <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={repeat === 'off' && index >= count - 1} onPress={next} />
+        <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={atEnd} onPress={next} />
       </View>
     </View>
   );

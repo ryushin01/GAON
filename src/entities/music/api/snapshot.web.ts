@@ -1,3 +1,5 @@
+// 앱에 든 데모 카탈로그를 읽습니다(웹·PC 앱용).
+
 import { restQuery } from '@/shared/api';
 import { MEDIA_BASE_URL, webAssetPath } from '@/shared/config';
 
@@ -19,10 +21,12 @@ export async function readSnapshot(): Promise<Snapshot> {
   const data = await restQuery<CatalogData, { url: string }>(SNAPSHOT_CATALOG, { variables: { url: `${baseUrl}/catalog.json` } });
   const raw = data?.catalog;
   if (!raw) throw new Error('데모 카탈로그를 불러오지 못했습니다. (404)');
+  // 빌드에 음원까지 든 곡의 경로를 Set으로 만들어, 곡마다 "앱 안의 주소를 쓸지"를 빠르게 물어봅니다.
   const bundled = new Set(bundledAudioOf(raw));
   return { raw, baseUrl, audioBaseFor: (audioPath) => (bundled.has(audioPath) ? baseUrl : MEDIA_BASE_URL) };
 }
 
+// 바깥에서 온 값(unknown)이라 객체인지, 그 필드가 배열인지, 글자만 들었는지 차례로 확인합니다.
 function bundledAudioOf(raw: unknown): string[] {
   if (typeof raw !== 'object' || raw === null || !('bundledAudio' in raw) || !Array.isArray(raw.bundledAudio)) return [];
   return raw.bundledAudio.filter((path): path is string => typeof path === 'string');

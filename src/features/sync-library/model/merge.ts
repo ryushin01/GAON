@@ -1,5 +1,9 @@
+// 두 기기의 보관함을 합치는 순수 함수들입니다. 서버·저장소를 건드리지 않아 테스트하기 쉽습니다(merge.test.ts).
+// 핵심 규칙은 "나중에 한 일이 이긴다"입니다. 더한 시각과 뺀 시각(삭제 기록)을 견줘 항목을 남길지 정합니다.
+
 import { hasStamp, pruneStamps, type Playlist, type Stamps } from '@/entities/library';
 
+// 최근 재생은 합친 뒤에도 이 개수까지만 남깁니다.
 const RECENT_LIMIT = 50;
 
 /**
@@ -15,6 +19,7 @@ export type LibrarySnapshot = {
   deletedPlaylistAt: Stamps;
 };
 
+// 아래는 타입 가드입니다. 서버에서 온 값(unknown)이 기대한 모양인지 실제로 확인하고, 확인되면 TypeScript가 그 타입으로 다룹니다.
 const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((item) => typeof item === 'string');
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
@@ -25,11 +30,13 @@ function isStamps(value: unknown): value is Stamps {
 /** Gist는 사용자가 직접 고칠 수 있어, 모양이 어긋난 시각 기록은 없는 것으로 봅니다. */
 const stampsOf = (value: unknown): Stamps => (isStamps(value) ? value : {});
 
+// 플레이리스트의 꼭 있어야 하는 값(id, 이름, 곡 목록, 만든 시각)을 확인합니다.
 function isPlaylist(value: unknown): value is Playlist {
   const p = value as Playlist;
   return typeof p === 'object' && p !== null && typeof p.id === 'string' && typeof p.name === 'string' && isStrings(p.trackIds) && isTime(p.createdAt);
 }
 
+// 확인한 필드만 골라 새 객체를 만듭니다. 서버 데이터에 섞여 온 모르는 필드는 버립니다.
 function toPlaylist(p: Playlist): Playlist {
   return {
     id: p.id,
@@ -73,6 +80,7 @@ function latest(a: Stamps, b: Stamps): Map<string, number> {
 /** 자기 속성에 있는 시각만 읽습니다. */
 const stampOf = (stamps: Stamps, key: string) => (hasStamp(stamps, key) ? stamps[key] : undefined);
 
+// 합칠 목록 하나입니다. 항목의 id, 더한 시각, 뺀 시각(삭제 기록)을 함께 다룹니다. 좋아요와 플레이리스트의 곡이 이 모양을 씁니다.
 type Members = { ids: string[]; addedAt: Stamps; removedAt: Stamps };
 
 /**
@@ -86,15 +94,19 @@ function mergeMembers(a: Members, b: Members): Members {
   const inB = new Set(b.ids);
   const addedAt = new Map<string, number>();
   const ids: string[] = [];
+  // 두 목록의 항목을 겹치지 않게 하나씩 봅니다. a(이 기기)를 먼저 펼쳤으므로 이 기기의 순서가 앞에 옵니다.
   for (const id of new Set([...a.ids, ...b.ids])) {
+    // 더한 시각은 두 기기 중 나중 것입니다. 목록에 없으면 -1, 있지만 시각을 모르면 0으로 칩니다.
     const at = Math.max(inA.has(id) ? (stampOf(a.addedAt, id) ?? 0) : -1, inB.has(id) ? (stampOf(b.addedAt, id) ?? 0) : -1);
     const removed = removedAt.get(id);
+    // 뺀 시각이 더한 시각과 같거나 나중이면 뺀 것이 이깁니다. 목록에 넣지 않고 삭제 기록을 남깁니다.
     if (removed !== undefined && removed >= at) continue;
     ids.push(id);
     if (at > 0) addedAt.set(id, at);
+    // 남기기로 한 항목의 옛 삭제 기록은 지웁니다.
     removedAt.delete(id);
   }
-  // Object.fromEntries는 `__proto__` 키도 자기 속성으로 만듭니다.
+  // Object.fromEntries는 `__proto__` 키도 자기 속성으로 만듭니다(대입으로 넣으면 프로토타입이 바뀌는 문제를 피함).
   return { ids, addedAt: Object.fromEntries(addedAt), removedAt: pruneStamps(Object.fromEntries(removedAt)) };
 }
 
@@ -102,6 +114,7 @@ function mergeMembers(a: Members, b: Members): Members {
 const touchedAt = (p: Playlist) => p.updatedAt ?? p.createdAt;
 const renamedAt = (p: Playlist) => p.renamedAt ?? p.createdAt;
 
+// 같은 id의 플레이리스트 두 개를 합칩니다. 곡은 mergeMembers로, 이름과 시각은 아래 규칙으로 정합니다.
 function mergePlaylist(a: Playlist, b: Playlist): Playlist {
   const tracks = mergeMembers(
     { ids: a.trackIds, addedAt: a.trackAddedAt ?? {}, removedAt: a.trackRemovedAt ?? {} },
@@ -131,6 +144,7 @@ export function mergeLibraries(local: LibrarySnapshot, remote: LibrarySnapshot):
   );
 
   const deletedPlaylistAt = latest(local.deletedPlaylistAt, remote.deletedPlaylistAt);
+  // 플레이리스트를 id로 모읍니다. 두 기기에 다 있으면 합치고, 한쪽에만 있으면 그대로 둡니다.
   const byId = new Map<string, Playlist>();
   for (const playlist of [...local.playlists, ...remote.playlists]) {
     const seen = byId.get(playlist.id);
@@ -154,6 +168,7 @@ export function mergeLibraries(local: LibrarySnapshot, remote: LibrarySnapshot):
   };
 }
 
+// 이 기기의 동기화 기록입니다. 어느 계정과(userId) 언제 맞췄는지(syncedAt), 올리지 않은 변경이 있는지(dirty)입니다.
 export type SyncMeta = { userId: string | null; syncedAt: string | null; dirty: boolean };
 export type SyncAction = 'push' | 'merge' | 'pull' | 'none';
 
@@ -164,6 +179,7 @@ export type SyncAction = 'push' | 'merge' | 'pull' | 'none';
  * - 이 기기만 바뀌었으면 올립니다.
  */
 export function decideSync(meta: SyncMeta, userId: string, remoteUpdatedAt: string | null): SyncAction {
+  // 서버에 아직 보관함이 없으면 이 기기의 것을 올립니다.
   if (remoteUpdatedAt == null) return 'push';
   if (meta.userId !== userId) return 'merge';
   const remoteNewer = meta.syncedAt == null || Date.parse(remoteUpdatedAt) > Date.parse(meta.syncedAt);

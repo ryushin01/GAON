@@ -1,3 +1,5 @@
+// 차트 순위 변동 표시입니다(▲3, ▼2, NEW, -).
+
 import { Text, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -5,6 +7,7 @@ import { Icon } from '@/shared/ui';
 
 type Props = { change?: number; isNew?: boolean };
 
+/** 화면 낭독기가 읽는 글입니다. 기호 대신 "3계단 상승"처럼 풀어 씁니다. */
 export function rankChangeLabel(change = 0, isNew = false): string {
   if (isNew) return '신규 진입';
   if (change > 0) return `${change}계단 상승`;
@@ -16,12 +19,14 @@ export function rankChangeLabel(change = 0, isNew = false): string {
 export function RankChange({ change = 0, isNew = false }: Props) {
   const { theme } = useUnistyles();
   const label = rankChangeLabel(change, isNew);
+  // 기호나 줄임말은 role="img"와 aria-label로 하나의 그림처럼 읽게 합니다.
   if (isNew) {
     return <Text role="img" aria-label={label} style={styles.isNew}>NEW</Text>;
   }
   if (change === 0) {
     return <Text role="img" aria-label={label} style={styles.same}>-</Text>;
   }
+  // 오르면 위쪽 세모와 상승 색, 내리면 아래쪽 세모와 하락 색입니다.
   const up = change > 0;
   return (
     <View role="img" aria-label={label} style={styles.row}>

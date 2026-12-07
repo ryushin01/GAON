@@ -1,8 +1,12 @@
-// 화면에는 재생에 필요한 기능만 내보냅니다.
+// preload 스크립트입니다. 화면이 뜨기 전에 실행되어, 메인 프로세스의 기능 가운데 꼭 필요한 것만 화면(window)에 내줍니다.
+// contextBridge로 내준 함수만 화면에서 부를 수 있어, 화면의 코드가 Node.js나 파일에 직접 닿지 못합니다.
+
 const { contextBridge, ipcRenderer } = require('electron');
 
+// 재생기 실행 파일이 있을 때만 window.gaonAudio를 내줍니다. 화면은 이것이 있는지로 독점 출력을 쓸 수 있는지 압니다.
 if (ipcRenderer.sendSync('audio:available')) {
   contextBridge.exposeInMainWorld('gaonAudio', {
+    // invoke는 답(Promise)을 기다리는 호출이고, send는 보내기만 하는 호출입니다.
     prepareUrl: (url) => ipcRenderer.invoke('audio:prepareUrl', url),
     prepareBytes: (bytes) => ipcRenderer.invoke('audio:prepareBytes', bytes),
     load: (name) => ipcRenderer.send('audio:load', name),
@@ -11,6 +15,7 @@ if (ipcRenderer.sendSync('audio:available')) {
     pause: () => ipcRenderer.send('audio:command', 'pause'),
     stop: () => ipcRenderer.send('audio:command', 'stop'),
     seek: (seconds) => ipcRenderer.send('audio:seek', seconds),
+    // 재생기의 이벤트를 듣습니다. 구독을 끊는 함수를 돌려줍니다.
     onEvent: (listener) => {
       const handler = (_event, value) => listener(value);
       ipcRenderer.on('audio:event', handler);
@@ -19,7 +24,7 @@ if (ipcRenderer.sendSync('audio:available')) {
   });
 }
 
-// 소셜 로그인은 시스템 브라우저에서 하고, 앱으로 돌아온 주소를 받습니다.
+// 소셜 로그인은 시스템 브라우저에서 하고, 앱으로 돌아온 주소를 받습니다. 화면은 이것이 있는지로 PC 앱인지 압니다.
 contextBridge.exposeInMainWorld('gaonAuth', {
   signIn: (url) => ipcRenderer.invoke('auth:signIn', url),
 });

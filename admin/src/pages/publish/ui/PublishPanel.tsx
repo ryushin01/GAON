@@ -1,3 +1,5 @@
+// 게시 패널입니다. 바뀐 내용을 요약해 보여 주고 게시합니다.
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -7,6 +9,7 @@ import { announce } from '@admin/shared/ui';
 
 type Props = { draft: CatalogDraft; chart: string[]; lastPublished: PublicCatalog | null; mode: 'demo' | 'supabase' };
 
+// 요약 타일의 종류입니다. `[데이터의 키, 보이는 글자]` 쌍입니다.
 const KINDS = [
   ['tracks', '곡'],
   ['albums', '앨범'],
@@ -19,13 +22,17 @@ const KINDS = [
  */
 export function PublishPanel({ draft, chart, lastPublished, mode }: Props) {
   const client = useQueryClient();
+  // 앱 빌드에 음원까지 든 곡의 경로입니다. 바뀌지 않는 값이라 한 번만 읽습니다.
   const bundled = useMemo(() => seedPublicCatalog().bundledAudio ?? [], []);
+  // 게시할 카탈로그와, 지난 게시본과 견준 차이입니다. 재료가 바뀔 때만 다시 계산합니다.
   const next = useMemo(() => buildPublicCatalog(draft, chart, bundled), [draft, chart, bundled]);
   const changes = useMemo(() => countChanges(lastPublished, next), [lastPublished, next]);
+  // 추가·수정·빠짐을 모두 더한 "바뀐 건수"입니다. 0이면 게시할 것이 없습니다.
   const pending = KINDS.reduce((sum, [key]) => sum + changes[key].added + changes[key].changed + changes[key].removed, 0);
   // 내려받기 주소는 data URL로 만듭니다(해제할 객체 주소가 없어 렌더링 중에 만들어도 안전합니다).
   const download = useMemo(() => `data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(next, null, 2))}`, [next]);
 
+  // 게시 요청입니다. 성공하면 카탈로그 데이터를 다시 받고, 모드에 맞는 안내를 알립니다.
   const publish = useMutation({
     mutationFn: async () => (await getRepository()).publish(next),
     onSuccess: async (publication) => {
@@ -61,6 +68,7 @@ export function PublishPanel({ draft, chart, lastPublished, mode }: Props) {
         <button type="button" className="solid-button" onClick={() => publish.mutate()} disabled={publish.isPending || pending === 0}>
           {pending === 0 ? '바뀐 내용 없음' : `바뀐 ${pending}건 게시`}
         </button>
+        {/* download 속성이 있으면 링크를 눌렀을 때 열지 않고 그 이름으로 내려받습니다. */}
         <a className="line-button" href={download} download="catalog.json">
           catalog.json 내려받기
         </a>

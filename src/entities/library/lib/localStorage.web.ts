@@ -1,9 +1,15 @@
+// 기기에 저장하는 파일을 다루는 곳입니다(웹·PC 앱용). 브라우저에는 파일 폴더가 없어 IndexedDB에 넣습니다.
+// IndexedDB는 브라우저 안의 데이터베이스로, 큰 파일(Blob)도 넣을 수 있고 앱을 다시 켜도 남습니다.
+
 import type { LocalFileRef } from './types';
 
+// 데이터베이스 이름과 그 안의 저장 칸(object store) 이름입니다. 키는 `audio:곡id`, `art:곡id`입니다.
 const DB_NAME = 'gaon-local-library';
 const STORE = 'files';
 const HEADER_BYTES = 8 * 1024 * 1024;
 
+// IndexedDB는 콜백으로 결과를 알려 주는 옛 방식이라 Promise로 감싸 await로 쓸 수 있게 합니다.
+// onupgradeneeded는 처음 열 때(버전 1) 한 번 불려 저장 칸을 만듭니다.
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
@@ -13,6 +19,7 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+/** 저장 칸을 열어 작업 하나를 하고 닫습니다. 거래(transaction)가 끝나야 실제로 저장되므로 oncomplete에서 결과를 돌려줍니다. */
 async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await openDb();
   return new Promise<T>((resolve, reject) => {
@@ -24,10 +31,12 @@ async function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStor
   }).finally(() => db.close());
 }
 
+// 만들어 둔 재생 주소(blob URL)입니다. 같은 파일에 주소를 여러 번 만들지 않게 기억합니다.
 const urls = new Map<string, string>();
 /** 재생 목록에 있는 곡입니다. 엔진이 큐를 바꿀 때마다 releaseAudioUris로 알려 줍니다. */
 let inUse = new Set<string>();
 
+// 저장한 Blob을 꺼내 브라우저가 재생할 수 있는 주소(blob:…)로 만듭니다. 이 주소는 놓아 줄 때까지 파일 데이터를 붙잡습니다.
 async function blobUrl(key: string): Promise<string | undefined> {
   const cached = urls.get(key);
   if (cached) return cached;
@@ -38,12 +47,13 @@ async function blobUrl(key: string): Promise<string | undefined> {
   return url;
 }
 
+/** 파일 앞부분만 잘라 읽습니다(slice는 복사하지 않고 범위만 가리킵니다). */
 export async function readHeader(ref: LocalFileRef): Promise<Uint8Array> {
   if (!ref.file) throw new Error('파일을 읽을 수 없습니다.');
   return new Uint8Array(await ref.file.slice(0, HEADER_BYTES).arrayBuffer());
 }
 
-/** 브라우저와 PC 앱에서는 IndexedDB에 넣어 앱을 다시 켜도 남게 합니다. */
+/** 브라우저와 PC 앱에서는 IndexedDB에 넣어 앱을 다시 켜도 남게 합니다. 형식을 audio/flac으로 맞춰 재생기가 알아보게 합니다. */
 export async function saveLocalFile(id: string, ref: LocalFileRef, art?: { mime: string; data: Uint8Array }): Promise<void> {
   if (!ref.file) throw new Error('파일을 읽을 수 없습니다.');
   const audio = ref.file.slice(0, ref.file.size, 'audio/flac');
@@ -76,6 +86,7 @@ export async function downloadAudio(id: string, url: string, signal?: AbortSigna
   await withStore('readwrite', (s) => s.put(audio, `audio:${id}`));
 }
 
+/** 앨범 아트를 받아 IndexedDB에 넣습니다. */
 export async function downloadArt(id: string, url: string, signal?: AbortSignal): Promise<void> {
   const blob = await fetchBlob(url, signal);
   await withStore('readwrite', (s) => s.put(blob, `art:${id}`));
@@ -86,10 +97,10 @@ export async function keepStoredFiles(): Promise<void> {
   try {
     await navigator.storage?.persist?.();
   } catch {
-    // 허락하지 않아도 저장은 됩니다.
   }
 }
 
+/** 저장한 곡의 재생 주소입니다. 없으면 오류를 던져 엔진이 스트리밍으로 넘어가게 합니다. */
 export async function resolveAudioUri(id: string): Promise<string> {
   const url = await blobUrl(`audio:${id}`);
   if (!url) throw new Error('저장된 파일을 찾을 수 없습니다.');
@@ -108,6 +119,7 @@ export function releaseAudioUris(keep: string[]): void {
   }
 }
 
+/** 저장한 앨범 아트의 주소입니다. 없으면 undefined입니다. */
 export async function resolveArtUri(id: string): Promise<string | undefined> {
   return blobUrl(`art:${id}`);
 }

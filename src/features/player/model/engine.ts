@@ -1,3 +1,7 @@
+// 재생 엔진입니다. 화면의 버튼이 부르는 함수(재생, 다음 곡, 셔플…)가 모두 여기 있고, 실제 소리는 재생기(expo-audio 또는 PC 앱의 비트 퍼펙트 재생기)가 냅니다.
+// 이 파일이 어려운 까닭은 "기다림" 때문입니다. 곡 주소를 구하는 동안(await) 사용자가 다른 곡을 누르거나 멈출 수 있어,
+// 늦게 끝난 옛 작업이 새 작업을 덮지 않게 번호표(ticket)와 한 줄 서기(serial)로 순서를 지킵니다.
+
 import { createAudioPlaylist, setAudioModeAsync, type AudioPlaylistStatus } from 'expo-audio';
 import { Platform } from 'react-native';
 
@@ -10,13 +14,18 @@ import { usePlayerStore, type RepeatMode } from './playerStore';
 
 /** 이 시간 이상 재생했으면 '이전'은 곡의 처음으로 돌아갑니다. */
 const RESTART_THRESHOLD_SEC = 3;
+// 앱의 반복 설정 이름을 재생기가 쓰는 이름으로 바꾸는 표입니다.
 const LOOP = { off: 'none', all: 'all', one: 'single' } as const;
 
+// 아래는 모듈 변수입니다. 컴포넌트 밖에 있어 앱이 켜져 있는 동안 하나만 있고, 바뀌어도 화면을 다시 그리지 않습니다.
+// 화면에 보여야 하는 값은 스토어(usePlayerStore)에, 엔진만 아는 값은 여기에 둡니다.
+// playlist는 재생기입니다. 처음 재생할 때 만듭니다(null이면 아직 없음: 앱을 다시 켜 복원한 큐).
 let playlist: PlaylistLike | null = null;
 /** 셔플을 끌 때 돌아갈 원래 순서입니다. */
 let baseQueue: Track[] = [];
 /** 지금 큐의 순서가 어느 셔플 설정으로 만들어졌는지입니다. null이면 저장된 설정을 따릅니다(복원한 큐). */
 let orderShuffled: boolean | null = null;
+// 잠금 화면(제어 센터, 미디어 키)에 재생 정보를 올렸는지입니다.
 let lockScreenActive = false;
 /** 큐를 바꾸는 동안 나오는 곡 변경 이벤트는 무시합니다. */
 let rebuilding = false;
@@ -32,6 +41,7 @@ export const LOAD_FAILED_MESSAGE = '곡을 불러오지 못했습니다. 인터�
  * 큐를 바꾸는 작업(새 큐 올리기, 셔플 재배치, 곡 더하기·빼기)은 한 줄로 세워 하나씩 실행합니다.
  * 곡 주소를 구하느라 기다리는 동안 다른 작업이 끼어들어 큐를 덮는 일이 없어, 작업 사이의 경쟁을 따로 막지 않아도 됩니다.
  * 멈춤(stop)만 바로 처리하고, 줄을 선 작업은 멈춤 번호(stops)를 보고 그만둡니다.
+ * tail은 "줄의 맨 끝 작업"의 Promise입니다. 새 작업은 그 뒤에 이어 붙입니다.
  */
 let tail: Promise<void> = Promise.resolve();
 /** 새 큐 요청마다 늘어납니다. 아직 실행하지 않았거나 주소를 구하는 중인 앞 요청은 버려, 마지막에 고른 곡이 재생됩니다. */
@@ -43,6 +53,8 @@ let loads = 0;
 /** 줄을 서 있거나 실행 중인 새 큐 요청 수입니다. */
 let pendingStarts = 0;
 
+// 작업을 줄 끝에 세웁니다. `tail.then(task)`는 "앞 작업이 끝나면 task를 실행"하는 새 Promise를 만듭니다.
+// 작업이 실패해도 줄이 끊기지 않도록 catch로 받아 오류 문구만 남기고, 그 Promise를 새 줄 끝으로 삼습니다.
 function serial(task: () => Promise<void> | void): Promise<void> {
   const run = tail.then(task).catch((error: unknown) => {
     usePlayerStore.setState({ error: error instanceof Error ? error.message : '재생 목록을 바꾸지 못했습니다.' });
@@ -51,6 +63,7 @@ function serial(task: () => Promise<void> | void): Promise<void> {
   return run;
 }
 
+// 잠금 화면에 보여 줄 곡 정보입니다. 기기 안의 그림 주소(blob, 파일)는 운영체제가 읽지 못해 http 주소만 넘깁니다.
 const lockMetadata = (track: Track) => ({
   title: displayTitle(track),
   artist: artistLine(track),
@@ -58,6 +71,7 @@ const lockMetadata = (track: Track) => ({
   artworkUrl: track.artUri?.startsWith('http') ? track.artUri : undefined,
 });
 
+// 잠금 화면의 곡 정보를 지금 곡에 맞춥니다. 처음에는 조작(이전·다음)을 켜며 올리고, 그 뒤로는 정보만 바꿉니다.
 function syncLockScreen(track: Track | undefined) {
   if (!playlist || !track) return;
   if (lockScreenActive) {
@@ -82,6 +96,7 @@ function detectLoadFailure(status: AudioPlaylistStatus) {
   }
 }
 
+// 재생기가 주기적으로(0.25초) 보내는 상태를 스토어에 옮깁니다. 화면은 스토어를 구독해 다시 그립니다.
 function handleStatus(status: AudioPlaylistStatus) {
   detectLoadFailure(status);
   usePlayerStore.setState({
@@ -92,7 +107,9 @@ function handleStatus(status: AudioPlaylistStatus) {
   });
 }
 
+// 재생기가 다음 곡으로 넘어갔을 때 불립니다. 스토어의 곡 위치를 옮기고, 최근 재생에 더하고, 잠금 화면을 맞춥니다.
 function handleTrackChanged(currentIndex: number) {
+  // 우리가 큐를 갈아 끼우는 중에 나온 이벤트는 실제 곡 변경이 아니므로 무시합니다.
   if (rebuilding) return;
   const { queue } = usePlayerStore.getState();
   usePlayerStore.setState({ index: currentIndex, currentTime: 0, error: null });
@@ -104,9 +121,11 @@ function handleTrackChanged(currentIndex: number) {
   }
 }
 
+// 설정에 맞는 재생기를 만듭니다. PC 앱에서 독점 출력을 켰으면 비트 퍼펙트 재생기, 아니면 expo-audio입니다.
 function createPlaylist(): PlaylistLike {
   const { exclusive, repeat } = usePlayerStore.getState();
   const bridge = getAudioBridge();
+  // bridge는 PC 앱(Electron)이 window에 심어 준 재생기 조작 통로입니다. 웹과 모바일 앱에는 없습니다.
   if (exclusive && bridge) {
     webPlayer = false;
     return createNativePlaylist(
@@ -123,9 +142,11 @@ function createPlaylist(): PlaylistLike {
     );
   }
   webPlayer = Platform.OS === 'web';
+  // expo-audio의 재생 목록은 우리가 쓰는 기능을 모두 갖고 있지만 타입 이름이 달라, 공통 모양(PlaylistLike)으로 맞춰 씁니다.
   return createAudioPlaylist({ updateInterval: 250, loop: LOOP[repeat] }) as unknown as PlaylistLike;
 }
 
+// 재생기가 없으면 만들고 이벤트를 연결합니다. 있으면 그대로 돌려줍니다(게으른 초기화).
 function ensurePlaylist(): PlaylistLike {
   if (!playlist) {
     playlist = createPlaylist();
@@ -150,11 +171,11 @@ const ensureAudioMode = onceAsync(() =>
 /** 내 FLAC과 오프라인 저장한 곡은 기기에 저장한 파일로 재생합니다. 저장한 파일을 찾지 못하면 스트리밍합니다. */
 async function playableUri(track: Track): Promise<string> {
   if (track.source === 'local') return resolveAudioUri(track.id);
+  // 저장한 파일이 지워졌으면 오류가 나는데, 그때는 조용히 넘어가 스트리밍 주소를 씁니다.
   if (isStoredOffline(track.id)) {
     try {
       return await resolveAudioUri(track.id);
     } catch {
-      // 저장한 파일이 지워졌으면 스트리밍합니다.
     }
   }
   return track.uri;
@@ -178,8 +199,10 @@ function describes(base: Track[], queue: Track[]) {
 /** 큐의 원래 순서입니다. 기억한 순서가 지금 큐와 맞지 않으면(복원한 큐) 지금 큐를 씁니다. */
 const baseFor = (queue: Track[]) => (describes(baseQueue, queue) ? baseQueue : queue);
 
+// 지금 큐가 섞인 순서인지입니다. 모르면(null) 저장된 셔플 설정을 믿습니다.
 const currentOrderShuffled = () => orderShuffled ?? usePlayerStore.getState().shuffle;
 
+// 새 큐를 올릴 때 필요한 재료입니다.
 type Start = {
   queue: Track[];
   index: number;
@@ -194,6 +217,8 @@ type Start = {
  * 그사이 더 새 요청이 있었으면 실행하지 않습니다.
  */
 function requestStart(build: () => Start | null): Promise<void> {
+  // 번호표를 뽑습니다. 차례가 왔을 때 번호가 최신(request)과 다르면 더 새 요청이 있었다는 뜻이라 그만둡니다.
+  // 곡을 빠르게 연달아 눌러도 마지막에 누른 곡만 재생되는 까닭입니다.
   const ticket = ++request;
   pendingStarts += 1;
   return serial(async () => {
@@ -212,18 +237,21 @@ async function load(ticket: number, { queue, index, base, shuffledWith }: Start)
   const first = queue[index];
   try {
     await ensureAudioMode();
+    // 큐의 모든 곡 주소를 동시에 구합니다. 이 await 동안 다른 요청이나 멈춤이 끼어들 수 있습니다.
     const uris = await Promise.all(queue.map(playableUri));
+    // 주소를 구하는 사이에 더 새 요청이나 멈춤이 있었습니다. 이번에 만든 주소 중 지금 큐에 없는 것을 놓습니다.
     if (ticket !== request) {
-      // 주소를 구하는 사이에 더 새 요청이나 멈춤이 있었습니다. 이번에 만든 주소 중 지금 큐에 없는 것을 놓습니다.
       releaseUnused();
       return;
     }
     const list = ensurePlaylist();
+    // 여기부터 재생기의 큐를 갈아 끼웁니다. 그동안 나오는 곡 변경 이벤트는 무시하게 표시합니다.
     rebuilding = true;
     list.clear();
     uris.forEach((uri) => list.add({ uri }));
     if (index > 0) list.skipTo(index);
     rebuilding = false;
+    // 재생기에 다 올린 뒤에 엔진의 기억과 스토어를 새 큐로 바꿉니다(실패하면 옛 상태가 남게).
     baseQueue = base;
     orderShuffled = shuffledWith;
     loads += 1;
@@ -231,9 +259,11 @@ async function load(ticket: number, { queue, index, base, shuffledWith }: Start)
     releaseUnused();
     useLibraryStore.getState().addRecent(first.id);
     syncLockScreen(first);
+    // 재생을 시작하고, 웹에서 불러오기 실패를 알아챌 수 있게 "불러오기를 기다리는 중"으로 표시합니다.
     list.play();
     awaitingLoad = true;
   } catch (error) {
+    // 실패하면 표시를 되돌리고 주소를 정리합니다. 더 새 요청이 있었다면 그쪽이 알릴 것이므로 오류를 띄우지 않습니다.
     rebuilding = false;
     releaseUnused();
     if (ticket !== request) return;
@@ -244,7 +274,9 @@ async function load(ticket: number, { queue, index, base, shuffledWith }: Start)
 /** 지금의 셔플 설정으로 곡 목록의 큐를 만듭니다. */
 function buildStart(tracks: Track[], startId?: string): Start {
   const { shuffle } = usePlayerStore.getState();
+  // 시작 곡: 고른 곡이 있으면 그 곡, 없으면 셔플일 때는 아무 곡, 아니면 첫 곡입니다.
   const first = tracks.find((t) => t.id === startId) ?? (shuffle ? shuffled(tracks)[0] : tracks[0]);
+  // 셔플이면 시작 곡을 맨 앞에 두고 나머지를 섞습니다. 고른 곡이 바로 재생되어야 하기 때문입니다.
   const queue = shuffle ? [first, ...shuffled(tracks.filter((t) => t.id !== first.id))] : tracks;
   return { queue, index: queue.indexOf(first), base: tracks, shuffledWith: shuffle };
 }
@@ -265,9 +297,10 @@ function startRestored(targetId?: string): Promise<void> {
   });
 }
 
+// 재생·일시정지 버튼이 부릅니다.
 export function togglePlay() {
+  // 복원한 큐는 재생기가 없으니, 누르면 그 곡부터 이어 듣습니다. 이미 올리는 중이면 기다립니다.
   if (!playlist) {
-    // 복원한 큐는 재생기가 없으니, 누르면 그 곡부터 이어 듣습니다. 이미 올리는 중이면 기다립니다.
     if (!pendingStarts && usePlayerStore.getState().queue.length) void startRestored();
     return;
   }
@@ -295,6 +328,7 @@ function moveRestored(index: number) {
   if (track) usePlayerStore.setState({ index, currentTime: 0, duration: track.durationSec });
 }
 
+// 다음 곡으로 갑니다. 마지막 곡에서는 반복이 켜져 있을 때만 처음으로 돌아갑니다.
 export function next() {
   const { index, queue, repeat } = usePlayerStore.getState();
   if (!queue.length) return;
@@ -310,6 +344,7 @@ export function next() {
   }
 }
 
+// 이전 곡으로 갑니다. 3초 넘게 들었거나 첫 곡이면 곡의 처음으로 돌아갑니다(흔한 플레이어의 관례).
 export function previous() {
   const { index, currentTime, queue } = usePlayerStore.getState();
   if (!queue.length) return;
@@ -324,11 +359,13 @@ export function previous() {
   }
 }
 
+// 재생 위치를 옮깁니다. 스토어를 먼저 바꿔 막대가 바로 따라오게 하고, 재생기에 알립니다.
 export function seekTo(seconds: number) {
   usePlayerStore.setState({ currentTime: seconds });
   void playlist?.seekTo(seconds);
 }
 
+// 재생 목록에서 고른 곡으로 건너뜁니다.
 export function skipToIndex(index: number) {
   if (playlist) {
     playlist.skipTo(index);
@@ -339,6 +376,7 @@ export function skipToIndex(index: number) {
   if (target) void startRestored(target.id);
 }
 
+// 반복을 끔 → 전체 → 한 곡 순으로 돌립니다. `%`(나머지)로 끝에서 처음으로 돌아갑니다.
 export function cycleRepeat() {
   const order: RepeatMode[] = ['off', 'all', 'one'];
   const { repeat } = usePlayerStore.getState();
@@ -349,12 +387,13 @@ export function cycleRepeat() {
 
 /** 지금 듣는 곡은 끊지 않고 나머지 곡의 순서만 바꿉니다. 바꿨으면 true입니다. */
 async function reorder(order: Track[]): Promise<boolean> {
+  // 재생기가 아직 없으면(복원한 큐) 순서만 바꿉니다.
   if (!playlist) {
-    // 재생기가 아직 없으면(복원한 큐) 순서만 바꿉니다.
     const { queue, index } = usePlayerStore.getState();
     usePlayerStore.setState({ queue: order, index: order.findIndex((t) => t.id === queue[index]?.id) });
     return true;
   }
+  // 멈춤 번호를 적어 둡니다. 주소를 구하고 돌아왔을 때 번호가 달라졌으면 그사이 멈춘 것이라 그만둡니다.
   const stopTicket = stops;
   const uris = await Promise.all(order.map(playableUri));
   if (stops !== stopTicket || !playlist) return false;
@@ -364,9 +403,11 @@ async function reorder(order: Track[]): Promise<boolean> {
   if (at < 0) return false;
   const list = playlist;
   rebuilding = true;
+  // 지금 곡만 남기고 모두 뺍니다. 뒤에서부터 빼야 앞쪽의 위치 번호가 밀리지 않습니다.
   for (let i = list.trackCount - 1; i >= 0; i -= 1) {
     if (i !== index) list.remove(i);
   }
+  // 새 순서대로 지금 곡의 앞에는 끼워 넣고(insert), 뒤에는 덧붙입니다(add).
   order.forEach((_, i) => {
     if (i < at) list.insert({ uri: uris[i] }, i);
     else if (i > at) list.add({ uri: uris[i] });
@@ -384,9 +425,11 @@ export function toggleShuffle(): Promise<void> {
   return serial(async () => {
     const { shuffle: value, queue, index } = usePlayerStore.getState();
     const current = queue[index];
+    // 큐가 비었거나 이미 그 설정의 순서면 할 일이 없습니다(빠르게 두 번 눌러 제자리로 온 경우).
     if (!current || value === currentOrderShuffled()) return;
     baseQueue = baseFor(queue);
     const base = baseQueue.filter((t) => queue.some((q) => q.id === t.id));
+    // 켜면 지금 곡을 맨 앞에 두고 나머지를 섞고, 끄면 원래 순서로 돌립니다.
     const order = value ? [current, ...shuffled(queue.filter((t) => t.id !== current.id))] : base;
     if (await reorder(order)) orderShuffled = value;
   });
@@ -414,6 +457,7 @@ export function addToQueue(tracks: Track[]): Promise<void> {
       }
       return;
     }
+    // 이미 큐에 있는 곡은 다시 더하지 않습니다.
     const fresh = tracks.filter((t) => !queue.some((q) => q.id === t.id));
     if (!fresh.length) return;
     const keepBase = describes(baseQueue, queue);
@@ -449,7 +493,7 @@ export function forgetTrack(trackId: string): Promise<void> {
   return serial(() => removeNow(trackId));
 }
 
-/** 마지막 곡을 빼면 큐를 비웁니다. */
+/** 곡을 지금 큐에서 뺍니다. 마지막 곡을 빼면 큐를 비웁니다. */
 function removeNow(trackId: string) {
   const { queue, index } = usePlayerStore.getState();
   const at = queue.findIndex((t) => t.id === trackId);
@@ -465,6 +509,7 @@ function removeNow(trackId: string) {
   }
   baseQueue = baseQueue.filter((t) => t.id !== trackId);
   const nextQueue = queue.filter((t) => t.id !== trackId);
+  // 지금 곡보다 앞의 곡을 뺐으면 위치가 한 칸 당겨집니다. 지금 곡을 뺐으면 같은 자리의 다음 곡(없으면 마지막 곡)이 됩니다.
   const nextIndex = at < index ? index - 1 : Math.min(index, nextQueue.length - 1);
   usePlayerStore.setState({ queue: nextQueue, index: nextIndex });
   if (at === index) syncLockScreen(nextQueue[nextIndex]);
@@ -494,7 +539,7 @@ function clearQueue() {
   releaseUnused();
 }
 
-/** 출력 방식을 바꾸면 다음 재생부터 새 재생기를 씁니다. */
+/** 출력 방식을 바꾸면 다음 재생부터 새 재생기를 씁니다. 지금 재생기는 멈추고 없앱니다. */
 export function setExclusiveOutput(exclusive: boolean) {
   if (usePlayerStore.getState().exclusive === exclusive) return;
   stop();
