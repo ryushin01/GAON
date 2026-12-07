@@ -1,5 +1,5 @@
 import type { ComponentRef, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -17,7 +17,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { displayTitle, formatQualityShort, type Track } from '@/entities/music';
 import { MONO_FONT, sansFont, WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
-import { formatCount, markFirstImage, useFirstImage } from '@/shared/lib';
+import { focusNode, formatCount, markFirstImage, useFirstImage, zeroPad } from '@/shared/lib';
 import { AppText, Disc, Icon, MetaRow, Panel, useLiveReducedMotion, useNavSlot, VisuallyHidden } from '@/shared/ui';
 
 import { nearby, withNearby } from '../lib/loadedDiscs';
@@ -151,7 +151,7 @@ export function DiscStage({ tracks, viewport, active, playingId, onPlay, onOpen,
 
   const closeIndex = useCallback(() => {
     setOpen(false);
-    (toggleRef.current as unknown as HTMLElement | null)?.focus?.();
+    focusNode(toggleRef.current);
   }, []);
 
   // 휠은 디스크를 넘깁니다. 첫 곡이나 마지막 곡에 닿으면 페이지를 스크롤합니다.
@@ -202,29 +202,27 @@ export function DiscStage({ tracks, viewport, active, playingId, onPlay, onOpen,
     };
   }, [canCapture, fits, last, moveTo, open, reduced, target, viewport]);
 
-  // 방향키로 넘기고, 목록은 Esc로 닫습니다.
+  const onKey = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (open) {
+      if (event.key === 'Escape') closeIndex();
+      return;
+    }
+    if (event.target instanceof Element && event.target.closest('input, textarea, select, [role="slider"]')) return;
+    const current = Math.round(target.get());
+    const sideways: Record<string, number> = { ArrowRight: current + 1, ArrowLeft: current - 1 };
+    const keys: Record<string, number> = fits ? { ...sideways, ArrowDown: current + 1, PageDown: current + 1, ArrowUp: current - 1, PageUp: current - 1, Home: 0, End: last } : sideways;
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    moveTo(keys[event.key]);
+  });
+
   useEffect(() => {
     if (Platform.OS !== 'web' || !active) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-      if (open) {
-        if (event.key === 'Escape') closeIndex();
-        return;
-      }
-      const element = event.target as HTMLElement;
-      if (element.closest?.('input, textarea, select, [role="slider"]')) return;
-      const current = Math.round(target.get());
-      // 낮은 창은 세로로 스크롤하므로 세로 이동 키를 남겨 둡니다.
-      const sideways: Record<string, number> = { ArrowRight: current + 1, ArrowLeft: current - 1 };
-      const keys: Record<string, number> = fits ? { ...sideways, ArrowDown: current + 1, PageDown: current + 1, ArrowUp: current - 1, PageUp: current - 1, Home: 0, End: last } : sideways;
-      const next = keys[event.key];
-      if (next == null) return;
-      event.preventDefault();
-      moveTo(next);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [active, closeIndex, fits, last, moveTo, open, target]);
+    const listener = (event: KeyboardEvent) => onKey(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, [active]);
 
   const size = wide ? Math.min(viewport * 0.6, width * 0.42, 640) : Math.min(width * 0.68, Math.max(170, viewport * 0.36));
 
@@ -281,7 +279,7 @@ export function DiscStage({ tracks, viewport, active, playingId, onPlay, onOpen,
     <View style={wide ? styles.infoWide : styles.info}>
       <Animated.View key={track.id} entering={enter}>
         <View aria-hidden style={styles.eyebrow}>
-          <AppText variant="label" tone="muted">{`TOP ${String(rankNo).padStart(2, '0')} / ${String(tracks.length).padStart(2, '0')}`}</AppText>
+          <AppText variant="label" tone="muted">{`TOP ${zeroPad(rankNo)} / ${zeroPad(tracks.length)}`}</AppText>
           <AppText variant="label" tone="signal">{formatQualityShort(track.format)}</AppText>
         </View>
         <Pressable role="link" onPress={() => onOpen(track)}>

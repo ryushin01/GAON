@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { formatQuality, genresOf, isHiRes, type Catalog } from '@/entities/music';
+import { formatCount } from '@/shared/lib';
 import { AppText, Panel, SegmentMeter } from '@/shared/ui';
 
 /** 카탈로그의 규모와 음질을 관제 화면의 수치판처럼 보여 줍니다. */
@@ -15,10 +16,10 @@ export function CatalogStats({ catalog }: { catalog: Catalog }) {
     undefined,
   );
   const cards = [
-    { label: '곡', value: tracks.length.toLocaleString('ko-KR') },
-    { label: '앨범', value: catalog.albums.length.toLocaleString('ko-KR') },
-    { label: '가수', value: catalog.artists.length.toLocaleString('ko-KR') },
-    { label: '장르', value: genresOf(tracks).length.toLocaleString('ko-KR') },
+    { label: '곡', value: formatCount(tracks.length) },
+    { label: '앨범', value: formatCount(catalog.albums.length) },
+    { label: '가수', value: formatCount(catalog.artists.length) },
+    { label: '장르', value: formatCount(genresOf(tracks).length) },
   ];
 
   return (

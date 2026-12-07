@@ -29,3 +29,7 @@ export function artistLine(track: Pick<Track, 'artists'>): string {
 export function displayTitle(track: Pick<Track, 'title' | 'featuring'>): string {
   return track.featuring.length ? `${track.title} (Feat. ${track.featuring.join(', ')})` : track.title;
 }
+
+export function totalFileSize(tracks: Pick<Track, 'fileSize'>[]): number {
+  return tracks.reduce((sum, track) => sum + (track.fileSize ?? 0), 0);
+}

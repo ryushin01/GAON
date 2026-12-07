@@ -80,12 +80,16 @@ const darkColors = {
   discHub: 'rgba(120, 124, 132, 0.9)',
 } as const;
 
+type Palette = typeof lightColors | typeof darkColors;
+
+const stageOf = <T extends Palette>(colors: T) => ({ bg: colors.bg, surface: colors.surfaceStrong, text: colors.text, textMuted: colors.textMuted, accent: colors.text });
+
 export const lightTheme = {
   name: 'light',
   colors: {
     ...lightColors,
     /** 플레이어와 하단 재생 바의 색입니다. 본문과 같은 바탕 위에 놓입니다. */
-    stage: { bg: lightColors.bg, surface: lightColors.surfaceStrong, text: lightColors.text, textMuted: lightColors.textMuted, accent: lightColors.text },
+    stage: stageOf(lightColors),
   },
   spacing,
   radius,
@@ -95,7 +99,7 @@ export const darkTheme = {
   name: 'dark',
   colors: {
     ...darkColors,
-    stage: { bg: darkColors.bg, surface: darkColors.surfaceStrong, text: darkColors.text, textMuted: darkColors.textMuted, accent: darkColors.text },
+    stage: stageOf(darkColors),
   },
   spacing,
   radius,

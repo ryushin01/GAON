@@ -1,10 +1,16 @@
-import { formatCount, formatDate, formatFileSize, formatTime, shuffled } from './format';
+import { formatCount, formatDate, formatFileSize, formatTime, shuffled, zeroPad } from './format';
 
 describe('format', () => {
   it('재생 시간을 분:초로 표시합니다', () => {
     expect(formatTime(0)).toBe('0:00');
     expect(formatTime(65.9)).toBe('1:05');
     expect(formatTime(Number.NaN)).toBe('0:00');
+  });
+  it('자릿수가 모자라면 앞을 0으로 채웁니다', () => {
+    expect(zeroPad(7)).toBe('07');
+    expect(zeroPad(12)).toBe('12');
+    expect(zeroPad(5, 3)).toBe('005');
+    expect(zeroPad(100)).toBe('100');
   });
   it('날짜를 점으로 구분합니다', () => expect(formatDate('2026-10-24')).toBe('2026.10.24'));
   it('숫자와 파일 크기를 표시합니다', () => {

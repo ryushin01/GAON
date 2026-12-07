@@ -7,7 +7,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { AlbumCard, chartTracks, latestAlbums, TrackRow, useCatalog } from '@/entities/music';
 import { playTracks, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
-import { useFirstImage } from '@/shared/lib';
+import { focusNode, useFirstImage } from '@/shared/lib';
 import { AppButton, AppText, IconButton, Rail, Screen, Section, StateView, useLiveReducedMotion, useNavSlot, VisuallyHidden } from '@/shared/ui';
 import { TrackActions } from '@/widgets/track-list';
 
@@ -72,7 +72,7 @@ export function HomePage() {
   const showMore = useCallback(() => {
     scrollRef.current?.scrollTo({ y: moreY.current, animated: !reduced });
     // 키보드 사용자도 이어서 읽도록 초점을 옮깁니다. 초점 이동이 스크롤을 다시 옮기지 않게 합니다.
-    (moreRef.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true });
+    focusNode(moreRef.current, { preventScroll: true });
   }, [reduced]);
 
   const header = (

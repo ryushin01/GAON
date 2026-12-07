@@ -5,6 +5,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { MONO_FONT, sansFont, WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
+import { zeroPad } from '@/shared/lib';
 import { AppText, Disc } from '@/shared/ui';
 
 type Props = {
@@ -79,7 +80,7 @@ export function HomeIntro({ uri, ready, onDone }: Props) {
       )}
       <AppText variant="label" tone="muted" style={styles.left}>GAON / BOOT</AppText>
       <AppText variant="label" tone="muted" style={styles.right}>{year}</AppText>
-      <AppText style={[styles.count, { left: Math.max(16, width / 2 - size / 2 - 180) }]}>{String(count).padStart(3, '0')}</AppText>
+      <AppText style={[styles.count, { left: Math.max(16, width / 2 - size / 2 - 180) }]}>{zeroPad(count, 3)}</AppText>
       <View style={styles.log}>
         {BOOT_LOG.filter(([at]) => count >= at).map(([at, line]) => (
           <AppText key={at} variant="mono" tone="muted">{line}</AppText>

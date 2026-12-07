@@ -4,7 +4,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 import { IconButton } from '@/shared/ui';
 
 import { cycleRepeat, next, previous, toggleShuffle } from '../model/engine';
-import { usePlayerStore } from '../model/playerStore';
+import { useAtQueueEnd, usePlayerStore } from '../model/playerStore';
 import { PlayPauseButton } from './PlayPauseButton';
 
 const REPEAT_LABEL = { off: '반복 꺼짐', all: '전체 반복', one: '한 곡 반복' } as const;
@@ -14,9 +14,7 @@ export function TransportControls() {
   const { bg, text, textMuted, accent } = theme.colors.stage;
   const repeat = usePlayerStore((s) => s.repeat);
   const shuffle = usePlayerStore((s) => s.shuffle);
-  const index = usePlayerStore((s) => s.index);
-  const count = usePlayerStore((s) => s.queue.length);
-  const atEnd = repeat === 'off' && index >= count - 1;
+  const atEnd = useAtQueueEnd();
 
   return (
     <View style={styles.row}>

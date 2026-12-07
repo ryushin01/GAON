@@ -1,5 +1,5 @@
 export { addToQueue, forgetTrack, next, playTracks, removeFromQueue, skipToIndex } from './model/engine';
-export { useCurrentTrack, usePlayerStore } from './model/playerStore';
+export { useAtQueueEnd, useCurrentTrack, usePlayerStore } from './model/playerStore';
 export { OutputBadge } from './ui/OutputBadge';
 export { OutputModeSelector } from './ui/OutputModeSelector';
 export { PlaybackError } from './ui/PlaybackError';

@@ -68,3 +68,5 @@ export const usePlayerStore = create<PlayerState>()(
 );
 
 export const useCurrentTrack = () => usePlayerStore((s) => s.queue[s.index] as Track | undefined);
+
+export const useAtQueueEnd = () => usePlayerStore((s) => s.repeat === 'off' && s.index >= s.queue.length - 1);

@@ -7,6 +7,7 @@ import { artistLine, displayTitle, QualityBadge } from '@/entities/music';
 import { OutputBadge, PlaybackError, SeekBar, TransportControls, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { LikeButton } from '@/features/toggle-like';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
+import { goBackOr } from '@/shared/lib';
 import { AppText, Disc, DotGrid, IconButton, PageFade, StatusDot, useMainRegion } from '@/shared/ui';
 import { LyricsPanel } from './LyricsPanel';
 import { QueuePanel } from './QueuePanel';
@@ -27,11 +28,9 @@ export function PlayerPage() {
   const wide = width >= WIDE_LAYOUT_MIN_WIDTH;
   const { text, textMuted, accent } = theme.colors.stage;
 
-  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
-
   // 마지막 곡을 지워 재생할 곡이 없어지면 플레이어를 닫습니다.
   useEffect(() => {
-    if (!track) close();
+    if (!track) goBackOr();
   }, [track]);
 
   if (!track) return <View style={styles.root} />;
@@ -88,7 +87,7 @@ export function PlayerPage() {
               label="곡 정보"
               color={textMuted}
               onPress={() => {
-                close();
+                goBackOr();
                 router.push(`/track/${track.id}`);
               }}
             />
@@ -103,7 +102,7 @@ export function PlayerPage() {
       <DotGrid />
       <PageFade>
         <View style={styles.header}>
-          <IconButton icon="chevron-down" label="플레이어 닫기" color={text} onPress={close} />
+          <IconButton icon="chevron-down" label="플레이어 닫기" color={text} onPress={() => goBackOr()} />
           <View aria-hidden style={styles.state}>
             <StatusDot tone={playing ? 'live' : 'idle'} />
             <AppText variant="label" tone="onStageMuted">{playing ? 'NOW PLAYING' : 'PAUSED'}</AppText>

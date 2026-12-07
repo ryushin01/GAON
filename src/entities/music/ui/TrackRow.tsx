@@ -53,7 +53,7 @@ export function TrackRow({ track, rank, active = false, onPress, leading, traili
             <AppText variant="subheading" tone={active ? 'primary' : 'default'} numberOfLines={1} style={styles.title}>{title}</AppText>
           </View>
           <AppText variant="caption" tone="muted" numberOfLines={1}>{artists} · {track.albumTitle}</AppText>
-          <QualityBadge format={track.format} compact raised={active} />
+          <QualityBadge format={track.format} compact />
           <VisuallyHidden>재생</VisuallyHidden>
         </View>
       </Pressable>

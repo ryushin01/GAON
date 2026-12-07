@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { create } from 'zustand';
 
 import { deleteLocalFile, downloadArt, downloadAudio, keepStoredFiles, LOCAL_ID_PREFIX, resolveArtUri, useLibraryStore } from '@/entities/library';
-import type { Track } from '@/entities/music';
+import { totalFileSize, type Track } from '@/entities/music';
 
 /** 받지 못한 까닭입니다. 기기 저장 공간이 모자랐거나(storage), 그 밖에는 받는 길(인터넷)의 문제로 봅니다. */
 export type SaveFailure = 'network' | 'storage';
@@ -154,7 +154,6 @@ export function useOfflineStatus(tracks: Track[]): OfflineStatus {
     const failures = failed.filter((f) => inList.has(f.id) && !saved.has(f.id));
     const done = stream.filter((t) => saved.has(t.id));
     const missing = stream.filter((t) => !saved.has(t.id) && !waiting.has(t.id));
-    const size = (list: Track[]) => list.reduce((sum, t) => sum + (t.fileSize ?? 0), 0);
     return {
       total: stream.length,
       saved: done.length,
@@ -162,8 +161,8 @@ export function useOfflineStatus(tracks: Track[]): OfflineStatus {
       failed: failures.length,
       storageFull: failures.some((f) => f.reason === 'storage'),
       missing,
-      savedBytes: size(done),
-      missingBytes: size(missing),
+      savedBytes: totalFileSize(done),
+      missingBytes: totalFileSize(missing),
     };
   }, [tracks, offline, queue, failed]);
 }

@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle, QualityBadge } from '@/entities/music';
-import { next, PlaybackError, PlayPauseButton, useCurrentTrack, usePlayerStore } from '@/features/player';
+import { next, PlaybackError, PlayPauseButton, useAtQueueEnd, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { AppText, Disc, IconButton, StatusDot, VisuallyHidden } from '@/shared/ui';
 
 function Progress() {
@@ -19,9 +19,7 @@ function Progress() {
 export function NowPlayingBar() {
   const { theme } = useUnistyles();
   const track = useCurrentTrack();
-  const index = usePlayerStore((s) => s.index);
-  const count = usePlayerStore((s) => s.queue.length);
-  const repeat = usePlayerStore((s) => s.repeat);
+  const atEnd = useAtQueueEnd();
   const playing = usePlayerStore((s) => s.playing);
 
   // 곡이 있든 없든 재생 오류를 같은 자리에서 알립니다.
@@ -56,7 +54,7 @@ export function NowPlayingBar() {
           </View>
         </Pressable>
         <PlayPauseButton color={text} />
-        <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={repeat === 'off' && index >= count - 1} onPress={next} />
+        <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={atEnd} onPress={next} />
       </View>
     </View>
   );

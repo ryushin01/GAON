@@ -4,7 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { deleteLocalFile, useLibraryStore, useLocalTracks } from '@/entities/library';
-import type { Track } from '@/entities/music';
+import { totalFileSize, type Track } from '@/entities/music';
 import { usePlaylistNameField } from '@/features/create-playlist';
 import { ImportFlacButton } from '@/features/import-local';
 import { forgetTrack } from '@/features/player';
@@ -80,7 +80,7 @@ export function LibraryPage() {
     if (tab === 'offline') return resolve(offlineTracks.map((t) => t.id));
     return tab === 'local' ? local : [];
   }, [tab, likedIds, recentIds, offlineTracks, local, resolve]);
-  const offlineBytes = useMemo(() => offlineTracks.reduce((sum, t) => sum + (t.fileSize ?? 0), 0), [offlineTracks]);
+  const offlineBytes = useMemo(() => totalFileSize(offlineTracks), [offlineTracks]);
 
   const tabs = (
     <View>

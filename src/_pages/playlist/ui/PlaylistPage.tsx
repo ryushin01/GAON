@@ -1,10 +1,11 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useLibraryStore } from '@/entities/library';
 import { SaveOfflineButton } from '@/features/save-offline';
+import { goBackOr } from '@/shared/lib';
 import { AppButton, ConfirmDialog, Screen, ScreenHeader, StateView } from '@/shared/ui';
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
@@ -59,8 +60,7 @@ export function PlaylistPage() {
           setConfirming(false);
           deletePlaylist(playlist.id);
           // 주소로 바로 들어오면 돌아갈 화면이 없습니다.
-          if (router.canGoBack()) router.back();
-          else router.replace('/library');
+          goBackOr('/library');
         }}
       />
     </Screen>

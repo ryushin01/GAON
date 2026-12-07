@@ -10,7 +10,7 @@ const KEEP_COUNT = 500;
 
 /** 객체의 기본 속성(constructor 등)과 헷갈리지 않게 자기 키만 봅니다. */
 export function hasStamp(stamps: Stamps, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(stamps, key);
+  return Object.hasOwn(stamps, key);
 }
 
 /** keys의 시각을 at으로 남긴 새 기록입니다. */

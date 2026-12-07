@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -20,7 +20,7 @@ export function SearchPage() {
   const local = useLocalTracks();
   const current = useCurrentTrack();
   const [query, setQuery] = useState('');
-  const q = query.trim();
+  const q = useDeferredValue(query).trim();
 
   const tracks = useMemo(
     () => (q ? [...local, ...(catalog?.tracks ?? [])].filter((t) => matchesQuery(t, q)) : []),

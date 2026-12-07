@@ -1,7 +1,11 @@
 export function formatTime(totalSeconds: number): string {
   if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0:00';
   const seconds = Math.floor(totalSeconds);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  return `${Math.floor(seconds / 60)}:${zeroPad(seconds % 60)}`;
+}
+
+export function zeroPad(value: number, length = 2): string {
+  return String(value).padStart(length, '0');
 }
 
 /** 2026-10-24 → 2026.10.24 */

@@ -2,6 +2,8 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { Platform, type View } from 'react-native';
 
+import { focusNode } from '../lib/navigation';
+
 let firstScreen = true;
 
 /**
@@ -17,7 +19,7 @@ export function useMainRegion() {
       firstScreen = false;
       return;
     }
-    (ref.current as unknown as HTMLElement | null)?.focus?.({ preventScroll: true });
+    focusNode(ref.current, { preventScroll: true });
   }, [focused]);
   return { ref, nativeID: focused ? 'main' : undefined };
 }

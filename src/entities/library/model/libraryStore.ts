@@ -62,6 +62,8 @@ type LibraryState = {
   clearFileTrash: (ids: string[]) => void;
 };
 
+const union = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+
 function newId() {
   return `pl-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -183,10 +185,10 @@ export const useLibraryStore = create<LibraryState>()(
           return {
             offlineTracks: s.offlineTracks.filter((t) => !gone.has(t.id)),
             localArt,
-            fileTrash: [...new Set([...s.fileTrash, ...ids])],
+            fileTrash: union(s.fileTrash, ids),
           };
         }),
-      trashFiles: (ids) => set((s) => ({ fileTrash: [...new Set([...s.fileTrash, ...ids])] })),
+      trashFiles: (ids) => set((s) => ({ fileTrash: union(s.fileTrash, ids) })),
       clearFileTrash: (ids) =>
         set((s) => {
           const done = new Set(ids);

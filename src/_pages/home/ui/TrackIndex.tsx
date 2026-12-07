@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { displayTitle, type Track } from '@/entities/music';
 import { MONO_FONT, sansFont } from '@/shared/config';
+import { zeroPad } from '@/shared/lib';
 import { Corners } from '@/shared/ui';
 
 type Props = { tracks: Track[]; current: number; wide: boolean; onSelect: (index: number) => void; onClose: () => void };
@@ -19,7 +20,7 @@ export function TrackIndex({ tracks, current, wide, onSelect, onClose }: Props) 
             const selected = i === current;
             return (
               <Pressable key={track.id} role="button" aria-current={selected || undefined} onPress={() => onSelect(i)} style={[styles.row, selected && styles.rowSelected]}>
-                <Text aria-hidden style={[styles.rank, selected && styles.textSelected]}>{String(i + 1).padStart(2, '0')}</Text>
+                <Text aria-hidden style={[styles.rank, selected && styles.textSelected]}>{zeroPad(i + 1)}</Text>
                 <Text numberOfLines={1} style={[styles.title, selected && styles.textSelected]}>{displayTitle(track)}</Text>
                 <Text style={[styles.year, selected && styles.textSelected]}>{track.released?.slice(0, 4)}</Text>
               </Pressable>

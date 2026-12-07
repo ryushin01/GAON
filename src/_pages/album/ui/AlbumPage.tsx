@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useCatalog, type Track } from '@/entities/music';
-import { formatDate } from '@/shared/lib';
+import { formatDate, goBackOr } from '@/shared/lib';
 import { AppText, Disc, IconButton, MetaRow, Screen, ScreenHeader, StateView } from '@/shared/ui';
 import { TrackList } from '@/widgets/track-list';
 
@@ -34,7 +34,7 @@ export function AlbumPage() {
         header={
           <View>
             <View style={styles.back}>
-              <IconButton icon="chevron-back" label="뒤로" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+              <IconButton icon="chevron-back" label="뒤로" onPress={() => goBackOr()} />
             </View>
             <AppText variant="label" tone="muted" style={styles.eyebrow}>{`GAON / ALBUM / ${album.albumType}`}</AppText>
             <AppText variant="display" role="heading" aria-level={1} style={styles.title}>{album.title}</AppText>

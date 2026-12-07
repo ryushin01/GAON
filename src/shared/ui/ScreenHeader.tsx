@@ -1,7 +1,8 @@
-import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+
+import { goBackOr } from '../lib/navigation';
 
 import { AppText } from './AppText';
 import { Cursor } from './Cursor';
@@ -19,7 +20,7 @@ type Props = {
 export function ScreenHeader({ title, back = false, trailing, eyebrow = 'GAON /' }: Props) {
   return (
     <View style={styles.root}>
-      {back && <IconButton icon="chevron-back" label="뒤로" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />}
+      {back && <IconButton icon="chevron-back" label="뒤로" onPress={() => goBackOr()} />}
       <View style={styles.text}>
         <AppText variant="label" tone="muted" numberOfLines={1}>{eyebrow}</AppText>
         <View style={styles.titleRow}>

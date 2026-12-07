@@ -1,10 +1,10 @@
 import { Stack } from 'expo-router';
-import { useReducedMotion } from 'react-native-reanimated';
 import { View, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { SnapshotNotice } from '@/entities/music';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
+import { useLiveReducedMotion } from '@/shared/ui';
 
 import { BottomDock } from './BottomDock';
 import { TopNav } from './TopNav';
@@ -13,7 +13,7 @@ import { TopNav } from './TopNav';
 export function TabsLayout() {
   const { theme } = useUnistyles();
   const { width } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useLiveReducedMotion();
   return (
     <View style={styles.root}>
       {width >= WIDE_LAYOUT_MIN_WIDTH && <TopNav />}
