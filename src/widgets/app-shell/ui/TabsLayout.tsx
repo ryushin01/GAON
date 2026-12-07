@@ -9,6 +9,7 @@ import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { useLiveReducedMotion } from '@/shared/ui';
 
 import { BottomDock } from './BottomDock';
+import { ShortcutsDialog } from './ShortcutsDialog';
 import { TopNav } from './TopNav';
 
 /** 어느 화면에서든 메뉴와 미니 플레이어가 보이도록 화면 스택을 감쌉니다. */
@@ -21,6 +22,8 @@ export function TabsLayout() {
     <View style={styles.root}>
       {/* 넓은 화면에서만 상단 메뉴를 그립니다. 좁은 화면의 메뉴는 BottomDock 안의 하단 탭입니다. */}
       {width >= WIDE_LAYOUT_MIN_WIDTH && <TopNav />}
+      {/* 웹·PC 앱의 키보드 단축키(Space 재생 등)와 `?`로 여는 안내 창입니다. 휴대폰 앱에서는 아무것도 그리지 않습니다. */}
+      <ShortcutsDialog />
       {/* 오프라인 데모 안내는 어느 화면에서든 같은 자리에 보입니다. */}
       <SnapshotNotice />
       <View style={styles.main}>

@@ -644,3 +644,68 @@ test('보관함을 파일로 내보내고, 비운 뒤 그 파일을 가져오면
   await page.goto('/library');
   await expect(page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ })).toBeVisible();
 });
+
+test('가사로도 찾고 맞은 글자를 강조하며, 고른 검색어를 최근 검색어로 기억합니다', async ({ page }) => {
+  await page.goto('/search');
+  const box = page.getByRole('searchbox');
+  await box.fill('창틈');
+  // 제목·가수에는 없고 가사에만 있는 말이라 「가사」 구역에 맞은 줄과 함께 나옵니다.
+  await expect(page.getByRole('heading', { name: /^가사 \d+곡$/ })).toBeVisible();
+  await expect(page.getByText('닫힌 창틈으로 새어 든 아침')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  // 맞은 글자는 굵게 그려집니다(색만이 아니라 굵기·밑줄로 강조).
+  await box.fill('유신');
+  const mark = page.getByRole('link', { name: '유신 싱어송라이터' }).getByText('유신', { exact: true }).last();
+  await expect(mark).toHaveCSS('text-decoration-line', 'underline');
+  await box.press('Enter');
+  await page.getByRole('button', { name: '검색어 지우기' }).click();
+  await expect(page.getByRole('heading', { name: '최근 검색어' })).toBeVisible();
+  await page.getByRole('button', { name: '유신', exact: true }).click();
+  await expect(box).toHaveValue('유신');
+  await page.getByRole('button', { name: '검색어 지우기' }).click();
+  await page.getByRole('button', { name: '유신 지우기' }).click();
+  await expect(page.getByRole('heading', { name: '최근 검색어' })).toBeHidden();
+  await expectNoOverflow(page);
+});
+
+test('키보드 단축키로 재생을 조작하고, ?로 안내 창을 엽니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  const pause = page.getByRole('button', { name: '일시정지', exact: true }).first();
+  await expect(pause).toBeVisible();
+  // 초점을 본문(누르는 요소가 아닌 곳)에 두고 Space를 누르면 멈춥니다.
+  await page.locator('body').click({ position: { x: 1, y: 1 } });
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: '재생', exact: true }).first()).toBeVisible();
+  await page.keyboard.press('Shift+Slash');
+  const dialog = page.getByRole('dialog', { name: '키보드 단축키' });
+  await expect(dialog.getByText('재생·일시 정지')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('잠들기 타이머를 켜면 멈출 시각이 단추에 보이고, 끌 수 있습니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  await page.getByRole('button', { name: /플레이어 열기/ }).click();
+  await page.getByRole('button', { name: '잠들기 타이머', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '잠들기 타이머' });
+  await expect(dialog.getByText('꺼져 있습니다.')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await dialog.getByRole('button', { name: '30분 뒤' }).click();
+  await expect(dialog).toBeHidden();
+  const timer = page.getByRole('button', { name: /^잠들기 타이머 \d{2}:\d{2}$/ });
+  await expect(timer).toBeVisible();
+  await timer.click();
+  await dialog.getByRole('button', { name: '이 곡이 끝나면' }).click();
+  await expect(page.getByRole('button', { name: '잠들기 타이머 곡 끝' })).toBeVisible();
+  await page.getByRole('button', { name: '잠들기 타이머 곡 끝' }).click();
+  await dialog.getByRole('button', { name: '타이머 끄기' }).click();
+  await expect(page.getByRole('button', { name: '잠들기 타이머', exact: true })).toBeVisible();
+  await expectNoOverflow(page);
+});

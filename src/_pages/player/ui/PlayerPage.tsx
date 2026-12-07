@@ -13,6 +13,7 @@ import { goBackOr } from '@/shared/lib';
 import { AppText, Disc, DotGrid, IconButton, PageFade, StatusDot, useMainRegion } from '@/shared/ui';
 import { LyricsPanel } from './LyricsPanel';
 import { QueuePanel } from './QueuePanel';
+import { SleepTimerButton } from './SleepTimerButton';
 
 // 좁은 화면에서 앨범 아트 자리에 보여 줄 것입니다.
 type Panel = 'art' | 'lyrics' | 'queue';
@@ -118,6 +119,8 @@ export function PlayerPage() {
             <StatusDot tone={playing ? 'live' : 'idle'} />
             <AppText variant="label" tone="onStageMuted">{playing ? 'NOW PLAYING' : 'PAUSED'}</AppText>
           </View>
+          {/* 잠들기 타이머입니다. 켜져 있으면 멈출 시각을 단추 옆에 보여 줍니다. */}
+          <SleepTimerButton color={text} />
         </View>
         {wide ? (
           <View style={styles.wide}>

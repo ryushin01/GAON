@@ -25,9 +25,11 @@ type Props = {
   artReady?: boolean;
   /** 부모가 role="list"일 때만 켭니다. 목록 밖의 listitem은 접근성 오류입니다. */
   listItem?: boolean;
+  /** 제목을 어떻게 그릴지 바꿉니다(검색에서 맞은 글자 강조). 주지 않으면 제목 글자를 그대로 씁니다. */
+  renderTitle?: (title: string) => ReactNode;
 };
 
-export function TrackRow({ track, rank, active = false, onPress, leading, trailing, showArt = true, listItem = false, artReady = true }: Props) {
+export function TrackRow({ track, rank, active = false, onPress, leading, trailing, showArt = true, listItem = false, artReady = true, renderTitle }: Props) {
   const { theme } = useUnistyles();
   const { width } = useWindowDimensions();
   const title = displayTitle(track);
@@ -56,7 +58,7 @@ export function TrackRow({ track, rank, active = false, onPress, leading, traili
           <View style={styles.titleRow}>
             {/* 색만으로 구분하지 않도록 재생 중 표시(스피커 아이콘)를 함께 보여 줍니다. */}
             {active && <Icon aria-hidden name="volume-high" size={16} color={theme.colors.primary} />}
-            <AppText variant="subheading" tone={active ? 'primary' : 'default'} numberOfLines={1} style={styles.title}>{title}</AppText>
+            <AppText variant="subheading" tone={active ? 'primary' : 'default'} numberOfLines={1} style={styles.title}>{renderTitle ? renderTitle(title) : title}</AppText>
           </View>
           <AppText variant="caption" tone="muted" numberOfLines={1}>{artists} · {track.albumTitle}</AppText>
           <QualityBadge format={track.format} compact />
