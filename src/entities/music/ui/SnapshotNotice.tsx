@@ -1,3 +1,5 @@
+// "오프라인 데모" 안내 띠입니다. 화면 맨 위에 놓입니다.
+
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -10,6 +12,7 @@ import { useCatalog } from '../api/catalog';
  * 알림 영역은 처음부터 두고 내용만 바꿉니다(LiveRegion).
  */
 export function SnapshotNotice() {
+  // 구조 분해하면서 이름을 바꿉니다(data → catalog). 화면들과 같은 쿼리를 나눠 쓰므로 요청이 더 나가지 않습니다.
   const { data: catalog } = useCatalog();
   return (
     <LiveRegion role="status" style={styles.root}>

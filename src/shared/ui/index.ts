@@ -1,3 +1,6 @@
+// shared/ui의 공개 API입니다. 어느 화면에서나 쓰는 공용 컴포넌트를 내보냅니다.
+// 여기 있는 컴포넌트는 "음악"이나 "보관함" 같은 업무 지식을 모릅니다. 그런 것은 entities 위쪽 층이 맡습니다.
+
 export { AlbumArt } from './AlbumArt';
 export { AppButton } from './AppButton';
 export { AppText } from './AppText';

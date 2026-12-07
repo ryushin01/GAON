@@ -1,3 +1,5 @@
+// 음악(카탈로그, 곡, 앨범, 가수) 엔티티의 공개 API입니다.
+
 export {
   chartTracks,
   genresOf,

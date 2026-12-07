@@ -1,3 +1,5 @@
+// 앱 번들에 넣는 글꼴 목록입니다(웹·PC 앱용).
+
 /* eslint-disable @typescript-eslint/no-require-imports -- Metro 자산은 require로 불러옵니다. */
 /**
  * 웹과 PC 앱은 라틴 문자만 남긴 고정폭 WOFF2를 받습니다(`scripts/subset-fonts.py`).

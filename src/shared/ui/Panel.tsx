@@ -1,3 +1,5 @@
+// 네 귀퉁이에 꺾쇠를 단 패널입니다. 이 앱의 "관제 화면" 느낌을 만드는 기본 틀입니다.
+
 import type { ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -21,6 +23,7 @@ export function Panel({ children, bare = false, corners = true, style }: Props) 
   );
 }
 
+/** 네 귀퉁이 꺾쇠만 따로 쓸 수 있게 내보냅니다(대표 버튼, 대화상자). 부모가 position: relative여야 합니다. */
 export function Corners() {
   return (
     <>
@@ -32,6 +35,7 @@ export function Corners() {
   );
 }
 
+// 꺾쇠 한 변의 길이와, 테두리 위에 겹치도록 바깥으로 내미는 거리입니다.
 const SIZE = 8;
 const OUT = -1;
 
@@ -39,6 +43,7 @@ const styles = StyleSheet.create((theme) => ({
   panel: { position: 'relative', borderWidth: 1, borderColor: theme.colors.border },
   filled: { backgroundColor: theme.colors.panel },
   corner: { position: 'absolute', width: SIZE, height: SIZE, borderColor: theme.colors.text, pointerEvents: 'none' },
+  // 귀퉁이마다 두 변에만 선을 그어 ㄱ자 모양을 만듭니다(tl = top-left).
   tl: { top: OUT, left: OUT, borderTopWidth: 1, borderLeftWidth: 1 },
   tr: { top: OUT, right: OUT, borderTopWidth: 1, borderRightWidth: 1 },
   bl: { bottom: OUT, left: OUT, borderBottomWidth: 1, borderLeftWidth: 1 },
