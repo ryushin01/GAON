@@ -6,7 +6,7 @@ const local = { id: 'local-1', title: '내 파일', source: 'local' } as Track;
 
 describe('libraryStore', () => {
   beforeEach(() => {
-    useLibraryStore.setState({ likedIds: [], likedAt: {}, unlikedAt: {}, recentIds: [], playlists: [], deletedPlaylistAt: {}, localTracks: [], localArt: {} });
+    useLibraryStore.setState({ likedIds: [], likedAt: {}, unlikedAt: {}, recentIds: [], playCounts: {}, playlists: [], deletedPlaylistAt: {}, localTracks: [], localArt: {} });
   });
 
   it('좋아요를 켜고 끕니다', () => {
@@ -21,6 +21,12 @@ describe('libraryStore', () => {
     const { addRecent } = useLibraryStore.getState();
     ['a', 'b', 'a'].forEach(addRecent);
     expect(useLibraryStore.getState().recentIds).toEqual(['a', 'b']);
+  });
+
+  it('재생을 시작할 때마다 그 곡의 들은 횟수를 올립니다', () => {
+    const { addRecent } = useLibraryStore.getState();
+    ['a', 'b', 'a'].forEach(addRecent);
+    expect(useLibraryStore.getState().playCounts).toEqual({ a: 2, b: 1 });
   });
 
   it('플레이리스트에 같은 곡을 두 번 넣지 않습니다', () => {

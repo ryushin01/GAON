@@ -11,6 +11,7 @@ import { AppText, Screen, ScreenHeader, Section } from '@/shared/ui';
 
 import { useUpdateNotice } from '../model/updateNotice';
 import { AccountSection } from './AccountSection';
+import { BackupSection } from './BackupSection';
 
 // 문의를 받는 주소입니다.
 const HELP_URL = 'https://github.com/ryushin01/GAON/issues';
@@ -41,7 +42,11 @@ export function SettingsPage() {
           <OutputModeSelector />
         </View>
       </Section>
-      <Section eyebrow="04 / SUPPORT" title="도움말">
+      {/* 보관함 백업: 로그인하지 않아도 보관함을 파일로 옮길 수 있습니다. */}
+      <Section eyebrow="04 / BACKUP" title="보관함 백업">
+        <BackupSection />
+      </Section>
+      <Section eyebrow="05 / SUPPORT" title="도움말">
         <View style={styles.body}>
           <AppText tone="muted">문제가 있거나 제안할 내용이 있으면 알려 주세요.</AppText>
           {/* 바깥 주소는 Linking으로 엽니다(웹은 새 탭, 앱은 브라우저). */}
@@ -53,7 +58,7 @@ export function SettingsPage() {
           </Pressable>
         </View>
       </Section>
-      <Section eyebrow="05 / BUILD" title="앱 정보">
+      <Section eyebrow="06 / BUILD" title="앱 정보">
         <View style={styles.body}>
           <AppText variant="mono" tone="muted">버전 {version}</AppText>
           {update && (

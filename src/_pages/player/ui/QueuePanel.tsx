@@ -4,7 +4,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle } from '@/entities/music';
-import { removeFromQueue, skipToIndex, usePlayerStore } from '@/features/player';
+import { moveInQueue, removeFromQueue, skipToIndex, usePlayerStore } from '@/features/player';
 import { AlbumArt, AppText, Icon, IconButton, VisuallyHidden } from '@/shared/ui';
 
 export function QueuePanel() {
@@ -42,6 +42,10 @@ export function QueuePanel() {
                 <VisuallyHidden>재생</VisuallyHidden>
               </View>
             </Pressable>
+            {/* 순서 바꾸기 단추입니다. 끌어 옮기기 대신 단추를 두어 키보드와 화면 낭독기로도 똑같이 옮길 수 있습니다. */}
+            {/* 맨 위 곡에는 '위로', 맨 아래 곡에는 '아래로'를 두지 않습니다. 이름에 곡 제목을 넣어 어느 곡의 단추인지 알립니다. */}
+            {i > 0 && <IconButton icon="chevron-up" label={`${title} 위로 옮기기`} size={20} color={theme.colors.stage.textMuted} onPress={() => void moveInQueue(item.id, -1)} />}
+            {i < queue.length - 1 && <IconButton icon="chevron-down" label={`${title} 아래로 옮기기`} size={20} color={theme.colors.stage.textMuted} onPress={() => void moveInQueue(item.id, 1)} />}
             {/* 줄마다 같은 버튼이 있어 이름에 곡 제목을 넣습니다. */}
             <IconButton icon="close" label={`${title} 목록에서 빼기`} size={20} color={theme.colors.stage.textMuted} onPress={() => void removeFromQueue(item.id)} />
           </View>

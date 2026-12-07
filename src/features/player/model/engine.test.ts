@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
-import { addToQueue, cycleRepeat, next, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, cycleRepeat, moveInQueue, next, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 
 const mockList = {
@@ -162,6 +162,24 @@ describe('복원한 큐', () => {
     await toggleShuffle();
     expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['a', 'b', 'c', 'd']);
     expect(usePlayerStore.getState().index).toBe(1);
+  });
+
+  it('재생 목록에서 곡을 위·아래로 옮겨도 듣는 곡은 그대로이고, 셔플을 켰다 꺼도 옮긴 순서로 돌아옵니다', async () => {
+    await moveInQueue('c', 1);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['a', 'b', 'd', 'c']);
+    expect(usePlayerStore.getState().index).toBe(1);
+    // 맨 위의 곡을 위로, 없는 곡을 옮기라는 요청은 아무것도 바꾸지 않습니다.
+    await moveInQueue('a', -1);
+    await moveInQueue('없는 곡', 1);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['a', 'b', 'd', 'c']);
+    // 듣는 곡을 옮기면 위치(index)가 따라갑니다.
+    await moveInQueue('b', -1);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['b', 'a', 'd', 'c']);
+    expect(usePlayerStore.getState().index).toBe(0);
+    await toggleShuffle();
+    await toggleShuffle();
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['b', 'a', 'd', 'c']);
+    expect(mockList.clear).not.toHaveBeenCalled();
   });
 
   it('재생기에 올리는 사이에 더한 곡도 재생 목록에 들어갑니다', async () => {

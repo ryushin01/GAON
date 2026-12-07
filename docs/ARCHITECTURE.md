@@ -31,7 +31,7 @@
 | 스토어(zustand) | 위치 | 담는 것 | 기기에 저장 |
 | --- | --- | --- | --- |
 | `usePlayerStore` | `features/player` | 큐, 지금 곡, 반복·셔플, 재생 상태, 출력 상태 | 큐·설정만(재생 위치는 저장하지 않음) |
-| `useLibraryStore` | `entities/library` | 좋아요, 최근 재생, 플레이리스트, 내 FLAC·오프라인 저장한 곡 정보, 지울 파일 목록 | 예 |
+| `useLibraryStore` | `entities/library` | 좋아요, 최근 재생, 곡별 들은 횟수(이 기기만), 플레이리스트, 내 FLAC·오프라인 저장한 곡 정보, 지울 파일 목록 | 예 |
 | `useSessionStore` | `entities/session` | 지금 로그인(Supabase·데모·소유자) | 데모·소유자 표시만(소유자 토큰은 암호화 저장소) |
 | `useThemeStore` | `features/change-theme` | 고른 테마 | 예 |
 | `useNavSlot` | `shared/ui` | 화면이 상단 메뉴에 맡긴 버튼, 인트로 진행 여부 | 아니요 |
