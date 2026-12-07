@@ -1,3 +1,5 @@
+// 메뉴 항목 하나입니다.
+
 import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -5,9 +7,10 @@ import { MONO_FONT } from '@/shared/config';
 
 type Props = { label: string; active: boolean; onPress: () => void; fill?: boolean };
 
-/** 고정폭 글자 메뉴 하나입니다. 색만으로 구분하지 않도록 현재 화면에는 네모 표시를 함께 둡니다. */
+/** 고정폭 글자 메뉴 하나입니다. 색만으로 구분하지 않도록 현재 화면에는 채운 네모 표시를 함께 둡니다. */
 export function NavLink({ label, active, onPress, fill = false }: Props) {
   return (
+    // aria-current="page"는 "지금 보고 있는 화면의 링크"라는 표시입니다.
     <Pressable role="link" aria-current={active ? 'page' : undefined} onPress={onPress} style={({ pressed }) => [styles.link, fill && styles.fill, pressed && styles.pressed]}>
       <View aria-hidden style={[styles.mark, active && styles.markActive]} />
       <Text style={[styles.label, active && styles.labelActive]}>{label}</Text>

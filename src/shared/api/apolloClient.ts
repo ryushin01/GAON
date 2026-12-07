@@ -1,6 +1,8 @@
 // Apollo Client 설정입니다. GraphQL 서버는 없고, RestLink가 GraphQL 쿼리를 REST 요청으로 바꿔 보냅니다.
 // 이 파일은 rest.ts가 동적 import로만 불러, 첫 화면 묶음에 들어가지 않습니다.
 
+// Apollo Client 설정입니다. GraphQL 서버는 없고, RestLink가 GraphQL 쿼리를 REST 요청으로 바꿔 보냅니다.
+
 import { ApolloClient, gql, InMemoryCache, type OperationVariables } from '@apollo/client';
 import { RestLink } from 'apollo-link-rest';
 
@@ -63,6 +65,16 @@ async function asText(response: Response | null): Promise<{ content: string } | 
  * - text: 주소 전체를 경로로 받아 본문을 글자로 받는 요청(잘린 Gist 원본)
  *
  * 화면마다 데이터를 다시 받는 시점은 TanStack Query가 정하므로, Apollo 캐시에는 넣지 않습니다(no-cache).
+ */
+/**
+ * 앱의 REST 요청은 모두 Apollo Client(RestLink)로 보냅니다. GraphQL 서버는 없고, 쿼리의 @rest가 요청 주소를 정합니다.
+ * - media: 공개 미디어(카탈로그 JSON)
+ * - github: GitHub REST API(보관함 Gist, 최신 설치본)
+ * - (endpoint 없음): 주소 전체를 경로로 받는 JSON 요청(앱에 든 데모 카탈로그)
+ * - text: 주소 전체를 경로로 받아 본문을 글자로 받는 요청(잘린 Gist 원본)
+ *
+ * 화면마다 데이터를 다시 받는 시점은 TanStack Query가 정하므로, Apollo 캐시에는 넣지 않습니다(no-cache).
+ * 캐시가 두 곳에 있으면 "어느 쪽이 최신인가"를 따져야 해서 한쪽에만 맡깁니다.
  */
 /**
  * 앱의 REST 요청은 모두 Apollo Client(RestLink)로 보냅니다. GraphQL 서버는 없고, 쿼리의 @rest가 요청 주소를 정합니다.

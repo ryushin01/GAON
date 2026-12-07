@@ -30,6 +30,8 @@ type Gist = { id: string; updated_at: string; files: Record<string, GistFile | u
 
 // 아래는 GraphQL처럼 생겼지만 실제로는 REST 요청입니다. `@rest(path: …)`가 부를 주소를 정하고, 중괄호 안이 받을 필드입니다.
 // `/* GraphQL */`은 편집기가 이 글자를 GraphQL로 색칠하게 하는 표시입니다.
+// 아래는 GraphQL처럼 생겼지만 실제로는 REST 요청입니다. `@rest(path: …)`가 부를 주소를 정하고, 중괄호 안이 받을 필드입니다.
+// `/* GraphQL */`은 편집기가 이 글자를 GraphQL로 색칠하게 하는 표시입니다.
 const USER = /* GraphQL */ `
   query GitHubUser {
     result @rest(type: "GitHubUser", path: "/user", endpoint: "github") {

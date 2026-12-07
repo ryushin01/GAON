@@ -1,3 +1,5 @@
+// "기기에서 FLAC 가져오기" 버튼과 결과 안내입니다.
+
 import { useState } from 'react';
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -7,9 +9,11 @@ import { AppButton, AppText, LiveRegion } from '@/shared/ui';
 import { pickAndImportFlac } from '../model/importFlac';
 
 export function ImportFlacButton() {
+  // 가져오는 중인지와, 끝난 뒤 보여 줄 안내입니다.
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
+  // 가져오는 중에는 다시 누르지 못하게 하고, 성공하든 실패하든(finally) 끝나면 풉니다.
   const run = async () => {
     if (busy) return;
     setBusy(true);

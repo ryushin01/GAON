@@ -1,3 +1,5 @@
+// 곡 줄 오른쪽의 좋아요와 더보기(⋮) 메뉴입니다.
+
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
@@ -10,6 +12,7 @@ import { useOfflineMenuItem } from '@/features/save-offline';
 import { LikeButton } from '@/features/toggle-like';
 import { AppText, IconButton } from '@/shared/ui';
 
+// 메뉴 항목 하나입니다. extra로 화면마다 항목을 더할 수 있습니다(보관함의 "삭제" 등).
 type Item = { label: string; onPress: () => void };
 type Props = { track: Track; extra?: Item[] };
 
@@ -31,6 +34,7 @@ function TrackMenu({ track, title, items, onClose }: { track: Track; title: stri
             role="button"
             style={styles.item}
             onPress={() => {
+              // 메뉴를 먼저 닫고 동작을 실행합니다. 동작이 다른 창을 열 때 두 창이 겹치지 않게 합니다.
               onClose();
               item.onPress();
             }}
@@ -48,15 +52,18 @@ function TrackMenu({ track, title, items, onClose }: { track: Track; title: stri
 
 export function TrackActions({ track, extra = [] }: Props) {
   const { theme } = useUnistyles();
+  // 메뉴와 담기 창이 열렸는지입니다. 줄마다 따로 갖습니다.
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState(false);
   const title = displayTitle(track);
 
+  // 조건에 따라 항목을 넣고 뺍니다. `...(조건 ? [항목] : [])`은 조건이 참일 때만 배열에 끼워 넣는 흔한 방법입니다.
   const items: Item[] = [
     { label: '다음에 듣기 목록에 추가', onPress: () => void addToQueue([track]) },
     { label: '플레이리스트에 담기', onPress: () => setDialog(true) },
     { label: '곡 정보', onPress: () => router.push(`/track/${track.id}`) },
     ...(track.albumId ? [{ label: '앨범으로 이동', onPress: () => router.push(`/album/${track.albumId}`) }] : []),
+    // 가수 이름은 주소에 들어가므로 encodeURIComponent로 한글·빈칸을 안전한 글자로 바꿉니다.
     ...(track.source === 'stream' ? [{ label: '가수 정보', onPress: () => router.push(`/artist/${encodeURIComponent(track.artists[0])}`) }] : []),
     ...extra,
   ];
@@ -64,6 +71,7 @@ export function TrackActions({ track, extra = [] }: Props) {
   return (
     <View style={styles.row}>
       <LikeButton trackId={track.id} title={title} />
+      {/* 줄마다 같은 "더보기" 버튼이 있으므로 이름에 곡 제목을 넣어 구분합니다. */}
       <IconButton icon="ellipsis-vertical" label={`${title} 더보기`} size={20} color={theme.colors.textMuted} onPress={() => setMenu(true)} />
       <Modal aria-label={`${title} 메뉴`} visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <TrackMenu track={track} title={title} items={items} onClose={() => setMenu(false)} />

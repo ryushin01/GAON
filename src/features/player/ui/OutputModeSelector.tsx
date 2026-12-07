@@ -1,3 +1,5 @@
+// 설정 화면의 오디오 출력 고르기입니다.
+
 import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
@@ -7,7 +9,7 @@ import { setExclusiveOutput } from '../model/engine';
 import { getAudioBridge } from '../model/nativePlaylist';
 import { usePlayerStore } from '../model/playerStore';
 
-/** 독점 출력은 재생기가 들어 있는 PC 앱에서만 고를 수 있습니다. */
+/** 독점 출력은 재생기가 들어 있는 PC 앱에서만 고를 수 있습니다. 웹과 모바일 앱에서는 아무것도 그리지 않습니다. */
 export function OutputModeSelector() {
   const exclusive = usePlayerStore((s) => s.exclusive);
   if (!getAudioBridge()) return null;

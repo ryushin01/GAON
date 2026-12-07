@@ -20,11 +20,20 @@ export type RestRequest<TVariables extends OperationVariables> = {
  * `import('./apolloClient')`처럼 함수로 부르는 import(동적 import)는 그 파일을 별도 묶음으로 떼어 냅니다.
  * 웹·PC 앱에서도 앱에 든 파일이라 인터넷이 끊겨도 받습니다. onceAsync가 한 번만 받게 해 줍니다.
  */
+/**
+ * Apollo Client와 GraphQL 파서(gzip 약 200KB)는 첫 묶음에 넣지 않고 처음 요청할 때 받습니다.
+ * `import('./apolloClient')`처럼 함수로 부르는 import(동적 import)는 그 파일을 별도 묶음으로 떼어 냅니다.
+ * 웹·PC 앱에서도 앱에 든 파일이라 인터넷이 끊겨도 받습니다. onceAsync가 한 번만 받게 해 줍니다.
+ */
 const loadClient = onceAsync(() => import('./apolloClient'));
 
 /**
  * GraphQL 쿼리(@rest)로 REST 주소를 읽습니다. 없는 자원(404)이면 그 필드가 null입니다.
  * 결과의 모양(TData)은 쿼리의 선택과 맞춰 부르는 쪽이 정합니다.
+ */
+/**
+ * GraphQL 쿼리(@rest)로 REST 주소를 읽습니다. 없는 자원(404)이면 그 필드가 null입니다.
+ * 결과의 모양(TData)은 쿼리의 선택과 맞춰 부르는 쪽이 정합니다. `<TData, TVariables>`는 부를 때 타입을 정하는 제네릭입니다.
  */
 /**
  * GraphQL 쿼리(@rest)로 REST 주소를 읽습니다. 없는 자원(404)이면 그 필드가 null입니다.
@@ -39,6 +48,7 @@ export async function restQuery<TData, TVariables extends OperationVariables = R
   return runQuery<TData>(source, request);
 }
 
+/** GraphQL 뮤테이션(@rest의 POST·PATCH 등)으로 REST 주소에 씁니다. */
 /** GraphQL 뮤테이션(@rest의 POST·PATCH 등)으로 REST 주소에 씁니다. */
 /** GraphQL 뮤테이션(@rest의 POST·PATCH 등)으로 REST 주소에 씁니다. */
 export async function restMutate<TData, TVariables extends OperationVariables = Record<string, never>>(

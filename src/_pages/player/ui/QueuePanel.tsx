@@ -1,3 +1,5 @@
+// 재생 목록 패널입니다. 곡을 눌러 건너뛰고, 목록에서 뺄 수 있습니다.
+
 import { FlatList, Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -11,11 +13,13 @@ export function QueuePanel() {
   const index = usePlayerStore((s) => s.index);
 
   return (
+    // 보이는 줄만 그리는 목록입니다. 목록 역할과 이름을 달아 줍니다.
     <FlatList
       role="list"
       aria-label="재생 목록"
       data={queue}
       keyExtractor={(t) => t.id}
+      // index는 이미 쓰는 이름이라 i로 바꿔 받습니다.
       renderItem={({ item, index: i }) => {
         const title = displayTitle(item);
         const current = i === index;
@@ -23,6 +27,7 @@ export function QueuePanel() {
           <View role="listitem" style={[styles.row, current && styles.current]}>
             <Pressable
               role="button"
+              // 지금 곡에만 표시를 답니다. false면 속성을 아예 달지 않습니다.
               aria-current={current || undefined}
               onPress={() => skipToIndex(i)}
               style={styles.main}
@@ -37,6 +42,7 @@ export function QueuePanel() {
                 <VisuallyHidden>재생</VisuallyHidden>
               </View>
             </Pressable>
+            {/* 줄마다 같은 버튼이 있어 이름에 곡 제목을 넣습니다. */}
             <IconButton icon="close" label={`${title} 목록에서 빼기`} size={20} color={theme.colors.stage.textMuted} onPress={() => void removeFromQueue(item.id)} />
           </View>
         );

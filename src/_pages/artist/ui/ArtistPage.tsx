@@ -1,3 +1,5 @@
+// 가수 상세 화면입니다. 가수 소개, 앨범, 참여한 곡을 보여 줍니다.
+
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -9,11 +11,13 @@ import { TrackList } from '@/widgets/track-list';
 
 export function ArtistPage() {
   const params = useLocalSearchParams<{ name: string }>();
+  // 주소에 넣을 때 바꿨던 이름을 원래 글자로 되돌립니다.
   const name = decodeURIComponent(params.name ?? '');
   const { data: catalog, isPending } = useCatalog();
   const artist = catalog?.artists.find((a) => a.name === name);
+  // 이 가수의 앨범과 곡을 카탈로그에서 걸러 냅니다. 카탈로그가 없으면 빈 배열입니다.
   const albums = useMemo(() => catalog?.albums.filter((a) => a.artists.includes(name)) ?? [], [catalog, name]);
-  // 참여한 곡도 함께 보여 줍니다.
+  // 피처링으로 참여한 곡도 함께 보여 줍니다.
   const tracks = useMemo(
     () => catalog?.tracks.filter((t) => t.artists.includes(name) || t.featuring.includes(name)) ?? [],
     [catalog, name],
@@ -35,6 +39,7 @@ export function ArtistPage() {
         tracks={tracks}
         header={
           <View>
+            {/* 머리말 아래에 소개, 앨범 레일, "곡" 제목을 두고 그 아래로 곡 목록이 이어집니다. */}
             <ScreenHeader eyebrow="GAON / ARTIST" title={artist.name} back />
             <AppText tone="muted" style={styles.role}>{artist.role}</AppText>
             <Section eyebrow="DISCOGRAPHY" title="앨범">

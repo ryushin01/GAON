@@ -1,5 +1,9 @@
+// PC 앱의 비트 퍼펙트 재생기(native/gaon-audio, C로 쓴 별도 프로그램)를 expo-audio의 재생 목록과 같은 모양으로 감싸는 파일입니다.
+// 엔진은 재생기가 무엇인지 몰라도 되도록 같은 함수(add, play, skipTo…)만 부릅니다. 이런 감싸개를 어댑터라고 합니다.
+
 import type { AudioPlaylistLoopMode, AudioPlaylistStatus } from 'expo-audio';
 
+// 재생기가 알려 주는 실제 출력 상태입니다. 파일의 형식과 장치가 실제로 받은 형식을 함께 알려 줍니다.
 export type OutputInfo = {
   bitPerfect: boolean;
   reason: string;
@@ -9,6 +13,7 @@ export type OutputInfo = {
   deviceRate: number;
 };
 
+// 재생기가 보내는 이벤트입니다. `event` 값으로 종류를 가리는 유니온 타입이라, if로 종류를 확인하면 나머지 필드의 타입이 정해집니다.
 type HelperEvent =
   | ({ event: 'output' } & OutputInfo)
   | { event: 'status'; playing: boolean; time: number; duration: number }
@@ -17,7 +22,7 @@ type HelperEvent =
   | { event: 'advanced'; file: string; duration: number }
   | { event: 'error'; message: string };
 
-/** PC 앱의 preload가 window.gaonAudio로 내보내는 기능입니다. */
+/** PC 앱의 preload가 window.gaonAudio로 내보내는 기능입니다. 화면(렌더러)은 이 통로로만 재생기를 조작합니다. */
 export type AudioBridge = {
   prepareUrl: (url: string) => Promise<string>;
   prepareBytes: (bytes: ArrayBuffer) => Promise<string>;
@@ -31,10 +36,12 @@ export type AudioBridge = {
   onEvent: (listener: (event: HelperEvent) => void) => () => void;
 };
 
+// 통로가 있으면 돌려줍니다. 웹과 모바일 앱에는 없어 undefined입니다.
 export function getAudioBridge(): AudioBridge | undefined {
   return (globalThis as { gaonAudio?: AudioBridge }).gaonAudio;
 }
 
+// 엔진이 expo-audio 재생 목록에 쓰는 것과 같은 모양입니다.
 type Source = { uri: string };
 type Listeners = {
   playlistStatusUpdate: (status: AudioPlaylistStatus) => void;
@@ -63,8 +70,10 @@ export type PlaylistLike = {
   destroy?: () => void;
 };
 
+// 잠금 화면에 보여 줄 곡 정보입니다.
 type LockMetadata = { title?: string; artist?: string; albumTitle?: string; artworkUrl?: string };
 
+// 미디어 키·제어 센터에서 받는 동작의 이름입니다.
 const MEDIA_ACTIONS = ['play', 'pause', 'previoustrack', 'nexttrack', 'seekto'] as const;
 
 /** PC 앱 안에 든 파일(데모 곡)의 주소인지 봅니다. */
@@ -74,10 +83,12 @@ function isBundled(uri: string): boolean {
   return Boolean(origin) && uri.startsWith(`${origin}/`);
 }
 
+// 브라우저의 Media Session API입니다. 운영체제의 미디어 조작(미디어 키, 제어 센터)과 이어 줍니다. 없는 환경에서는 undefined입니다.
 function mediaSession(): MediaSession | undefined {
   return typeof navigator === 'undefined' ? undefined : navigator.mediaSession;
 }
 
+// 운영체제에 지금 곡의 제목·가수·그림을 알립니다.
 function setMediaMetadata(metadata: unknown) {
   const session = mediaSession();
   if (!session || typeof MediaMetadata === 'undefined' || !metadata) return;
@@ -85,6 +96,7 @@ function setMediaMetadata(metadata: unknown) {
   session.metadata = new MediaMetadata({ title, artist, album: albumTitle, artwork: artworkUrl ? [{ src: artworkUrl }] : [] });
 }
 
+// 엔진이 넘겨주는 콜백입니다.
 type Callbacks = {
   onOutput: (output: OutputInfo | null) => void;
   onError: (message: string) => void;
@@ -104,13 +116,18 @@ export function createNativePlaylist(
   { onOutput, onError, onMediaPlay, onMediaNext, onMediaPrevious }: Callbacks,
   initialLoop: AudioPlaylistLoopMode,
 ): PlaylistLike {
+  // 아래 변수들은 이 함수 안에만 있는 상태입니다. 돌려주는 객체의 함수들이 이 변수들을 함께 붙잡고 씁니다(클로저).
+  // uris는 큐의 곡 주소, index는 지금 곡의 위치입니다.
   let uris: string[] = [];
   let index = 0;
   let loop = initialLoop;
+  // wantPlay는 "사용자가 재생을 원하는지"이고 playing은 "재생기가 실제로 소리를 내는지"입니다. 곡을 받는 동안에는 둘이 다릅니다.
   let wantPlay = false;
   let playing = false;
+  // 재생기에 올라가 있는 곡의 주소입니다. null이면 다음 재생 때 다시 불러와야 합니다.
   let loadedUri: string | null = null;
   let loading = false;
+  // 곡을 불러올 때마다 늘어나는 번호표입니다. 받는 사이에 다른 곡을 고르면 번호가 달라져 옛 결과를 버립니다.
   let loadToken = 0;
   let time = 0;
   let duration = 0;
@@ -120,10 +137,12 @@ export function createNativePlaylist(
   let preparing: string | null = null;
   /** 보낸 멈춤 중 재생기가 아직 처리하지 않은 수입니다. 그 전에 온 이벤트는 멈추기 전 곡의 것이라 버립니다. */
   let stopsPending = 0;
+  // 다음 곡 맞추기를 이미 예약했는지입니다.
   let syncScheduled = false;
   const statusListeners: Listeners['playlistStatusUpdate'][] = [];
   const trackListeners: Listeners['trackChanged'][] = [];
 
+  // 지금 상태를 엔진(구독자)과 운영체제(미디어 세션)에 알립니다.
   const publish = () => {
     const status = { playing, isBuffering: loading, currentTime: time, duration } as AudioPlaylistStatus;
     statusListeners.forEach((listener) => listener(status));
@@ -133,8 +152,10 @@ export function createNativePlaylist(
       if (duration > 0 && time <= duration) session.setPositionState?.({ duration, position: time, playbackRate: 1 });
     }
   };
+  // 곡이 바뀌었음을 엔진에 알립니다.
   const announceTrack = () => trackListeners.forEach((listener) => listener({ currentIndex: index }));
 
+  // 곡을 재생기가 열 수 있게 준비하고, 재생기가 쓸 파일 이름을 돌려받습니다.
   const prepare = async (uri: string) => {
     // 내 FLAC(blob)과 앱에 든 데모 곡(같은 출처)은 화면이 읽어 넘깁니다. 재생기는 공개 미디어 주소만 직접 받습니다.
     if (uri.startsWith('blob:') || isBundled(uri)) {
@@ -155,7 +176,7 @@ export function createNativePlaylist(
     bridge.stop();
   };
 
-  /** 지금 곡 다음에 재생할 곡의 위치입니다. 없으면 null입니다. */
+  /** 지금 곡 다음에 재생할 곡의 위치입니다. 없으면 null입니다. 반복 설정에 따라 달라집니다. */
   const followingIndex = (): number | null => {
     if (!uris.length) return null;
     if (loop === 'single') return index;
@@ -175,6 +196,7 @@ export function createNativePlaylist(
     const tell = bridge.next;
     if (!tell) return;
     const uri = wantedNext();
+    // 이미 알렸거나 받는 중인 곡이면 할 일이 없습니다.
     if (uri === (queued?.uri ?? null) || (uri !== null && uri === preparing)) return;
     if (queued) {
       tell(null);
@@ -191,8 +213,8 @@ export function createNativePlaylist(
         queued = { uri, name };
         tell(name);
       })
+      // 미리 받지 못해도 지금 곡이 끝나면 그때 다시 불러옵니다.
       .catch(() => {
-        // 미리 받지 못해도 지금 곡이 끝나면 그때 다시 불러옵니다.
         if (preparing === uri) preparing = null;
       });
   };
@@ -201,16 +223,19 @@ export function createNativePlaylist(
   const scheduleSync = () => {
     if (syncScheduled) return;
     syncScheduled = true;
+    // 마이크로태스크는 "지금 실행 중인 코드가 끝난 직후"에 돕니다. 같은 흐름에서 여러 번 불러도 맨 끝에 한 번만 실행됩니다.
     queueMicrotask(() => {
       syncScheduled = false;
       syncNext();
     });
   };
 
+  // 지금 곡을 재생기에 올립니다.
   const loadCurrent = async () => {
     const uri = uris[index];
     if (!uri) return;
     loadToken += 1;
+    // 이번 불러오기의 번호표입니다.
     const token = loadToken;
     loadedUri = null;
     loading = true;
@@ -228,6 +253,7 @@ export function createNativePlaylist(
     } catch {
       if (token === loadToken) onError('곡을 불러오지 못했습니다.');
     } finally {
+      // 성공하든 실패하든, 이번 불러오기가 아직 최신일 때만 "받는 중"을 풀고 다음 곡 준비를 시작합니다.
       if (token === loadToken) {
         loading = false;
         publish();
@@ -236,6 +262,7 @@ export function createNativePlaylist(
     }
   };
 
+  // 지정한 위치의 곡으로 옮깁니다. 재생을 원하는 중이면 바로 불러오고, 아니면 다음 재생 때 불러오게 표시만 합니다.
   const goTo = (target: number) => {
     index = target;
     announceTrack();
@@ -247,6 +274,7 @@ export function createNativePlaylist(
     }
   };
 
+  // 곡이 끝났을 때(재생기가 다음 곡을 이어 붙이지 못한 경우) 다음에 할 일을 정합니다.
   const advance = () => {
     if (loop === 'single') {
       bridge.seek(0);
@@ -268,8 +296,8 @@ export function createNativePlaylist(
     const expected = queued;
     queued = null;
     if (!expected || expected.name !== file || target == null || uris[target] !== expected.uri) {
+      // 큐의 끝입니다. 재생기를 멈췄으니 다시 재생하면 지금 곡을 새로 불러옵니다.
       if (target == null) {
-        // 큐의 끝입니다. 재생기를 멈췄으니 다시 재생하면 지금 곡을 새로 불러옵니다.
         wantPlay = false;
         playing = false;
         loadedUri = null;
@@ -291,6 +319,7 @@ export function createNativePlaylist(
     syncNext();
   };
 
+  // 재생기가 보내는 이벤트를 받습니다. 돌려받은 함수(unsubscribe)는 destroy에서 불러 구독을 끊습니다.
   const unsubscribe = bridge.onEvent((event) => {
     if (event.event === 'stopped') {
       stopsPending = Math.max(0, stopsPending - 1);
@@ -300,6 +329,7 @@ export function createNativePlaylist(
     if (event.event === 'error' && event.message === 'helper_stopped') stopsPending = 0;
     else if (stopsPending > 0) return;
     if (event.event === 'status') {
+      // 새 곡을 받는 중에 온 상태는 앞 곡의 것이라 버립니다.
       if (loading) return;
       playing = event.playing;
       time = event.time;
@@ -323,6 +353,7 @@ export function createNativePlaylist(
     }
   });
 
+  // 운영체제의 미디어 표시와 조작 연결을 모두 지웁니다.
   const clearMediaSession = () => {
     const session = mediaSession();
     if (!session) return;
@@ -331,7 +362,9 @@ export function createNativePlaylist(
     MEDIA_ACTIONS.forEach((action) => session.setActionHandler(action, null));
   };
 
+  // 엔진에 돌려주는 객체입니다. expo-audio 재생 목록과 같은 이름의 함수를 갖습니다.
   const playlist: PlaylistLike = {
+    // get·set을 쓰면 `playlist.loop = 'all'`처럼 값을 넣을 때 함수가 실행됩니다. 반복이 바뀌면 다음 곡도 달라져 다시 맞춥니다.
     get loop() {
       return loop;
     },
@@ -349,11 +382,13 @@ export function createNativePlaylist(
       uris.push(uri);
       scheduleSync();
     },
+    // 지금 곡의 앞에 끼워 넣으면 지금 곡의 위치가 한 칸 밀립니다.
     insert: ({ uri }, at) => {
       uris.splice(at, 0, uri);
       if (at <= index && uris.length > 1) index += 1;
       scheduleSync();
     },
+    // 지금 곡을 뺐으면 그 자리에 온 곡을 불러옵니다. 앞의 곡을 뺐으면 위치만 한 칸 당깁니다.
     remove: (at) => {
       uris.splice(at, 1);
       if (at < index) {
@@ -368,6 +403,7 @@ export function createNativePlaylist(
       }
       scheduleSync();
     },
+    // 큐를 비우고 재생기를 멈춥니다. 번호표를 올려 받는 중이던 곡의 결과를 버립니다.
     clear: () => {
       uris = [];
       index = 0;
@@ -387,6 +423,7 @@ export function createNativePlaylist(
     previous: () => {
       if (index > 0) goTo(index - 1);
     },
+    // 이미 올라가 있는 곡이면 바로 재생하고, 아니면 불러온 뒤 재생합니다.
     play: () => {
       wantPlay = true;
       if (loadedUri && loadedUri === uris[index]) bridge.play();
@@ -396,6 +433,7 @@ export function createNativePlaylist(
       wantPlay = false;
       bridge.pause();
     },
+    // expo-audio와 모양을 맞추려고 async입니다(Promise를 돌려줌).
     seekTo: async (seconds) => {
       if (loadedUri) bridge.seek(seconds);
     },
@@ -423,6 +461,7 @@ export function createNativePlaylist(
     },
     updateLockScreenMetadata: (metadata) => setMediaMetadata(metadata),
     clearLockScreenControls: clearMediaSession,
+    // 재생기를 더 쓰지 않을 때(출력 방식을 바꿀 때) 구독과 표시를 모두 정리합니다.
     destroy: () => {
       unsubscribe();
       loadToken += 1;

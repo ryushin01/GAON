@@ -1,3 +1,5 @@
+// 전체 화면 플레이어입니다. 넓은 화면은 왼쪽에 앨범 아트와 조작, 오른쪽에 가사와 재생 목록을 함께 보여 줍니다.
+
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
@@ -12,6 +14,7 @@ import { AppText, Disc, DotGrid, IconButton, PageFade, StatusDot, useMainRegion 
 import { LyricsPanel } from './LyricsPanel';
 import { QueuePanel } from './QueuePanel';
 
+// 좁은 화면에서 앨범 아트 자리에 보여 줄 것입니다.
 type Panel = 'art' | 'lyrics' | 'queue';
 
 /** 낮은 창에서도 조작 버튼이 보이도록 넓은 화면의 앨범 아트 크기를 창 높이에 맞춥니다. */
@@ -20,6 +23,7 @@ const MIN_WIDE_ART = 160;
 
 export function PlayerPage() {
   const { theme } = useUnistyles();
+  // 이 화면은 공용 Screen을 쓰지 않아 본문 표식과 초점 옮기기를 직접 답니다.
   const { ref, nativeID } = useMainRegion();
   const { width, height } = useWindowDimensions();
   const track = useCurrentTrack();
@@ -28,15 +32,17 @@ export function PlayerPage() {
   const wide = width >= WIDE_LAYOUT_MIN_WIDTH;
   const { text, textMuted, accent } = theme.colors.stage;
 
-  // 마지막 곡을 지워 재생할 곡이 없어지면 플레이어를 닫습니다.
   useEffect(() => {
+    // 마지막 곡을 지워 재생할 곡이 없어지면 플레이어를 닫습니다.
     if (!track) goBackOr();
   }, [track]);
 
+  // 닫히는 동안 잠깐 빈 바탕만 그립니다.
   if (!track) return <View style={styles.root} />;
 
   const title = displayTitle(track);
   const art = <Disc uri={track.discUri ?? track.artUri} label={`${track.albumTitle} 앨범 아트`} spinning={playing} />;
+  // 앨범 아트와 조작부입니다. 넓은 화면의 왼쪽과 좁은 화면 전체에서 같은 내용을 씁니다.
   const artAndControls = (
     <View style={styles.column}>
       {/* 좁은 화면에서는 앨범 아트 자리에 가사와 재생 목록을 바꿔 가며 보여 줍니다. */}
@@ -47,6 +53,7 @@ export function PlayerPage() {
         </View>
       )}
       {!wide && panel === 'lyrics' && (
+        // 가사를 누르면 앨범 아트로 돌아갑니다. 같은 동작을 아래 버튼이 하므로 보조 기술에서는 뺍니다.
         <Pressable accessible={false} style={styles.panel} onPress={() => setPanel('art')}>
           <LyricsPanel lines={track.lyrics} />
         </Pressable>
@@ -70,6 +77,7 @@ export function PlayerPage() {
           <IconButton
             icon="reader-outline"
             label={panel === 'lyrics' ? '가사 닫기' : '가사 보기'}
+            // 켜고 끄는 버튼임을 알리고, 이름도 지금 누르면 무엇이 되는지로 바꿉니다.
             aria-pressed={panel === 'lyrics'}
             color={panel === 'lyrics' ? accent : textMuted}
             onPress={() => setPanel(panel === 'lyrics' ? 'art' : 'lyrics')}
@@ -81,6 +89,7 @@ export function PlayerPage() {
             color={panel === 'queue' ? accent : textMuted}
             onPress={() => setPanel(panel === 'queue' ? 'art' : 'queue')}
           />
+          {/* 보여 줄 정보가 있는 곡만 곡 정보 버튼을 그립니다. 플레이어를 닫고 곡 정보로 갑니다. */}
           {track.source === 'stream' || track.lyricists.length > 0 ? (
             <IconButton
               icon="information-circle-outline"
@@ -98,11 +107,13 @@ export function PlayerPage() {
   );
 
   return (
+    // 본문 영역입니다. tabIndex={-1}로 코드에서 초점을 줄 수 있게 합니다.
     <View ref={ref} role="main" nativeID={nativeID} tabIndex={-1} style={styles.root}>
       <DotGrid />
       <PageFade>
         <View style={styles.header}>
           <IconButton icon="chevron-down" label="플레이어 닫기" color={text} onPress={() => goBackOr()} />
+          {/* 재생 버튼의 이름이 같은 상태를 알려 주므로 꾸밈으로 둡니다. */}
           <View aria-hidden style={styles.state}>
             <StatusDot tone={playing ? 'live' : 'idle'} />
             <AppText variant="label" tone="onStageMuted">{playing ? 'NOW PLAYING' : 'PAUSED'}</AppText>
@@ -127,6 +138,7 @@ export function PlayerPage() {
 }
 
 const styles = StyleSheet.create((theme, rt) => ({
+  // 상태 표시줄과 홈 표시줄을 피합니다(안전 영역).
   root: { flex: 1, backgroundColor: theme.colors.stage.bg, paddingTop: rt.insets.top, paddingBottom: rt.insets.bottom },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: theme.spacing.sm, paddingRight: theme.spacing.lg },
   state: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },

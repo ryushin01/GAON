@@ -1,3 +1,5 @@
+// 곡 더보기 메뉴에 들어가는 "오프라인 저장" 항목입니다.
+
 import { useLibraryStore } from '@/entities/library';
 import type { Track } from '@/entities/music';
 
@@ -10,6 +12,8 @@ import { canSaveOffline, cancelOffline, removeOffline, saveOffline, useOfflineSa
 export function useOfflineMenuItem(track: Track): { label: string; onPress: () => void } | null {
   const saved = useLibraryStore((s) => s.offlineTracks.some((t) => t.id === track.id));
   const queued = useOfflineSave((s) => s.queue.some((t) => t.id === track.id));
+  // 상태에 따라 항목이 달라집니다: 저장됨 → 삭제, 받는 중 → 멈추기, 그 밖 → 저장.
+  // 훅(useLibraryStore 등)은 이 줄보다 위에서 모두 불렀습니다. 조건문 뒤에서 훅을 부르면 안 됩니다.
   if (!canSaveOffline(track)) return null;
   if (saved) return { label: '오프라인 저장 삭제', onPress: () => void removeOffline([track.id]) };
   if (queued) return { label: '오프라인 저장 멈추기', onPress: () => cancelOffline([track.id]) };
