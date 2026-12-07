@@ -1,3 +1,5 @@
+// 어드민 공용 도우미의 공개 API입니다.
+
 export { buildPublicCatalog, countChanges } from './buildCatalog';
 export { computeMetrics, syncStateOf, type Metrics, type SyncState, type TrackStat } from './metrics';
 export { errorsOf, text } from './form';

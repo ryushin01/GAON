@@ -1,4 +1,7 @@
-// GAON PC 앱입니다. Expo 웹 빌드를 설치본 안에 넣어 실행합니다.
+// GAON PC 앱의 메인 프로세스입니다. Expo 웹 빌드(dist)를 설치본 안에 넣고, 창을 띄워 그 화면을 보여 줍니다.
+// Electron에는 프로세스가 둘 있습니다. 메인(이 파일, Node.js)은 창·파일·운영체제를 다루고, 렌더러(화면)는 웹 페이지처럼 격리되어 돕니다.
+// 둘은 IPC(프로세스 사이 통신)로만 이야기하고, 그 사이에 preload.cjs가 꼭 필요한 기능만 화면에 내줍니다.
+
 const { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, shell } = require('electron');
 const { createHash } = require('node:crypto');
 const { existsSync, readFileSync, statSync } = require('node:fs');
@@ -7,17 +10,20 @@ const { pathToFileURL } = require('node:url');
 
 const { setupNativeAudio } = require('./native-audio.cjs');
 
+// 앱 화면을 불러오는 전용 주소 체계입니다. `gaon-app://app/…`으로 dist의 파일을 읽습니다(file://보다 웹과 비슷하게 동작).
 const SCHEME = 'gaon-app';
 const HOST = 'app';
 const ORIGIN = `${SCHEME}://${HOST}`;
 const WEB_ROOT = path.join(__dirname, '..', 'dist');
 
-// 소셜 로그인은 시스템 브라우저에서 하고 이 주소로 앱에 돌아옵니다.
+// 소셜 로그인은 시스템 브라우저에서 하고 이 주소(gaon://auth-callback)로 앱에 돌아옵니다.
 const AUTH_SCHEME = 'gaon';
 const AUTH_CALLBACK = `${AUTH_SCHEME}://auth-callback`;
 const AUTH_TIMEOUT_MS = 5 * 60 * 1000;
+// 진행 중인 로그인입니다. 돌아온 주소를 기다리는 Promise의 resolve·reject와 시간 제한 타이머를 담습니다.
 let pendingAuth = null;
 
+// 앱 창을 맨 앞으로 가져옵니다(최소화돼 있으면 되살림).
 function focusWindow() {
   const [win] = BrowserWindow.getAllWindows();
   if (!win) return;
@@ -25,6 +31,7 @@ function focusWindow() {
   win.focus();
 }
 
+// 앱으로 돌아온 로그인 주소를 기다리던 쪽에 넘깁니다. 우리 주소가 아니면 무시합니다.
 function handleAuthUrl(url) {
   if (typeof url !== 'string' || !url.startsWith(AUTH_CALLBACK)) return;
   focusWindow();
@@ -34,6 +41,7 @@ function handleAuthUrl(url) {
   pendingAuth = null;
 }
 
+// `gaon://` 주소를 이 앱이 열도록 운영체제에 등록합니다.
 // 개발 중에는 Electron 실행 파일에 스크립트 경로를 함께 넘겨야 링크가 이 앱으로 옵니다.
 if (process.defaultApp && process.argv.length >= 2) {
   app.setAsDefaultProtocolClient(AUTH_SCHEME, process.execPath, [path.resolve(process.argv[1])]);
@@ -52,22 +60,25 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 /**
- * 앱 화면의 콘텐츠 보안 정책입니다. 스크립트는 앱에 든 파일과 index.html의 테마 스크립트(해시)만 실행합니다.
+ * 앱 화면의 콘텐츠 보안 정책(CSP)입니다. 스크립트는 앱에 든 파일과 index.html의 테마 스크립트(해시)만 실행합니다.
  * 스타일은 React Native Web과 Unistyles가 런타임에 넣어 인라인을 허용합니다.
  * 앨범 아트·음원·카탈로그는 공개 미디어(https)와 개발용 미디어 서버에서, 내 FLAC은 blob 주소로 받습니다.
+ * CSP는 "이 화면이 무엇을 불러와도 되는지"의 허용 목록이라, 나쁜 스크립트가 끼어들어도 실행되지 않게 합니다. 느슨하게 바꾸지 않습니다.
  */
 function contentSecurityPolicy() {
   let html = '';
   try {
+    // 화면 파일이 없으면 인라인 스크립트도 없으니 빈 글자로 둡니다.
     html = readFileSync(path.join(WEB_ROOT, 'index.html'), 'utf8');
   } catch {
-    // 화면 파일이 없으면 인라인 스크립트도 없습니다.
   }
+  // index.html 안의 인라인 스크립트를 찾아 SHA-256 해시를 계산합니다. 이 해시와 같은 스크립트만 실행이 허용됩니다.
   // 브라우저는 HTML을 읽을 때 줄바꿈(CRLF, CR)을 LF로 바꾼 뒤 해시를 비교합니다.
   // Windows에서는 git이 화면 파일을 CRLF로 받으므로 같은 규칙으로 바꿔서 계산합니다.
   const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
     ([, code]) => `'sha256-${createHash('sha256').update(code.replace(/\r\n?/g, '\n')).digest('base64')}'`,
   );
+  // 개발용 미디어 서버(pnpm media:serve)의 주소입니다.
   const local = 'http://localhost:8787';
   return [
     "default-src 'self'",
@@ -84,15 +95,18 @@ function contentSecurityPolicy() {
   ].join('; ');
 }
 
+// 요청한 주소를 dist 안의 파일 경로로 바꿉니다.
 function resolveFile(requestUrl) {
   const pathname = decodeURIComponent(new URL(requestUrl).pathname);
   const candidate = path.normalize(path.join(WEB_ROOT, pathname));
+  // `../`로 dist 밖의 파일을 읽으려는 요청을 막습니다(경로 탈출 방지). normalize로 경로를 정리한 뒤 dist로 시작하는지 봅니다.
   const inside = candidate === WEB_ROOT || candidate.startsWith(WEB_ROOT + path.sep);
   if (inside && existsSync(candidate) && statSync(candidate).isFile()) return candidate;
-  // 화면 경로는 모두 index.html이 처리합니다.
+  // 파일이 없으면 화면 경로(/chart 등)입니다. 모두 index.html이 받아 라우터가 처리합니다.
   return path.join(WEB_ROOT, 'index.html');
 }
 
+// 앱 창을 만듭니다.
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
@@ -100,16 +114,19 @@ function createWindow() {
     minWidth: 360,
     minHeight: 560,
     title: 'GAON',
+    // 화면을 받기 전에 보이는 창 바탕색입니다. 테마의 바탕색(shared/config/theme.ts의 bg)과 같아야 깜빡임이 없습니다(테스트가 확인).
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#09090B' : '#F4F4F5',
     autoHideMenuBar: true,
+    // 화면을 격리합니다: 화면과 preload의 전역을 나누고(contextIsolation), 샌드박스에 넣고(sandbox), 화면에서 Node.js를 쓰지 못하게 합니다(nodeIntegration: false).
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') },
   });
 
-  // 앱 밖의 주소는 앱 창이 아니라 기본 브라우저에서 엽니다.
+  // 앱 밖의 주소는 앱 창이 아니라 기본 브라우저에서 엽니다. 새 창은 모두 막고, https 주소만 브라우저로 넘깁니다.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
+  // 앱 창이 앱 밖의 주소로 이동하려 하면 막습니다.
   win.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith(ORIGIN)) {
       event.preventDefault();
@@ -120,22 +137,26 @@ function createWindow() {
   return win;
 }
 
+// 앱은 하나만 실행합니다. 이미 떠 있으면 새로 뜬 쪽은 바로 끝냅니다.
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  // Windows는 링크를 새 실행 인자로 넘깁니다.
+  // Windows는 링크를 새 실행 인자로 넘깁니다. 먼저 떠 있던 앱이 이 이벤트로 받습니다.
   app.on('second-instance', (_event, argv) => {
     focusWindow();
     handleAuthUrl(argv.find((arg) => arg.startsWith(AUTH_CALLBACK)));
   });
 
   // 화면이 넘긴 로그인 주소를 브라우저에서 열고, 앱으로 돌아온 주소를 돌려줍니다.
+  // handle은 화면의 invoke 호출에 Promise로 답합니다. 화면이 넘긴 값은 믿지 않고 https 주소인지 확인합니다.
   ipcMain.handle('auth:signIn', (_event, url) => {
     if (typeof url !== 'string' || !url.startsWith('https://')) throw new Error('로그인 주소가 올바르지 않습니다.');
+    // 앞서 시작한 로그인이 있으면 취소합니다.
     if (pendingAuth) {
       clearTimeout(pendingAuth.timer);
       pendingAuth.reject(new Error('새 로그인을 시작했습니다.'));
     }
+    // 5분 안에 돌아오지 않으면 실패로 끝냅니다. 브라우저를 열지 못해도 실패로 끝냅니다.
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         pendingAuth = null;
@@ -150,25 +171,30 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  // Electron이 준비되면 전용 주소의 처리기를 달고 창을 띄웁니다.
   app.whenReady().then(() => {
     const csp = contentSecurityPolicy();
+    // `gaon-app://` 요청이 오면 dist의 파일을 읽어 돌려줍니다.
     protocol.handle(SCHEME, async (request) => {
       const file = resolveFile(request.url);
       const response = await net.fetch(pathToFileURL(file).toString());
+      // 화면 문서에만 보안 정책 머리말을 붙입니다.
       if (!file.endsWith('.html')) return response;
-      // 화면 문서에만 정책을 붙입니다.
       const headers = new Headers(response.headers);
       headers.set('Content-Security-Policy', csp);
       return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
     });
+    // Windows에서는 메뉴 막대를 없앱니다(macOS는 메뉴 막대가 있어야 복사·붙여넣기 단축키가 동작합니다).
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
     setupNativeAudio(() => BrowserWindow.getAllWindows()[0]);
     createWindow();
+    // macOS: 창을 모두 닫아도 앱은 남아 있고, 독 아이콘을 누르면 창을 다시 만듭니다.
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
   });
 
+  // Windows: 창을 모두 닫으면 앱을 끝냅니다.
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') app.quit();
   });

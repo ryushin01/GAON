@@ -1,3 +1,5 @@
+// 데모 데이터 초기화 단추와 확인 창입니다.
+
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -24,6 +26,7 @@ export function ResetDemoButton() {
             className="solid-button"
             onClick={async () => {
               await (await getRepository()).resetDemo();
+              // 세션만 빼고 모든 데이터를 "낡았다"고 표시해 다시 받게 합니다. 화면이 처음 상태로 바뀝니다.
               await client.invalidateQueries({ predicate: (query) => query.queryKey[0] !== 'session' });
               setOpen(false);
               announce('데모 데이터를 처음 상태로 되돌렸습니다.');

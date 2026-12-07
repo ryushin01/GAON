@@ -1,3 +1,5 @@
+// 음악 카탈로그 화면입니다. 곡·앨범·가수 표를 탭으로 바꿔 보고, 찾고, 추가·수정·숨김을 합니다.
+
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 
@@ -11,6 +13,8 @@ import { formatBytes, formatDuration, formatNumber, formatRate } from '@admin/sh
 import { Sheet, announce } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
+// 탭의 종류와, 지금 편집 중인 것(종류와 항목, 추가면 항목 없음)입니다.
+// Editing은 kind로 종류를 가리는 유니온 타입이라, kind를 확인하면 item의 타입이 정해집니다.
 type Tab = 'tracks' | 'albums' | 'artists';
 type Editing = { kind: 'track'; item?: Track } | { kind: 'album'; item?: Album } | { kind: 'artist'; item?: Artist } | null;
 
@@ -19,17 +23,25 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'albums', label: '앨범' },
   { id: 'artists', label: '가수' },
 ];
+// 한 번에 그리는 줄 수입니다. "더 보기"를 누를 때마다 이만큼 늘립니다.
 const PAGE = 40;
+// 표의 관리 칸 단추 줄의 스타일입니다. 컴포넌트 밖에 두어 렌더마다 새 객체를 만들지 않습니다.
 const ROW_ACTIONS = { justifyContent: 'flex-start', flexWrap: 'nowrap' } as const;
 
+/**
+ * 항목을 키별로 셉니다. 한 번만 훑어 Map을 만들어 두면, 표의 줄마다 목록 전체를 다시 훑지 않아도 됩니다
+ * (앨범 100장 × 곡 345곡을 줄마다 세던 것을 한 번으로).
+ */
 function countBy<T>(items: T[], keysOf: (item: T) => string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const item of items) for (const key of keysOf(item)) counts.set(key, (counts.get(key) ?? 0) + 1);
   return counts;
 }
 
+// 값들 가운데 하나라도 검색어를 담고 있는지 봅니다(대소문자 무시).
 const has = (query: string, ...values: (string | undefined)[]) => values.some((v) => v?.toLowerCase().includes(query));
 
+// 공개·숨김 배지입니다. 글자를 함께 보여 줘 색만으로 구분하지 않습니다.
 function Visibility({ hidden }: { hidden: boolean }) {
   return (
     <span className="badge" data-state={hidden ? 'hidden' : 'public'}>
@@ -38,6 +50,7 @@ function Visibility({ hidden }: { hidden: boolean }) {
   );
 }
 
+// 검색어와 보기(전체·공개만·숨김만)로 세 목록을 거릅니다.
 function filterRows(draft: CatalogDraft, query: string, show: string) {
   const q = query.trim().toLowerCase();
   const keep = (hidden: boolean) => show === 'all' || (show === 'hidden' ? hidden : !hidden);
@@ -75,19 +88,23 @@ function ImportSeed() {
 /** 음악 카탈로그: 곡·앨범·가수 목록, 검색, 추가, 수정, 숨김. */
 export function CatalogPage() {
   const draft = useCatalogDraft();
+  // 화면의 상태입니다: 지금 탭, 검색어, 보기, 그릴 줄 수, 편집 중인 항목.
   const [tab, setTab] = useState<Tab>('tracks');
   const [query, setQuery] = useState('');
   const [show, setShow] = useState('all');
   const [limit, setLimit] = useState(PAGE);
   const [editing, setEditing] = useState<Editing>(null);
+  // 검색어를 "급하지 않은 값"으로 한 박자 늦게 따라오게 합니다. 입력 칸은 바로 반응하고, 표 거르기는 그 뒤에 따라옵니다.
   const deferredQuery = useDeferredValue(query);
   const filtered = useMemo(() => (draft.data ? filterRows(draft.data, deferredQuery, show) : { tracks: [], albums: [], artists: [] }), [draft.data, deferredQuery, show]);
+  // 앨범별 곡 수와 가수별 앨범 수를 한 번만 세어 둡니다. 데이터가 바뀔 때만 다시 셉니다.
   const tracksPerAlbum = useMemo(() => countBy(draft.data?.tracks ?? [], (t) => [t.item.albumId]), [draft.data]);
   const albumsPerArtist = useMemo(() => countBy(draft.data?.albums ?? [], (a) => [...new Set(a.item.artists)]), [draft.data]);
   const count = filtered[tab].length;
   const albums = useMemo(() => draft.data?.albums.map((a) => a.item) ?? [], [draft.data]);
   const label = TABS.find((t) => t.id === tab)?.label ?? '';
   const close = () => setEditing(null);
+  // 편집 창의 제목입니다. 예: "곡 수정 — 빛 (The Light)", "앨범 추가". `'title' in 항목`으로 제목이 있는 종류인지 가립니다.
   const title =
     editing == null
       ? ''
@@ -104,8 +121,10 @@ export function CatalogPage() {
         }
         lead="가수·앨범·곡·가사와 FLAC 파일 정보를 고칩니다. 숨긴 항목은 데이터는 남기고 다음 게시부터 앱에서 빠집니다."
       />
+      {/* 카탈로그가 비어 있을 때만 가져오기 안내를 보여 줍니다. */}
       {draft.data && draft.data.tracks.length === 0 ? <ImportSeed /> : null}
       <div className="toolbar">
+        {/* 탭 단추 묶음입니다. 누른 탭은 aria-pressed로 알리고, 탭을 바꾸면 줄 수를 처음으로 되돌립니다. */}
         <div className="tabs" role="group" aria-label="목록 종류">
           {TABS.map((t) => (
             <button
@@ -124,6 +143,7 @@ export function CatalogPage() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-end' }}>
           <div className="field">
+            {/* 입력 칸마다 보이는 레이블을 답니다. placeholder는 예시일 뿐입니다. */}
             <label htmlFor="catalog-search">{label} 검색</label>
             <input id="catalog-search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="제목·가수·ID" />
           </div>
@@ -140,15 +160,19 @@ export function CatalogPage() {
           </button>
         </div>
       </div>
+      {/* 거른 결과의 개수를 상태 영역으로 알려, 검색할 때 화면 낭독기가 "곡 12개"처럼 읽게 합니다. */}
       <p className="caption" role="status">
         {draft.data ? `${label} ${formatNumber(count)}개` : '불러오는 중…'}
       </p>
+      {/* 넓은 표는 가로로 스크롤됩니다. 키보드로도 스크롤할 수 있게 초점을 받는 이름 붙은 영역으로 만듭니다. */}
       <div className="table-wrap" tabIndex={0} role="region" aria-label={`${label} 목록 표`}>
         {tab === 'tracks' ? (
           <table>
+            {/* 표의 설명입니다. 눈에는 보이지 않지만 화면 낭독기가 표에 들어갈 때 읽습니다. */}
             <caption className="visually-hidden">곡 목록. 제목, 앨범, FLAC 정보, 좋아요, 공개 여부, 관리</caption>
             <thead>
               <tr>
+                {/* 열 제목에는 scope="col", 줄 제목에는 scope="row"를 달아 칸이 어느 제목에 속하는지 알립니다. */}
                 <th scope="col">곡</th>
                 <th scope="col">앨범</th>
                 <th scope="col">FLAC</th>
@@ -158,6 +182,7 @@ export function CatalogPage() {
               </tr>
             </thead>
             <tbody>
+              {/* 거른 목록에서 앞의 limit줄만 그립니다. */}
               {filtered.tracks.slice(0, limit).map((entry) => {
                 const t = entry.item;
                 return (
@@ -187,6 +212,7 @@ export function CatalogPage() {
                     <td>
                       <div className="row-actions" style={ROW_ACTIONS}>
                         <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'track', item: t })}>
+                          {/* 줄마다 같은 "수정" 단추가 있어, 숨긴 글자로 이름에 제목을 붙입니다("수정 빛"). */}
                           수정<span className="visually-hidden"> {t.title}</span>
                         </button>
                         <HideToggle kind="track" id={t.id} name={t.title} hidden={entry.hidden} />
@@ -287,6 +313,7 @@ export function CatalogPage() {
           </table>
         )}
       </div>
+      {/* 더 그릴 줄이 남아 있으면 "더 보기" 단추를 보여 줍니다. */}
       {count > limit ? (
         <div className="form-actions" style={{ justifyContent: 'center' }}>
           <button type="button" className="line-button" onClick={() => setLimit(limit + PAGE)}>
@@ -294,6 +321,7 @@ export function CatalogPage() {
           </button>
         </div>
       ) : null}
+      {/* 편집 창입니다. 종류에 맞는 폼을 안에 그리고, 저장하거나 취소하면 닫습니다. */}
       <Sheet open={editing != null} title={title} onClose={close}>
         {editing?.kind === 'track' && draft.data ? (
           <TrackForm track={editing.item} albums={albums} existingIds={draft.data.tracks.map((t) => t.item.id)} onDone={close} />

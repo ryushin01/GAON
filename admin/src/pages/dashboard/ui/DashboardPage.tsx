@@ -1,3 +1,5 @@
+// 대시보드 화면입니다. 숫자 타일과 막대 그래프 두 개를 보여 줍니다.
+
 import { useMemo, useState } from 'react';
 
 import { useCatalogDraft, usePublications } from '@admin/entities/catalog';
@@ -6,9 +8,12 @@ import { computeMetrics, formatDateTime, formatNumber, pad2, type TrackStat } fr
 import { Reveal, Starfield } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
+// 막대 그래프 한 구역입니다. 가장 큰 값을 100%로 삼아 막대 길이를 정합니다.
 function Bars({ title, caption, stats, unit }: { title: string; caption: string; stats: TrackStat[]; unit: string }) {
+  // 값이 모두 0이어도 0으로 나누지 않게 최솟값을 1로 둡니다.
   const max = Math.max(1, ...stats.map((s) => s.value));
   return (
+    // 구역을 제목과 이어 이름 붙은 영역으로 만듭니다.
     <section className="section" aria-labelledby={`${unit}-title`}>
       <div className="section-head">
         <h2 className="title" id={`${unit}-title`}>
@@ -26,6 +31,7 @@ function Bars({ title, caption, stats, unit }: { title: string; caption: string;
                 <span className="muted">{pad2(index + 1)} </span>
                 {s.title} <span className="muted">· {s.artists}</span>
               </span>
+              {/* 막대는 꾸밈입니다. 같은 값이 옆에 숫자로 있어 숨깁니다. */}
               <span className="bar-track" aria-hidden="true">
                 <span className="bar-fill" style={{ width: `${(s.value / max) * 100}%` }} />
               </span>
@@ -46,10 +52,13 @@ export function DashboardPage() {
   const draft = useCatalogDraft();
   const members = useMembers();
   const publications = usePublications();
+  // 화면을 연 시각입니다. 렌더마다 Date.now()를 부르면 값이 바뀌어 계산이 되풀이되므로 처음 한 번만 정합니다.
   const [now] = useState(() => Date.now());
+  // 두 데이터를 다 받았을 때만 지표를 계산합니다.
   const metrics = useMemo(() => (draft.data && members.data ? computeMetrics(draft.data, members.data, now) : null), [draft.data, members.data, now]);
   const last = publications.data?.[0];
 
+  // 숫자 타일입니다. 큰 숫자 아래에 풀어 쓴 설명을 답니다.
   const tiles = metrics
     ? [
         { label: '공개 곡', value: metrics.visibleTracks, note: `전체 ${formatNumber(metrics.tracks)}곡 · 숨김 포함 항목 ${metrics.hidden}개` },
@@ -80,6 +89,7 @@ export function DashboardPage() {
         <>
           <div className="stats">
             {tiles.map((tile, index) => (
+              // 타일마다 지연을 조금씩 늘려 차례로 떠오르게 합니다.
               <Reveal className="stat" key={tile.label} delay={0.08 * index}>
                 <span className="caption">{tile.label}</span>
                 <span className="stat-value">{formatNumber(tile.value)}</span>

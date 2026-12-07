@@ -1,15 +1,19 @@
+// 입장 화면의 3D 우주 배경을 그릴 수 있는 기기인지 알아보는 도우미입니다.
+
 /** 소프트웨어로 GPU를 흉내 내는 렌더러입니다. 장면이 너무 무거워 정지 이미지로 대신합니다. */
 const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software/i;
 
 /** 확인에 쓰는 WebGL 문맥의 일부입니다(테스트가 흉내 낼 수 있게 좁힘). */
 export type GLProbe = { RENDERER: number; getParameter: (name: number) => unknown; getExtension: (name: string) => unknown };
 
+// 모르는 값에서 숫자 필드를 안전하게 꺼냅니다. 객체인지, 키가 있는지, 숫자인지 차례로 확인합니다.
 function numberField(value: unknown, key: string): number | null {
   if (typeof value !== 'object' || value === null || !(key in value)) return null;
   const field: unknown = Reflect.get(value, key);
   return typeof field === 'number' ? field : null;
 }
 
+// 확인에 쓴 WebGL 문맥을 바로 놓아 줍니다.
 function loseContext(gl: GLProbe) {
   const ext = gl.getExtension('WEBGL_lose_context');
   if (typeof ext === 'object' && ext !== null && 'loseContext' in ext && typeof ext.loseContext === 'function') ext.loseContext();

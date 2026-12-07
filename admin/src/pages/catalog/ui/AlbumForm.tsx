@@ -1,3 +1,5 @@
+// 앨범 추가·수정 폼입니다. 흐름은 ArtistForm과 같습니다.
+
 import type { FormEvent } from 'react';
 import { z } from 'zod';
 
@@ -7,6 +9,7 @@ import { TextField, useFormErrors } from '@admin/shared/ui';
 
 import { useSave } from '../model/useSave';
 
+// artPaths는 고를 수 있는 앨범 아트 경로입니다(이미 올라가 있는 그림).
 type Props = { album?: Album; existingIds: string[]; artPaths: string[]; onDone: () => void };
 
 /** 앨범 추가·수정 폼입니다. 그림은 공개 미디어에 이미 있는 앨범 아트에서 고릅니다. */
@@ -17,7 +20,9 @@ export function AlbumForm({ album, existingIds, artPaths, onDone }: Props) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    // 수정할 때는 id를 바꿀 수 없어 원래 id를 쓰고, 추가할 때만 입력값을 씁니다.
     const id = album?.id ?? text(data, 'id');
+    // 공용 스키마에 이 폼의 규칙을 덧붙입니다: id 모양과 겹침, 제목·가수 필수, 발매일 모양, 목록에 있는 그림인지.
     const parsed = albumSchema
       .extend({
         id: z
@@ -30,6 +35,7 @@ export function AlbumForm({ album, existingIds, artPaths, onDone }: Props) {
         artPath: z.string().refine((value) => artPaths.includes(value), '목록에 있는 앨범 아트를 골라 주세요.'),
       })
       .safeParse({
+        // 수정이면 원래 값을 바탕으로 깔아 폼에 없는 필드(곡 목록 등)를 지키고, 그 위에 폼의 값을 덮습니다.
         ...(album ?? { trackIds: [] }),
         id,
         title: text(data, 'title'),
@@ -58,6 +64,7 @@ export function AlbumForm({ album, existingIds, artPaths, onDone }: Props) {
         <TextField label="장르" name="genre" defaultValue={album?.genre} />
         <TextField label="기획사" name="agency" defaultValue={album?.agency} />
         <TextField label="발매일" name="released" type="date" required defaultValue={album?.released} error={errors.released} />
+        {/* list 속성으로 아래 datalist와 이어, 입력하면서 후보를 고를 수 있게 합니다. */}
         <TextField label="앨범 아트" name="artPath" required list="gaon-art-paths" hint="공개 미디어의 그림 경로입니다. 예: art/bit.jpg" defaultValue={album?.artPath ?? ''} error={errors.artPath} />
         <datalist id="gaon-art-paths">
           {artPaths.map((path) => (

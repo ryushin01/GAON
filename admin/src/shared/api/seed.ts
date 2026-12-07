@@ -1,14 +1,18 @@
+// 처음 데이터(씨앗)를 만드는 곳입니다. 앱에 든 데모 카탈로그와, 데모용 가상 사용자입니다.
+
+// JSON을 import하면 번들러가 내용을 코드에 넣어 줍니다. 그래서 인터넷 없이도 읽습니다.
 import seedCatalog from '../../../../public/offline-media/catalog.json';
 
 import { pad2 } from '../lib/format';
 
 import { publicCatalogSchema, type CatalogDraft, type Member, type PublicCatalog } from './schema';
 
-/** 앱에 든 데모 카탈로그(public/offline-media/catalog.json)입니다. 어드민 빌드에 함께 들어가 인터넷 없이도 보입니다. */
+/** 앱에 든 데모 카탈로그(public/offline-media/catalog.json)입니다. 어드민 빌드에 함께 들어가 인터넷 없이도 보입니다. parse는 모양이 어긋나면 오류를 던집니다. */
 export function seedPublicCatalog(): PublicCatalog {
   return publicCatalogSchema.parse(seedCatalog);
 }
 
+// 공개 카탈로그를 편집용 모양으로 바꿉니다. 처음에는 모두 공개(hidden: false)입니다.
 export function draftFromCatalog(catalog: PublicCatalog): CatalogDraft {
   return {
     artists: catalog.artists.map((item) => ({ item, hidden: false })),
@@ -17,6 +21,7 @@ export function draftFromCatalog(catalog: PublicCatalog): CatalogDraft {
   };
 }
 
+// 카탈로그에서 순위가 있는 곡을 순위순으로 늘어놓아 TOP 100 목록을 만듭니다.
 export function chartFromCatalog(catalog: PublicCatalog): string[] {
   return catalog.tracks
     .filter((t) => t.rank != null)
@@ -24,7 +29,7 @@ export function chartFromCatalog(catalog: PublicCatalog): string[] {
     .map((t) => t.id);
 }
 
-/** 같은 씨앗이면 같은 수열을 내는 의사 난수(mulberry32)입니다. 데모 사용자를 늘 같게 만듭니다. */
+/** 같은 씨앗이면 같은 수열을 내는 의사 난수(mulberry32)입니다. 데모 사용자를 늘 같게 만듭니다(Math.random은 매번 달라 테스트·스크린샷이 흔들립니다). */
 function random(seed: number) {
   let a = seed;
   return () => {
@@ -35,12 +40,14 @@ function random(seed: number) {
   };
 }
 
+// 가상 사용자의 이름과, 시간 계산에 쓰는 한 시간(밀리초)입니다.
 const NAMES = ['haneul', 'bom', 'yeoreum', 'gaeul', 'gyeoul', 'byeol', 'dal', 'bada', 'sup', 'nuri', 'saebyeok', 'noeul', 'iseul', 'garam', 'boram', 'dasom', 'arin', 'yuri', 'seoyun', 'jian', 'doha', 'sia', 'rowoon', 'eunsol'];
 const HOUR_MS = 60 * 60 * 1000;
 
 /** 데모 사용자 24명과 보관함입니다. 이메일은 예시 도메인(example.com)이고 실제 사람이 아닙니다. */
 export function seedMembers(trackIds: string[], now: number): Member[] {
   const next = random(20261127);
+  // 곡 id를 섞어 앞에서 count개를 고릅니다.
   const pick = (count: number) => [...trackIds].sort(() => next() - 0.5).slice(0, count);
   return NAMES.map((name, index) => {
     const created = now - Math.round((20 + next() * 300) * 24 * HOUR_MS);

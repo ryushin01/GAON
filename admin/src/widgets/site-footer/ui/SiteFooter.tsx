@@ -1,6 +1,8 @@
+// 모든 화면 아래의 꼬리글입니다.
+
 import { Eclipse, Starfield } from '@admin/shared/ui';
 
-/** 꼬리글: 일식과 워드마크, 짧은 문장. */
+/** 꼬리글: 일식과 워드마크, 짧은 문장. 워드마크는 머리글에 같은 글이 있어 꾸밈으로 숨깁니다. */
 export function SiteFooter() {
   return (
     <footer className="site-footer">

@@ -1,8 +1,10 @@
+// TOP 100 순위 화면입니다. 데이터를 받아 편집기에 넘깁니다.
+
 import { useCatalogDraft, useChart } from '@admin/entities/catalog';
 import { ChartEditor } from './ChartEditor';
 import { PageHero } from '@admin/widgets/page-hero';
 
-/** TOP 100 순위 편집. */
+/** TOP 100 순위 편집. 카탈로그와 순위를 둘 다 받은 뒤에 편집기를 그립니다. */
 export function ChartPage() {
   const draft = useCatalogDraft();
   const chart = useChart();
