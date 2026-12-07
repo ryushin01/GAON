@@ -162,3 +162,29 @@ test('없는 주소는 안내 화면이 뜨고 axe 위반이 없습니다', asyn
   await expect(page.getByRole('heading', { level: 1, name: '없는 화면입니다' })).toBeVisible();
   await axe(page);
 });
+
+test('화면을 옮기면 View Transition으로 바뀌고, 폼 검사에 걸려도 적은 값이 남습니다', async ({ page }) => {
+  // 브라우저의 startViewTransition이 몇 번 불렸는지 셉니다(React의 <ViewTransition>이 화면 전환 때 부릅니다).
+  await page.addInitScript(() => {
+    const counter = window as Window & { __transitions?: number };
+    counter.__transitions = 0;
+    const original = document.startViewTransition.bind(document);
+    document.startViewTransition = ((...args: Parameters<typeof original>) => {
+      counter.__transitions = (counter.__transitions ?? 0) + 1;
+      return original(...args);
+    }) as typeof document.startViewTransition;
+  });
+  await enter(page);
+  const before = await page.evaluate(() => (window as Window & { __transitions?: number }).__transitions ?? 0);
+  await go(page, '카탈로그');
+  await expect(page).toHaveTitle('음악 카탈로그 - GAON 어드민');
+  await expect.poll(() => page.evaluate(() => (window as Window & { __transitions?: number }).__transitions ?? 0)).toBeGreaterThan(before);
+
+  // 폼은 검사에 걸려도 비워지지 않습니다(useActionState를 onSubmit에서 부르는 까닭).
+  await page.getByRole('button', { name: '곡 추가' }).click();
+  const dialog = page.getByRole('dialog', { name: '곡 추가' });
+  await dialog.getByLabel('곡 제목').fill('남아 있어야 하는 제목');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog.getByLabel('곡 ID')).toBeFocused();
+  await expect(dialog.getByLabel('곡 제목')).toHaveValue('남아 있어야 하는 제목');
+});

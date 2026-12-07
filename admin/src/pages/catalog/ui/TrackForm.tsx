@@ -1,11 +1,10 @@
 // 곡 추가·수정 폼입니다. 칸이 가장 많고, 가사와 FLAC 파일 정보까지 다룹니다.
 
-import type { FormEvent } from 'react';
 import { z } from 'zod';
 
 import { BIT_DEPTHS, SAMPLE_RATES, getRepository, trackSchema, type Album, type Track } from '@admin/shared/api';
 import { errorsOf, formatRate, splitList, text } from '@admin/shared/lib';
-import { SelectField, TextArea, TextField, useFormErrors } from '@admin/shared/ui';
+import { SelectField, TextArea, TextField, useFormAction } from '@admin/shared/ui';
 
 import { useSave } from '../model/useSave';
 
@@ -31,12 +30,10 @@ type Props = { track?: Track; albums: Album[]; existingIds: string[]; onDone: ()
 
 /** 곡 추가·수정 폼입니다. 앨범 이름·발매일·그림은 고른 앨범을 따릅니다. */
 export function TrackForm({ track, albums, existingIds, onDone }: Props) {
-  const { form, errors, fail, clear } = useFormErrors();
   const save = useSave(async (value: Track) => (await getRepository()).saveTrack(value), (value) => `「${value.title}」 곡을 저장했습니다.`);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  // 폼을 보내면 도는 액션입니다. 훅이 폼의 값을 FormData로 꺼내 넘겨 주고, 여기서 돌려준 오류를 칸에 보여 준 뒤 첫 오류 칸으로 초점을 옮깁니다.
+  const { form, errors, pending, onSubmit } = useFormAction(async (data) => {
     // 스키마로 잡기 어려운 검사(id 겹침, 앨범 고르기, 가사 모양)의 오류를 먼저 모읍니다.
     const next: Record<string, string> = {};
     const id = track?.id ?? text(data, 'id');
@@ -92,16 +89,19 @@ export function TrackForm({ track, albums, existingIds, onDone }: Props) {
       .safeParse(candidate);
     // 스키마의 오류와 앞에서 모은 오류를 합칩니다. 같은 칸이면 뒤에 펼친 쪽(직접 검사한 것)이 이깁니다.
     const all = { ...(parsed.success ? {} : errorsOf(parsed.error)), ...next };
-    if (Object.keys(all).length > 0 || !parsed.success) {
-      fail(all);
-      return;
+    if (Object.keys(all).length > 0 || !parsed.success) return all;
+    // 통과하면 저장하고, 성공하면 창을 닫습니다. parsed.data는 검사를 통과해 타입이 확정된 값입니다.
+    // mutateAsync는 저장이 끝날 때까지 기다릴 수 있는 Promise를 돌려줍니다. 기다리는 동안 pending이 켜져 저장 단추가 잠깁니다.
+    try {
+      await save.mutateAsync(parsed.data);
+      onDone();
+    } catch {
+      // 저장 실패는 useSave가 이미 알림(alert)으로 알렸습니다. 여기서 다시 던지면 화면 전체가 오류로 넘어가므로 삼킵니다.
     }
-    clear();
-    save.mutate(parsed.data, { onSuccess: onDone });
-  };
+  });
 
   return (
-    <form ref={form} onSubmit={submit} noValidate>
+    <form ref={form} onSubmit={onSubmit} noValidate>
       <div className="form-grid">
         {track ? null : <TextField label="곡 ID" name="id" required hint="주소와 파일 이름에 쓰는 이름입니다. 만든 뒤에는 바꿀 수 없습니다." error={errors.id} />}
         <TextField label="곡 제목" name="title" required defaultValue={track?.title} error={errors.title} className={track ? 'wide' : ''} />
@@ -161,7 +161,7 @@ export function TrackForm({ track, albums, existingIds, onDone }: Props) {
         <button type="button" className="ghost-button" onClick={onDone}>
           취소
         </button>
-        <button type="submit" className="solid-button" disabled={save.isPending}>
+        <button type="submit" className="solid-button" disabled={pending}>
           저장
         </button>
       </div>

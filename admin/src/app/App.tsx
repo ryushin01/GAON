@@ -1,7 +1,7 @@
 // 어드민의 뼈대입니다. 주소에 맞는 화면을 고르고, 머리글·알림 영역·꼬리글을 둘러 둡니다.
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, ViewTransition } from 'react';
 
 import { useSession } from '@admin/entities/session';
 import { ResetDemoButton } from '@admin/features/auth';
@@ -102,7 +102,16 @@ function Shell() {
       <main id="main" ref={main} tabIndex={-1}>
         {signedIn && ADMIN_DEMO && path !== '' ? <DemoBar /> : null}
         {/* Suspense는 안쪽의 lazy 화면이 코드를 받는 동안 fallback을 대신 보여 줍니다. */}
-        <Suspense fallback={<PageLoading />}>{page}</Suspense>
+        {/*
+          ViewTransition은 화면이 바뀔 때 브라우저의 View Transition API로 앞 화면과 새 화면을 부드럽게 겹쳐 바꿉니다.
+          key가 바뀌면 React는 "앞의 것이 사라지고 새것이 생겼다"고 보므로, 주소가 바뀔 때마다 사라짐·나타남 애니메이션이 걸립니다.
+          주소 변경이 전환(startTransition)으로 들어와야 걸리며(shared/lib/router.ts의 usePath), 지원하지 않는 브라우저에서는 그냥 바로 바뀝니다.
+          update="none"은 같은 화면 안에서 내용이 바뀔 때(검색어로 거르기, 폼 오류 표시)는 애니메이션을 걸지 않게 합니다.
+          Suspense도 key와 함께 새로 만들어지므로, 화면 코드를 받는 동안에는 전처럼 PageLoading이 보입니다.
+        */}
+        <ViewTransition key={path ?? 'not-found'} update="none">
+          <Suspense fallback={<PageLoading />}>{page}</Suspense>
+        </ViewTransition>
       </main>
       <SiteFooter />
     </>
