@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type MouseEvent } from 'react';
 
 import { BASE_PATH } from '../config';
 
@@ -37,4 +37,15 @@ export function navigate(route: Route, { replace = false } = {}) {
     else window.history.pushState(null, '', href);
   }
   window.dispatchEvent(new Event(CHANGE));
+}
+
+export function routeLink(route: Route) {
+  return {
+    href: routeHref(route),
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      navigate(route);
+    },
+  };
 }

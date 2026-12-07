@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { SyncBadge, useMembers } from '@admin/entities/member';
 import { formatDate, formatDateTime, formatNumber, syncStateOf } from '@admin/shared/lib';
@@ -9,7 +9,8 @@ import { PageHero } from '@admin/widgets/page-hero';
 export function UsersPage() {
   const members = useMembers();
   const [now] = useState(() => Date.now());
-  const list = members.data ?? [];
+  const list = useMemo(() => members.data ?? [], [members.data]);
+  const sorted = useMemo(() => list.toSorted((a, b) => (b.syncedAt ?? '').localeCompare(a.syncedAt ?? '')), [list]);
   const counts = { recent: 0, stale: 0, never: 0 };
   for (const m of list) counts[syncStateOf(m, now)] += 1;
   const tiles = [
@@ -60,9 +61,7 @@ export function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {[...list]
-                .sort((a, b) => (b.syncedAt ?? '').localeCompare(a.syncedAt ?? ''))
-                .map((m) => (
+              {sorted.map((m) => (
                   <tr key={m.id}>
                     <th scope="row">
                       {m.email}

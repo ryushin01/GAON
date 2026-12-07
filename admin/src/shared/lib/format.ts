@@ -14,8 +14,10 @@ export function formatBytes(bytes: number): string {
 
 export function formatDuration(seconds: number): string {
   const s = Math.round(seconds);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
 }
+
+export const pad2 = (value: number) => String(value).padStart(2, '0');
 
 /** 96000 → 96kHz, 44100 → 44.1kHz */
 export const formatRate = (hz: number) => `${Number((hz / 1000).toFixed(1))}kHz`;

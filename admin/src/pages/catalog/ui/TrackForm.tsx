@@ -1,11 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { z } from 'zod';
 
 import { BIT_DEPTHS, SAMPLE_RATES, getRepository, trackSchema, type Album, type Track } from '@admin/shared/api';
-import { formatRate, splitList } from '@admin/shared/lib';
-import { SelectField, TextArea, TextField, focusFirstInvalid } from '@admin/shared/ui';
+import { errorsOf, formatRate, splitList, text } from '@admin/shared/lib';
+import { SelectField, TextArea, TextField, useFormErrors } from '@admin/shared/ui';
 
-import { errorsOf, text } from '../model/formErrors';
 import { useSave } from '../model/useSave';
 
 const SLUG = /^[a-z0-9-]+$/;
@@ -27,8 +26,7 @@ type Props = { track?: Track; albums: Album[]; existingIds: string[]; onDone: ()
 
 /** 곡 추가·수정 폼입니다. 앨범 이름·발매일·그림은 고른 앨범을 따릅니다. */
 export function TrackForm({ track, albums, existingIds, onDone }: Props) {
-  const form = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { form, errors, fail, clear } = useFormErrors();
   const save = useSave(async (value: Track) => (await getRepository()).saveTrack(value), (value) => `「${value.title}」 곡을 저장했습니다.`);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -84,11 +82,10 @@ export function TrackForm({ track, albums, existingIds, onDone }: Props) {
       .safeParse(candidate);
     const all = { ...(parsed.success ? {} : errorsOf(parsed.error)), ...next };
     if (Object.keys(all).length > 0 || !parsed.success) {
-      setErrors(all);
-      requestAnimationFrame(() => focusFirstInvalid(form.current));
+      fail(all);
       return;
     }
-    setErrors({});
+    clear();
     save.mutate(parsed.data, { onSuccess: onDone });
   };
 

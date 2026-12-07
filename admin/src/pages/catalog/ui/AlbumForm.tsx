@@ -1,19 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { z } from 'zod';
 
 import { albumSchema, getRepository, type Album } from '@admin/shared/api';
-import { splitList } from '@admin/shared/lib';
-import { TextField, focusFirstInvalid } from '@admin/shared/ui';
+import { errorsOf, splitList, text } from '@admin/shared/lib';
+import { TextField, useFormErrors } from '@admin/shared/ui';
 
-import { errorsOf, text } from '../model/formErrors';
 import { useSave } from '../model/useSave';
 
 type Props = { album?: Album; existingIds: string[]; artPaths: string[]; onDone: () => void };
 
 /** 앨범 추가·수정 폼입니다. 그림은 공개 미디어에 이미 있는 앨범 아트에서 고릅니다. */
 export function AlbumForm({ album, existingIds, artPaths, onDone }: Props) {
-  const form = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { form, errors, fail, clear } = useFormErrors();
   const save = useSave(async (value: Album) => (await getRepository()).saveAlbum(value), (value) => `「${value.title}」 앨범을 저장했습니다.`);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -43,11 +41,10 @@ export function AlbumForm({ album, existingIds, artPaths, onDone }: Props) {
         artPath: text(data, 'artPath'),
       });
     if (!parsed.success) {
-      setErrors(errorsOf(parsed.error));
-      requestAnimationFrame(() => focusFirstInvalid(form.current));
+      fail(errorsOf(parsed.error));
       return;
     }
-    setErrors({});
+    clear();
     save.mutate(parsed.data, { onSuccess: onDone });
   };
 

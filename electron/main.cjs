@@ -100,7 +100,7 @@ function createWindow() {
     minWidth: 360,
     minHeight: 560,
     title: 'GAON',
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#081223' : '#FFFFFF',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#09090B' : '#F4F4F5',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') },
   });

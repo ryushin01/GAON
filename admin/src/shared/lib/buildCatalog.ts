@@ -10,7 +10,8 @@ import type { CatalogDraft, PublicCatalog, Track } from '../api/schema';
 export function buildPublicCatalog(draft: CatalogDraft, chart: string[], bundledAudio: string[] = []): PublicCatalog {
   const albums = new Map(draft.albums.filter((a) => !a.hidden).map(({ item }) => [item.id, item]));
   const visible = draft.tracks.filter(({ item, hidden }) => !hidden && albums.has(item.albumId));
-  const ranks = new Map(chart.filter((id) => visible.some(({ item }) => item.id === id)).slice(0, 100).map((id, index) => [id, index + 1]));
+  const visibleIds = new Set(visible.map(({ item }) => item.id));
+  const ranks = new Map(chart.filter((id) => visibleIds.has(id)).slice(0, 100).map((id, index) => [id, index + 1]));
 
   const tracks: Track[] = visible.map(({ item }, order) => {
     const album = albums.get(item.albumId);
@@ -33,7 +34,11 @@ export function buildPublicCatalog(draft: CatalogDraft, chart: string[], bundled
   const cleaned = tracks.map(({ _order: _, ...track }) => track);
 
   const trackIdsByAlbum = new Map<string, Track[]>();
-  for (const track of cleaned) trackIdsByAlbum.set(track.albumId, [...(trackIdsByAlbum.get(track.albumId) ?? []), track]);
+  for (const track of cleaned) {
+    const list = trackIdsByAlbum.get(track.albumId);
+    if (list) list.push(track);
+    else trackIdsByAlbum.set(track.albumId, [track]);
+  }
   const audio = new Set(cleaned.map((t) => t.audioPath));
 
   return {

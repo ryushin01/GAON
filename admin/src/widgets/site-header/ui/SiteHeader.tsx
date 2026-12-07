@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { SignOutButton } from '@admin/features/auth';
-import { navigate, routeHref, type Route } from '@admin/shared/lib';
+import { routeLink, type Route } from '@admin/shared/lib';
 
 const NAV: { route: Route; label: string }[] = [
   { route: 'dashboard', label: '대시보드' },
@@ -54,16 +54,7 @@ export function SiteHeader({ current, signedIn, mode }: Props) {
             <ul>
               {NAV.map(({ route, label }) => (
                 <li key={route}>
-                  <a
-                    className="nav-link"
-                    href={routeHref(route)}
-                    aria-current={current === route ? 'page' : undefined}
-                    onClick={(event) => {
-                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-                      event.preventDefault();
-                      navigate(route);
-                    }}
-                  >
+                  <a className="nav-link" aria-current={current === route ? 'page' : undefined} {...routeLink(route)}>
                     {label}
                   </a>
                 </li>
@@ -74,15 +65,7 @@ export function SiteHeader({ current, signedIn, mode }: Props) {
       ) : (
         <span />
       )}
-      <a
-        className="wordmark"
-        href={routeHref(signedIn ? 'dashboard' : '')}
-        onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-          event.preventDefault();
-          navigate(signedIn ? 'dashboard' : '');
-        }}
-      >
+      <a className="wordmark" {...routeLink(signedIn ? 'dashboard' : '')}>
         <span className="wordmark-name" lang="en">
           GAON
         </span>

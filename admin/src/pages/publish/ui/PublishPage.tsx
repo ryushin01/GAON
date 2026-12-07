@@ -1,6 +1,6 @@
 import { useCatalogDraft, useChart, useLastPublished, usePublications } from '@admin/entities/catalog';
 import { PublishPanel } from './PublishPanel';
-import { formatDateTime } from '@admin/shared/lib';
+import { formatDateTime, pad2 } from '@admin/shared/lib';
 import { Reveal } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
@@ -49,7 +49,7 @@ export function PublishPage({ mode }: { mode: 'demo' | 'supabase' }) {
           {STEPS.map(([name, text], index) => (
             <Reveal as="li" key={name} delay={0.1 * index}>
               <span className="num" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
+                {pad2(index + 1)}
               </span>
               <div>
                 <h3 className="subtitle">{name}</h3>

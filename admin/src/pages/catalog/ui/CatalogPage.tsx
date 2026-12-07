@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 
 import { AlbumArt, useCatalogDraft } from '@admin/entities/catalog';
 import { AlbumForm } from './AlbumForm';
@@ -20,6 +20,13 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'artists', label: '가수' },
 ];
 const PAGE = 40;
+const ROW_ACTIONS = { justifyContent: 'flex-start', flexWrap: 'nowrap' } as const;
+
+function countBy<T>(items: T[], keysOf: (item: T) => string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const item of items) for (const key of keysOf(item)) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return counts;
+}
 
 const has = (query: string, ...values: (string | undefined)[]) => values.some((v) => v?.toLowerCase().includes(query));
 
@@ -73,7 +80,10 @@ export function CatalogPage() {
   const [show, setShow] = useState('all');
   const [limit, setLimit] = useState(PAGE);
   const [editing, setEditing] = useState<Editing>(null);
-  const filtered = useMemo(() => (draft.data ? filterRows(draft.data, query, show) : { tracks: [], albums: [], artists: [] }), [draft.data, query, show]);
+  const deferredQuery = useDeferredValue(query);
+  const filtered = useMemo(() => (draft.data ? filterRows(draft.data, deferredQuery, show) : { tracks: [], albums: [], artists: [] }), [draft.data, deferredQuery, show]);
+  const tracksPerAlbum = useMemo(() => countBy(draft.data?.tracks ?? [], (t) => [t.item.albumId]), [draft.data]);
+  const albumsPerArtist = useMemo(() => countBy(draft.data?.albums ?? [], (a) => [...new Set(a.item.artists)]), [draft.data]);
   const count = filtered[tab].length;
   const albums = useMemo(() => draft.data?.albums.map((a) => a.item) ?? [], [draft.data]);
   const label = TABS.find((t) => t.id === tab)?.label ?? '';
@@ -175,7 +185,7 @@ export function CatalogPage() {
                       <Visibility hidden={entry.hidden} />
                     </td>
                     <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                      <div className="row-actions" style={ROW_ACTIONS}>
                         <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'track', item: t })}>
                           수정<span className="visually-hidden"> {t.title}</span>
                         </button>
@@ -220,12 +230,12 @@ export function CatalogPage() {
                       {a.albumType} · {a.genre}
                     </td>
                     <td className="num-cell">{a.released}</td>
-                    <td className="num-cell">{draft.data?.tracks.filter((t) => t.item.albumId === a.id).length ?? 0}</td>
+                    <td className="num-cell">{tracksPerAlbum.get(a.id) ?? 0}</td>
                     <td>
                       <Visibility hidden={entry.hidden} />
                     </td>
                     <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                      <div className="row-actions" style={ROW_ACTIONS}>
                         <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'album', item: a })}>
                           수정<span className="visually-hidden"> {a.title}</span>
                         </button>
@@ -258,12 +268,12 @@ export function CatalogPage() {
                       {a.name}
                     </th>
                     <td>{a.role}</td>
-                    <td className="num-cell">{draft.data?.albums.filter((al) => al.item.artists.includes(a.name)).length ?? 0}</td>
+                    <td className="num-cell">{albumsPerArtist.get(a.name) ?? 0}</td>
                     <td>
                       <Visibility hidden={entry.hidden} />
                     </td>
                     <td>
-                      <div className="row-actions" style={{ justifyContent: 'flex-start', flexWrap: 'nowrap' }}>
+                      <div className="row-actions" style={ROW_ACTIONS}>
                         <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'artist', item: a })}>
                           수정<span className="visually-hidden"> {a.name}</span>
                         </button>

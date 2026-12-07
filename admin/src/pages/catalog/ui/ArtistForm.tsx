@@ -1,18 +1,17 @@
-import { useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { z } from 'zod';
 
 import { artistSchema, getRepository, type Artist } from '@admin/shared/api';
-import { TextField, focusFirstInvalid } from '@admin/shared/ui';
+import { errorsOf, text } from '@admin/shared/lib';
+import { TextField, useFormErrors } from '@admin/shared/ui';
 
-import { errorsOf, text } from '../model/formErrors';
 import { useSave } from '../model/useSave';
 
 type Props = { artist?: Artist; existingNames: string[]; onDone: () => void };
 
 /** 가수 추가·수정 폼입니다. 이름을 바꾸면 앨범·곡에 적힌 이름도 함께 바뀝니다. */
 export function ArtistForm({ artist, existingNames, onDone }: Props) {
-  const form = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const { form, errors, fail, clear } = useFormErrors();
   const save = useSave(
     async (value: Artist) => (await getRepository()).saveArtist(value, artist?.name),
     (value) => `가수 ${value.name}을(를) 저장했습니다.`,
@@ -30,11 +29,10 @@ export function ArtistForm({ artist, existingNames, onDone }: Props) {
       })
       .safeParse({ ...(artist ?? {}), name: text(data, 'name'), role: text(data, 'role') });
     if (!parsed.success) {
-      setErrors(errorsOf(parsed.error));
-      requestAnimationFrame(() => focusFirstInvalid(form.current));
+      fail(errorsOf(parsed.error));
       return;
     }
-    setErrors({});
+    clear();
     save.mutate(parsed.data, { onSuccess: onDone });
   };
   return (

@@ -1,5 +1,7 @@
 import seedCatalog from '../../../../public/offline-media/catalog.json';
 
+import { pad2 } from '../lib/format';
+
 import { publicCatalogSchema, type CatalogDraft, type Member, type PublicCatalog } from './schema';
 
 /** 앱에 든 데모 카탈로그(public/offline-media/catalog.json)입니다. 어드민 빌드에 함께 들어가 인터넷 없이도 보입니다. */
@@ -46,7 +48,7 @@ export function seedMembers(trackIds: string[], now: number): Member[] {
     const synced = index % 4 === 3 ? null : now - Math.round((index % 3 === 0 ? 30 + next() * 200 : 0.2 + next() * 20) * HOUR_MS);
     const likedIds = pick(2 + Math.floor(next() * 14));
     return {
-      id: `demo-${String(index + 1).padStart(2, '0')}`,
+      id: `demo-${pad2(index + 1)}`,
       email: `${name}@example.com`,
       createdAt: new Date(created).toISOString(),
       lastSignInAt: new Date(synced ?? created).toISOString(),

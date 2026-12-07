@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { useCatalogDraft, usePublications } from '@admin/entities/catalog';
 import { useMembers } from '@admin/entities/member';
-import { computeMetrics, formatDateTime, formatNumber, type TrackStat } from '@admin/shared/lib';
+import { computeMetrics, formatDateTime, formatNumber, pad2, type TrackStat } from '@admin/shared/lib';
 import { Reveal, Starfield } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
@@ -23,7 +23,7 @@ function Bars({ title, caption, stats, unit }: { title: string; caption: string;
           {stats.map((s, index) => (
             <li className="bar-row" key={s.id}>
               <span className="bar-label">
-                <span className="muted">{String(index + 1).padStart(2, '0')} </span>
+                <span className="muted">{pad2(index + 1)} </span>
                 {s.title} <span className="muted">· {s.artists}</span>
               </span>
               <span className="bar-track" aria-hidden="true">

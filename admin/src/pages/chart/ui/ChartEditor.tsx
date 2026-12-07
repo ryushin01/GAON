@@ -3,11 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AlbumArt, CATALOG_KEYS } from '@admin/entities/catalog';
 import { getRepository, type Track } from '@admin/shared/api';
+import { pad2 } from '@admin/shared/lib';
 import { SelectField, announce } from '@admin/shared/ui';
 
 type Props = { chart: string[]; tracks: { item: Track; hidden: boolean }[] };
-
-const pad = (n: number) => String(n).padStart(2, '0');
 
 /**
  * TOP 100 순위 편집입니다. 끌어 놓기 대신 위·아래 단추로 옮겨 키보드만으로도 됩니다.
@@ -98,7 +97,7 @@ export function ChartEditor({ chart, tracks }: Props) {
           return (
             <li key={id}>
               <span className="num" aria-hidden="true">
-                {pad(index + 1)}
+                {pad2(index + 1)}
               </span>
               <div className="cell-title">
                 <AlbumArt path={item.artPath} />

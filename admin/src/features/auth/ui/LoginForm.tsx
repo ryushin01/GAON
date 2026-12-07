@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { z } from 'zod';
 
 import { SESSION_KEY } from '@admin/entities/session';
 import { getRepository } from '@admin/shared/api';
-import { navigate } from '@admin/shared/lib';
-import { TextField, focusFirstInvalid } from '@admin/shared/ui';
+import { errorsOf, navigate, text } from '@admin/shared/lib';
+import { TextField, useFormErrors } from '@admin/shared/ui';
 
 const loginSchema = z.object({
   email: z.email('이메일 주소 형식으로 입력해 주세요.'),
@@ -15,8 +15,7 @@ const loginSchema = z.object({
 /** 운영 어드민 로그인(Supabase 이메일·비밀번호). 관리자로 등록된 계정만 들어옵니다. */
 export function LoginForm() {
   const client = useQueryClient();
-  const form = useRef<HTMLFormElement>(null);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const { form, errors, fail, clear } = useFormErrors();
   const login = useMutation({
     mutationFn: async (credentials: z.infer<typeof loginSchema>) => (await getRepository()).signIn(credentials),
     onSuccess: (session) => {
@@ -27,18 +26,12 @@ export function LoginForm() {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const parsed = loginSchema.safeParse({ email: String(data.get('email') ?? ''), password: String(data.get('password') ?? '') });
+    const parsed = loginSchema.safeParse({ email: text(data, 'email'), password: String(data.get('password') ?? '') });
     if (!parsed.success) {
-      const next: { email?: string; password?: string } = {};
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0];
-        if ((key === 'email' || key === 'password') && !next[key]) next[key] = issue.message;
-      }
-      setErrors(next);
-      requestAnimationFrame(() => focusFirstInvalid(form.current));
+      fail(errorsOf(parsed.error));
       return;
     }
-    setErrors({});
+    clear();
     login.mutate(parsed.data);
   };
   return (
