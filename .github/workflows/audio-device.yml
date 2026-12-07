@@ -40,7 +40,7 @@ jobs:
           tone('b96.flac', 96000, 660, 4, 'PCM_24')
           tone('c48.flac', 48000, 550, 4, 'PCM_16')
       - name: 가상 오디오 장치 설치(VB-CABLE)
-        uses: LABSN/sound-ci-helpers@e9d6ba52163a3283714a68412036ddf33f78d49c
+        uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
       - name: 소리 장치 목록
         shell: pwsh
         run: Get-CimInstance Win32_SoundDevice | Format-Table Name, Status, Manufacturer -AutoSize
