@@ -700,6 +700,62 @@ test('키보드 단축키로 재생을 조작하고, ?로 안내 창을 엽니�
   await expect(dialog).toBeVisible();
 });
 
+test('단축키 안내 창에서 키를 바꾸면 바로 쓰이고, 새로 고쳐도 남으며, 기본값으로 되돌립니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  await expect(page.getByRole('button', { name: '일시정지', exact: true }).first()).toBeVisible();
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  await page.keyboard.press('Shift+Slash');
+  const dialog = page.getByRole('dialog', { name: '키보드 단축키' });
+  const change = dialog.getByRole('button', { name: '재생·일시 정지 키 바꾸기' });
+  await change.click();
+  await expect(dialog.getByRole('status')).toContainText('쓸 키를 누르세요');
+  // 쓸 수 없는 키는 안내만 하고 계속 기다립니다.
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('status')).toContainText('글자, 숫자, 방향키, Space만');
+  await page.keyboard.press('KeyK');
+  await expect(dialog.getByRole('status')).toContainText('「재생·일시 정지」을 K(으)로 바꿨습니다.');
+  await expect(dialog.getByRole('listitem').filter({ hasText: '재생·일시 정지' })).toContainText('K');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // 바꾼 키(K)로 멈추고, 예전 키(Space)는 더 이상 재생을 조작하지 않습니다.
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : undefined));
+  await page.keyboard.press('KeyK');
+  await expect(page.getByRole('button', { name: '재생', exact: true }).first()).toBeVisible();
+
+  // 새로 고쳐도 바꾼 키가 남고, 기본값으로 되돌릴 수 있습니다.
+  await page.reload();
+  // 새로 고친 직후에는 단축키 처리기가 붙기 전에 누를 수 있어, 창이 보일 때까지 다시 누릅니다.
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await page.keyboard.press('Shift+Slash');
+    await expect(dialog).toBeVisible({ timeout: 2000 });
+  }).toPass();
+  await expect(dialog.getByRole('listitem').filter({ hasText: '재생·일시 정지' })).toContainText('K');
+  await dialog.getByRole('button', { name: '기본값으로' }).click();
+  await expect(dialog.getByRole('listitem').filter({ hasText: '재생·일시 정지' })).toContainText('Space');
+});
+
+test('플레이어의 출력 배지를 누르면 신호 경로 창이 열리고, 닫으면 배지로 초점이 돌아옵니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  await page.getByRole('button', { name: /플레이어 열기/ }).click();
+  // 웹은 브라우저가 해독하고 운영체제가 섞어 보내므로 비트 퍼펙트를 보장하지 않는다고 알립니다.
+  const badge = page.getByRole('button', { name: /^기본 출력 · 비트 퍼펙트 보장 안 됨\s*, 신호 경로 보기$/ });
+  await badge.click();
+  const dialog = page.getByRole('dialog', { name: '신호 경로' });
+  await expect(dialog.getByText(/^FLAC \d+bit\/[\d.]+kHz · 스테레오$/)).toBeVisible();
+  await expect(dialog.getByText('브라우저 오디오 엔진 · 부동소수로 바꿔 처리')).toBeVisible();
+  await expect(dialog.getByText('결과: 비트 퍼펙트 보장 안 됨')).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(badge).toBeFocused();
+});
+
 test('잠들기 타이머를 켜면 멈출 시각이 단추에 보이고, 끌 수 있습니다', async ({ page }) => {
   await openChart(page);
   await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();

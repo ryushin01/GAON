@@ -66,7 +66,7 @@ export function PlayerPage() {
           <AppText variant="display" tone="onStage" numberOfLines={2} role="heading" aria-level={1} style={styles.title}>{title}</AppText>
           <AppText tone="onStageMuted" numberOfLines={1}>{artistLine(track)} · {track.albumTitle}</AppText>
           <QualityBadge format={track.format} onStage />
-          <OutputBadge />
+          <OutputBadge format={track.format} />
         </View>
         <LikeButton trackId={track.id} title={title} color={text} size={26} />
       </View>

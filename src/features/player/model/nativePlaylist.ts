@@ -7,10 +7,16 @@ import type { AudioPlaylistLoopMode, AudioPlaylistStatus } from 'expo-audio';
 export type OutputInfo = {
   bitPerfect: boolean;
   reason: string;
+  /** 재생기가 쓰는 오디오 시스템 이름입니다(예: Core Audio, WASAPI). */
+  backend: string;
   exclusive: boolean;
   fileRate: number;
   fileBits: number;
+  fileChannels: number;
   deviceRate: number;
+  /** 장치가 실제로 받는 샘플 형식입니다(예: s24, s32, f32). */
+  deviceFormat: string;
+  deviceChannels: number;
 };
 
 // 재생기가 보내는 이벤트입니다. `event` 값으로 종류를 가리는 유니온 타입이라, if로 종류를 확인하면 나머지 필드의 타입이 정해집니다.
