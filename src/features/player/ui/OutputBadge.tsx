@@ -1,48 +1,61 @@
-// 플레이어 화면의 출력 상태 표시입니다(PC 앱의 비트 퍼펙트 재생).
+// 플레이어 화면의 출력 상태 표시입니다. 누르면 「신호 경로」 창에서 소리가 거치는 길을 자세히 보여 줍니다.
 
-import { View } from 'react-native';
+import { useState } from 'react';
+import { Platform, Pressable } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { formatKhz } from '@/entities/music';
-import { AppText, Icon } from '@/shared/ui';
+import type { AudioFormat } from '@/entities/music';
+import { AppText, Icon, VisuallyHidden } from '@/shared/ui';
 
-import type { OutputInfo } from '../model/nativePlaylist';
+import { getAudioBridge } from '../model/nativePlaylist';
 import { usePlayerStore } from '../model/playerStore';
+import { DEFAULT_OUTPUT_LABEL, outputLabel, signalPath } from '../model/signalPath';
+import { SignalPathDialog } from './lazy';
 
-// 재생기가 알려 준 상태를 사람이 읽을 글로 바꿉니다. 비트 퍼펙트가 아니면 그 까닭을 알려 줍니다.
-export function outputLabel(output: OutputInfo): string {
-  if (output.bitPerfect) return `비트 퍼펙트 · ${formatKhz(output.deviceRate)}, ${output.fileBits}bit`;
-  const file = formatKhz(output.fileRate);
-  const device = formatKhz(output.deviceRate);
-  // 까닭 코드 → 안내 글 표입니다. 재생기(C 코드)가 보내는 코드와 맞춥니다.
-  const reasons: Record<string, string> = {
-    rate_unsupported: `장치가 ${file}를 지원하지 않아 ${device}로 변환 중`,
-    device_busy: '다른 앱이 장치를 쓰는 중이라 공유 모드로 재생 중',
-    exclusive_not_allowed: '소리 설정에서 독점 모드가 꺼져 있어 공유 모드로 재생 중',
-    exclusive_unavailable: '독점 모드를 쓸 수 없어 공유 모드로 재생 중',
-    rate_converted: `장치 형식이 ${device}라 ${file}를 변환 중`,
-    format_truncated: `장치가 ${output.fileBits}bit를 그대로 받지 못해 변환 중`,
-    simulated: '시험 출력',
-  };
-  // 표에 없는 코드가 와도 빈 글자 대신 일반 안내를 보여 줍니다.
-  return reasons[output.reason] ?? '변환을 거쳐 재생 중';
-}
-
-/** 재생기가 알려 준 실제 출력 상태를 그대로 보여 줍니다. 설정한 값이 아니라 실제 값이라는 점이 중요합니다. */
-export function OutputBadge() {
+/**
+ * 실제 출력 상태를 한 줄로 보여 줍니다. PC 앱의 비트 퍼펙트 재생기를 쓰면 재생기가 알려 준 실제 값을,
+ * 기본 출력이면 비트 퍼펙트를 보장하지 않는다는 안내를 보여 줍니다. format은 지금 곡의 원본 형식입니다.
+ */
+export function OutputBadge({ format }: { format: AudioFormat }) {
   const { theme } = useUnistyles();
   const output = usePlayerStore((s) => s.output);
-  // 기본 출력이거나 아직 상태를 받지 못했으면 아무것도 그리지 않습니다.
-  if (!output) return null;
+  const [open, setOpen] = useState(false);
+  // 한 번 연 뒤에는 창을 계속 그려 둡니다. 닫을 때 Modal이 초점을 이 단추로 돌려주게 하려는 것입니다.
+  const [opened, setOpened] = useState(false);
+  // 재생기 상태가 있으면 실제 값을, 없으면(기본 출력) 보장하지 않는다는 안내를 씁니다.
+  const label = output ? outputLabel(output) : DEFAULT_OUTPUT_LABEL;
+  const color = theme.colors.stage.textMuted;
   return (
-    <View style={styles.row}>
-      <Icon aria-hidden name={output.bitPerfect ? 'checkmark-circle' : 'alert-circle-outline'} size={14} color={theme.colors.stage.textMuted} />
-      <AppText variant="caption" tone="onStageMuted" style={styles.text}>{outputLabel(output)}</AppText>
-    </View>
+    <>
+      <Pressable
+        role="button"
+        // 단추의 이름은 보이는 글자에서 나오고, 누르면 무엇이 되는지는 VisuallyHidden으로 덧붙입니다.
+        onPress={() => {
+          setOpened(true);
+          setOpen(true);
+        }}
+        style={styles.row}
+      >
+        {/* 상태를 색만으로 나타내지 않도록 아이콘 모양도 바꿉니다. */}
+        <Icon aria-hidden name={output?.bitPerfect ? 'checkmark-circle' : 'alert-circle-outline'} size={14} color={color} />
+        <AppText variant="caption" tone="onStageMuted" style={styles.text}>{label}</AppText>
+        <VisuallyHidden>, 신호 경로 보기</VisuallyHidden>
+        <Icon aria-hidden name="information-circle-outline" size={14} color={color} />
+      </Pressable>
+      {opened ? (
+        <SignalPathDialog
+          visible={open}
+          // 어느 기기에서 재생하는지(웹·iOS·Android, PC 앱 여부)에 따라 해독 단계와 안내가 달라집니다.
+          path={signalPath(format, output, { platform: Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : 'web', desktop: getAudioBridge() != null })}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  // 누르는 칸의 높이를 32px로 두어 조작 크기 기준(24px)을 넘깁니다.
+  row: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: theme.spacing.xs, minHeight: 32 },
   text: { flexShrink: 1 },
 }));

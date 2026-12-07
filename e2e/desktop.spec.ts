@@ -153,6 +153,12 @@ test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생
   }).toPass({ timeout: 30_000 });
   // 실제 출력 상태를 표시합니다. 시험 출력에서는 비트 퍼펙트라고 말하지 않습니다.
   await expect(win.getByText(process.env.GAON_AUDIO_BACKEND === 'real' ? /^(비트 퍼펙트 ·|장치가 .*변환 중$|.*공유 모드로 재생 중$)/ : /^시험 출력$/)).toBeVisible();
+  // 출력 배지를 누르면 신호 경로 창이 재생기를 거치는 길(해독 → 장치 형식)을 보여 줍니다.
+  await win.getByRole('button', { name: /, 신호 경로 보기$/ }).click();
+  const signal = win.getByRole('dialog', { name: '신호 경로' });
+  await expect(signal.getByText('GAON 재생기 · 정수 샘플을 그대로 넘김')).toBeVisible();
+  await signal.getByRole('button', { name: '닫기' }).click();
+  await expect(signal).toBeHidden();
   // 재생기도 미디어 키와 운영체제 재생 표시를 쓰도록 Media Session에 곡과 상태를 알립니다.
   const session = () => win.evaluate(() => ({ title: navigator.mediaSession?.metadata?.title ?? '', state: navigator.mediaSession?.playbackState }));
   await expect(async () => {
