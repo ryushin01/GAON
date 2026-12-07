@@ -1,6 +1,6 @@
 # AGENTS.md — GAON
 
-이 저장소에서 일하는 AI 에이전트(Codex, Claude Code 등)를 위한 안내입니다. 자세한 내용은 [개발 가이드](docs/development.md), [CI · 배포](docs/ci-deploy.md), [로그인](docs/auth.md)에 있습니다. 운영 문서: [아키텍처](docs/ARCHITECTURE.md)·[운영 매뉴얼](docs/RUNBOOK.md)·[외부 연동](docs/INTEGRATION.md)·[디자인 시스템](docs/DESIGN_SYSTEM.md), 결정 기록 `docs/adr/`, 로드맵 `ROADMAP.md`, 보안 `SECURITY.md`.
+이 저장소에서 일하는 AI 에이전트(Codex, Claude Code 등)를 위한 안내입니다. 자세한 내용은 [개발 가이드](docs/development.md), [CI · 배포](docs/ci-deploy.md), [로그인](docs/auth.md)에 있습니다. 운영 문서: [아키텍처](docs/ARCHITECTURE.md)·[API](docs/API.md)·[운영 매뉴얼](docs/RUNBOOK.md)·[외부 연동](docs/INTEGRATION.md)·[디자인 시스템](docs/DESIGN_SYSTEM.md)·[시퀀스 다이어그램](docs/sequence-diagrams.md), 결정 기록 `docs/adr/`, 로드맵 `ROADMAP.md`, 보안 `SECURITY.md`.
 
 ## 1. 프로젝트 개요
 
@@ -68,6 +68,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 - **시각 회귀:** 기준 이미지(`e2e/__screenshots__`)는 Linux CI 결과물만 씁니다(macOS에서는 비교를 건너뛰고 axe만 봄). 화면을 일부러 바꿨으면 CI 실패 리포트의 결과물로 바꿉니다(`docs/ci-deploy.md#시각-회귀`).
 
 - **오프라인 대체:** 카탈로그를 받지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) `public/offline-media/` 스냅숏(카탈로그 전체, 그림, 데모 곡 FLAC 2개)으로 넘어가고 「오프라인 데모」 안내(`role="status"`)를 띄웁니다. iOS·Android는 카탈로그만 번들에 넣습니다. 카탈로그를 바꾸면 `pnpm media:generate` 뒤 `pnpm media:snapshot`으로 스냅숏을 다시 만듭니다. 자세한 내용은 `docs/development.md`.
+- `pnpm test`의 두 테스트(SEO 그림, 데모 커버 색)는 Python(numpy·soundfile·pillow)이 필요합니다. 없으면 그 둘만 실패합니다(`docs/development.md#자주-겪는-문제`).
 - CI의 `native-windows` 작업은 Windows에서 재생기를 컴파일·검사합니다. 재생기 코드가 바뀐 PR에서는 `오디오 장치 검사`(`audio-device.yml`, Windows 가상 장치 VB-CABLE)도 돕니다.
 - 그 밖: `pnpm test:desktop`(설치본 실행 검사, `GAON_EXECUTABLE` 필요), `pnpm test:native:device`(실제 출력 장치, 소리가 남), `pnpm fonts`(화면 글자가 바뀌면 다시 실행, 빠진 글자는 단위 테스트가 잡음), `pnpm screenshots`.
 - 새 화면은 `e2e/app.spec.ts`의 axe 검사 목록과 `e2e/offline.spec.ts`의 `SCREENS`에 더합니다. 포트폴리오라 외부(공개 미디어·Supabase·GitHub API)가 끊겨도 화면이 비거나 깨지면 안 됩니다.
@@ -77,6 +78,8 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 ## 5. 코드 스타일
 
 - ESLint(`eslint-config-expo`, 어드민 `admin/src`은 `eslint-plugin-jsx-a11y` recommended 추가). CSS는 Stylelint(`stylelint-config-standard`, `pnpm lint:css`). pre-commit(husky)이 스테이징 파일에만 lint-staged(eslint --fix, stylelint --fix)를 돌립니다. 색은 `shared/config/theme.ts` 토큰으로만 씁니다. 아이콘은 `shared/ui`의 `Icon`으로 그리고 `@expo/vector-icons`에서 직접 가져오지 않습니다(새 아이콘은 `scripts/subset-icons.py`).
+- **공용 도우미를 먼저 씁니다:** 뒤로 가기 `goBackOr`·초점 옮기기 `focusNode`·자릿수 채우기 `zeroPad`(`shared/lib`), 큐 끝 판단 `useAtQueueEnd`(`features/player`), 어드민 폼 오류 `useFormErrors`·`errorsOf`와 링크 `routeLink`. `as` 단언으로 ref를 HTMLElement로 바꾸지 않습니다.
+- **주석:** 소스에는 신입 개발자용 설명 주석이 있습니다. 코드를 고치면 그 줄의 주석도 맞춥니다. JSX 자식 자리에는 `{/* */}`만 씁니다(`docs/development.md#코드-주석`).
 - **TypeScript strict:** `tsconfig.json`에 `strict: true`(`expo/tsconfig.base` 확장). `any`·`as` 단언·`@ts-ignore`를 피하고 외부 입력은 검증합니다.
 - **형식:** 표준과 다른 점: `prettier`는 설치돼 있지만 설정 파일과 format 스크립트가 없습니다. 주변 코드 모양을 따르고, 필요하면 `pnpm exec prettier --check <파일>`(기본 설정)로 확인합니다.
 - **접근성(WCAG 2.2·KWCAG 2.2):** 네이티브 요소 먼저, 텍스트 대비 4.5:1 이상, 키보드 조작과 보이는 초점, 조작 크기 24×24px 이상. 자동 검사는 Playwright + axe E2E(360px·1280px·다크)입니다. 표준과 다른 점: React Native 코드(`src`·`app`)는 DOM이 아니라 `eslint-plugin-jsx-a11y`를 쓸 수 없고, `eslint-plugin-react-native-a11y`는 옛 `accessibility*` 속성 기준이라 이 코드의 `role`·`aria-*`와 맞지 않아 쓰지 않으며 axe E2E로 검사합니다. 어드민(`admin/src`, React DOM)에는 `eslint-plugin-jsx-a11y` recommended를 씁니다. Storybook은 axe 애드온(`@storybook/addon-a11y`, 위반을 오류로)을 쓰고, CI는 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사해 위반이 있으면 실패합니다.

@@ -87,22 +87,137 @@ sequenceDiagram
     Note over 동기화,서버: 가져온 내 FLAC 파일은 올리지 않음
 ```
 
-## 3. 첫 화면과 스트리밍
+## 3. 첫 화면과 오프라인 대체
+
+앱은 화면 코드를 준비하는 동안 카탈로그를 먼저 요청하고, 받지 못하면 앱에 든 데모 카탈로그로 넘어갑니다.
 
 ```mermaid
 sequenceDiagram
     actor 사용자
-    participant 앱 as 앱 시작<br/>(_app/prefetch.ts)
-    participant 미디어 as 미디어 서버<br/>(catalog.json, FLAC, 앨범 아트)
+    participant 입구 as 앱 입구<br/>(index.ts → _app/prefetch.ts)
+    participant 카탈로그 as fetchCatalog<br/>(entities/music/api/catalog.ts)
+    participant 아폴로 as Apollo RestLink<br/>(shared/api, 처음 요청 때 받음)
+    participant 미디어 as 공개 미디어<br/>(catalog.json, FLAC, 앨범 아트)
+    participant 스냅숏 as 앱에 든 스냅숏<br/>(public/offline-media)
     participant 홈 as 홈 디스크 무대
-    participant 재생 as 재생기<br/>(웹·모바일: expo-audio)
 
-    앱->>미디어: prefetchCatalog (화면 코드를 받는 동안 먼저 요청)
-    미디어-->>앱: 카탈로그 (TanStack Query 캐시)
-    앱->>홈: 렌더링
-    홈->>미디어: 보이는 디스크의 앨범 아트만 요청
-    사용자->>홈: 곡 선택
-    홈->>재생: FLAC 주소
-    재생->>미디어: 스트리밍
-    재생-->>사용자: 재생 (출력은 운영체제 믹서를 거침)
+    입구->>카탈로그: prefetchCatalog (라우터보다 먼저)
+    카탈로그->>아폴로: restQuery(REMOTE_CATALOG)
+    아폴로->>미디어: GET /catalog.json (8초 제한)
+    alt 받음
+        미디어-->>카탈로그: 카탈로그
+        카탈로그->>카탈로그: parseRawCatalog → toCatalog(상대 경로를 주소로)
+    else 요청 실패 · 오류 응답 · 8초 초과 · 형식 오류
+        카탈로그->>스냅숏: readSnapshot
+        스냅숏-->>카탈로그: 데모 카탈로그 (snapshot: true)
+        Note over 카탈로그,홈: 화면 위에 「오프라인 데모」 안내(role="status")<br/>웹·PC 앱은 「빛」 1·2번 곡까지 앱 안의 주소로 재생
+    end
+    입구->>홈: 화면 렌더링 (useCatalog가 먼저 보낸 요청을 이어받음)
+    홈->>미디어: 가운데 디스크 이미지만 먼저 요청 (priority high)
+    미디어-->>홈: 이미지 도착 → markFirstImage
+    홈->>미디어: 옆 디스크와 아래 구역의 이미지 (4초가 지나면 기다리지 않고 요청)
+    Note over 카탈로그: 스냅숏을 보여 주는 동안은 1분마다,<br/>공개 카탈로그는 1시간마다 다시 받을 수 있음(staleTime)
+```
+
+## 4. 곡 고르기와 재생 큐
+
+큐를 바꾸는 작업은 한 줄(`serial`)로 세워 하나씩 실행합니다. 주소를 구하느라 기다리는 사이에 다른 곡을 눌러도 마지막에 누른 곡만 재생됩니다.
+
+```mermaid
+sequenceDiagram
+    actor 사용자
+    participant 목록 as 곡 목록<br/>(widgets/track-list)
+    participant 엔진 as 재생 엔진<br/>(features/player/model/engine.ts)
+    participant 저장소 as 기기 저장소<br/>(entities/library, 내 FLAC·오프라인 저장)
+    participant 재생기 as 재생기<br/>(expo-audio 또는 비트 퍼펙트 재생기)
+    participant 스토어 as usePlayerStore
+    participant 화면 as 미니 플레이어·플레이어
+
+    사용자->>목록: 곡 A 누름
+    목록->>엔진: playTracks(목록, A)
+    엔진->>엔진: 번호표 ticket = ++request, serial 줄에 세움
+    사용자->>목록: 곧바로 곡 B 누름
+    목록->>엔진: playTracks(목록, B) (번호표가 하나 더 늘어남)
+    엔진->>저장소: A 큐의 곡마다 playableUri (저장한 파일이 있으면 그 주소, 없으면 스트리밍 주소)
+    저장소-->>엔진: 주소들
+    엔진->>엔진: ticket ≠ request → A 요청은 버림
+    엔진->>저장소: B 큐의 주소 구하기
+    저장소-->>엔진: 주소들
+    엔진->>재생기: clear → add(주소…) → skipTo(B의 위치) → play
+    엔진->>스토어: queue, index, currentTime 0, error 없음
+    엔진->>저장소: releaseAudioUris(큐의 곡) — 큐에 없는 곡의 재생 주소를 놓음
+    재생기-->>엔진: playlistStatusUpdate (0.25초마다)
+    엔진->>스토어: playing, currentTime, duration
+    스토어-->>화면: 필요한 값만 골라 구독한 컴포넌트만 다시 그림
+    재생기-->>엔진: trackChanged (다음 곡으로 넘어감)
+    엔진->>스토어: index
+    엔진->>저장소: 최근 재생에 더함 (보관함 동기화가 30초 모아 올림)
+```
+
+웹 재생기는 곡 파일을 받지 못해도 오류를 내지 않아, 엔진이 "재생을 요청했는데 재생도 받기도 아닌 상태"를 보고 「곡을 불러오지 못했습니다…」를 알립니다(`role="alert"`).
+
+## 5. 오프라인 저장
+
+좋아요·플레이리스트의 스트리밍 곡을 기기에 저장합니다. 한꺼번에 받으면 재생 중인 스트리밍이 끊길 수 있어 한 곡씩 받습니다.
+
+```mermaid
+sequenceDiagram
+    actor 사용자
+    participant 버튼 as SaveOfflineButton<br/>(features/save-offline)
+    participant 작업 as saveOffline · work
+    participant 보관함 as useLibraryStore<br/>(offlineTracks, fileTrash)
+    participant 저장소 as 기기 저장소<br/>(앱: 문서 폴더, 웹·PC: IndexedDB)
+    participant 미디어 as 공개 미디어
+
+    사용자->>버튼: 오프라인 저장
+    버튼->>작업: saveOffline(아직 저장하지 않은 곡)
+    작업->>작업: 받을 줄(queue)에 더함, 실패 기록 지움
+    loop 줄의 맨 앞 곡부터 하나씩
+        작업->>보관함: trashFiles(곡) — 받는 도중 앱이 꺼지면 다음에 켤 때 지우도록
+        작업->>미디어: FLAC 받기
+        미디어-->>저장소: 파일 저장
+        작업->>미디어: 앨범 아트 받기 (실패해도 계속)
+        alt 다 받음
+            작업->>보관함: addOfflineTrack(곡) — 지울 목록에서 뺌
+        else 사용자가 멈춤
+            작업->>저장소: 받다 만 파일 지움
+        else 실패 (인터넷 · 저장 공간 부족)
+            작업->>작업: failed에 까닭 기록
+            작업->>저장소: 받다 만 파일 지움
+        end
+    end
+    버튼-->>사용자: 요약 글자 갱신, 시작과 끝·실패만 화면 낭독기에 알림
+    Note over 보관함,저장소: 저장한 곡을 지울 때 재생 목록에 있는 곡의 파일은<br/>큐에서 빠질 때까지 지우기를 미룸(재생이 끊기지 않게)
+```
+
+## 6. 어드민 편집에서 앱까지
+
+어드민에서 고친 카탈로그는 게시본으로 남고, 웹 배포가 그 게시본으로 공개 미디어의 `catalog.json`을 다시 만듭니다. 앱은 지금처럼 정적 파일만 읽습니다.
+
+```mermaid
+sequenceDiagram
+    actor 관리자
+    participant 어드민 as 운영 어드민<br/>(admin/, AdminRepository)
+    participant DB as Supabase<br/>(catalog_items, chart_entries, catalog_publications)
+    participant 배포 as deploy-media.yml<br/>(main 푸시 · 6시간마다 · 수동)
+    participant 검사 as scripts/catalog-publication.mjs
+    participant 페이지 as GitHub Pages<br/>(/GAON/media/catalog.json)
+    participant 앱 as 설치한 앱 · 웹 데모
+
+    관리자->>어드민: 가수·앨범·곡 수정, 숨김, TOP 100 순서
+    어드민->>DB: upsert · admin_save_chart (관리자만, RLS)
+    관리자->>어드민: 게시
+    어드민->>어드민: buildPublicCatalog (숨긴 항목 빼기, 순위·변동 계산)
+    어드민->>DB: admin_publish_catalog(catalog, summary)
+    DB-->>어드민: 게시본 번호
+    배포->>DB: 마지막 게시본 읽기 (공개용 키)
+    alt 예약 실행인데 새 게시본이 없음
+        배포-->>배포: 배포하지 않음
+    else
+        배포->>검사: 게시본의 형식과 음원·그림이 공개 미디어에 있는지 확인
+        검사-->>배포: catalog.json (없는 음원의 곡·앨범은 뺌)
+        배포->>페이지: 웹 데모·어드민 데모·미디어 배포
+        앱->>페이지: GET catalog.json
+    end
+    Note over 어드민: 공개 데모(ADMIN_DEMO=1)는 Supabase 대신 이 브라우저의 localStorage에만 저장하고<br/>앱에는 반영되지 않음
 ```

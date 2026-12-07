@@ -2,12 +2,20 @@ import { expect, type Page, test } from '@playwright/test';
 
 /**
  * README 화면 촬영 (pnpm screenshots). 결과: docs/images/*.jpg
- * 먼저 가상 음원을 만들고 웹을 빌드합니다: python scripts/generate-media.py public-media && EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web
+ * 먼저 가상 음원을 만들고 웹과 어드민 데모를 빌드합니다:
+ *   python scripts/generate-media.py public-media && EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web && pnpm build:admin:demo
  * 곡·가수는 모두 가상 데이터입니다. 평소 E2E에는 들어가지 않습니다(SCREENSHOTS=1일 때만 프로젝트가 생김).
  */
 const OUT = 'docs/images';
 
 const homeReady = (page: Page) => page.getByRole('heading', { name: '빛 (The Light)', level: 2 });
+
+/** 홈의 인트로(숫자가 100까지 오른 뒤 흐려짐)가 다 끝난 뒤에 찍습니다. 끝나기 전에는 메뉴 자리에 「재생 준비 중」이 보입니다. */
+async function introDone(page: Page) {
+  await expect(homeReady(page)).toBeVisible();
+  await expect(page.getByText('재생 준비 중')).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(800);
+}
 
 async function shoot(page: Page, name: string) {
   // 음원을 받는 화면은 네트워크가 쉬지 않으므로 5초까지만 기다립니다.
@@ -43,7 +51,7 @@ test.describe('넓은 화면', () => {
   test('홈·TOP 100·플레이어·곡 정보', async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto('/');
-    await expect(homeReady(page)).toBeVisible();
+    await introDone(page);
     await shoot(page, 'home');
 
     await page.goto('/chart');
@@ -57,6 +65,17 @@ test.describe('넓은 화면', () => {
 
     await page.goto('/track/bit-1');
     await shoot(page, 'track');
+
+    await page.goto('/album/bit');
+    await expect(page.getByRole('heading', { name: '빛 (The Light)', level: 1 })).toBeVisible();
+    await shoot(page, 'album');
+
+    await page.goto('/search');
+    await page.getByRole('searchbox').fill('ㅂ');
+    await expect(page.getByRole('heading', { name: /^곡 \d+개$/ })).toBeVisible();
+    // 입력 칸의 초점 테두리가 찍히지 않게 초점을 뗍니다.
+    await page.getByRole('searchbox').blur();
+    await shoot(page, 'search');
   });
 });
 
@@ -81,7 +100,7 @@ test.describe('모바일', () => {
   test('홈·TOP 100·플레이어·보관함', async ({ page }) => {
     test.setTimeout(180_000);
     await page.goto('/');
-    await expect(homeReady(page)).toBeVisible();
+    await introDone(page);
     await shoot(page, 'mobile-home');
 
     await page.goto('/chart');
@@ -96,5 +115,66 @@ test.describe('모바일', () => {
     await page.goto('/library');
     await page.getByRole('button', { name: /내 FLAC/ }).click({ timeout: 5000 }).catch(() => {});
     await shoot(page, 'mobile-library');
+  });
+});
+
+/** 운영 어드민 공개 데모(dist-admin, /GAON/admin/)의 화면입니다. 데모 관리자로 들어가 찍습니다. */
+const ADMIN = 'http://localhost:8094/GAON/admin/';
+
+/** 차례로 떠오르는 등장 효과(최대 약 2초)가 끝난 뒤에 찍습니다. */
+async function shootAdmin(page: Page, name: string) {
+  await page.waitForTimeout(2200);
+  await shoot(page, name);
+}
+
+async function enterAdmin(page: Page) {
+  await page.goto(ADMIN);
+  await page.getByRole('button', { name: '관리자로 둘러보기' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('카탈로그');
+}
+
+test.describe('운영 어드민', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('입장·대시보드·카탈로그·TOP 100·사용자·게시', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto(ADMIN);
+    await expect(page.getByRole('button', { name: '관리자로 둘러보기' })).toBeVisible();
+    await shootAdmin(page, 'admin-entry');
+
+    await enterAdmin(page);
+    await shootAdmin(page, 'admin-dashboard');
+
+    await page.goto(`${ADMIN}catalog/`);
+    await expect(page.getByRole('table')).toBeVisible();
+    await shootAdmin(page, 'admin-catalog');
+
+    await page.goto(`${ADMIN}chart/`);
+    await expect(page.getByRole('list', { name: 'TOP 100 순위' })).toBeVisible();
+    await shootAdmin(page, 'admin-chart');
+
+    await page.goto(`${ADMIN}users/`);
+    await expect(page.getByRole('table')).toBeVisible();
+    await shootAdmin(page, 'admin-users');
+
+    await page.goto(`${ADMIN}publish/`);
+    await expect(page.getByRole('heading', { name: '게시 기록' })).toBeVisible();
+    await shootAdmin(page, 'admin-publish');
+  });
+});
+
+test.describe('운영 어드민(모바일)', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+
+  test('입장·카탈로그', async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.goto(ADMIN);
+    await expect(page.getByRole('button', { name: '관리자로 둘러보기' })).toBeVisible();
+    await shootAdmin(page, 'admin-mobile-entry');
+
+    await enterAdmin(page);
+    await page.goto(`${ADMIN}catalog/`);
+    await expect(page.getByRole('table')).toBeVisible();
+    await shootAdmin(page, 'admin-mobile-catalog');
   });
 });

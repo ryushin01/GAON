@@ -236,3 +236,25 @@ Expo SDK가 버전을 정하는 패키지(`expo*`, `jest-expo`, `react`, `react-
 - 입력 오류는 `FieldError`로 보여 주고 입력 칸의 `aria-describedby`·`aria-errormessage`로 연결합니다. 빈 칸은 잘못된 값이 아니라 `aria-invalid`를 붙이지 않습니다. 오류 문구에는 원인과 고치는 방법을 씁니다.
 - 화면을 그리다 오류가 나면 루트의 `ErrorBoundary`(`src/_app/RouteError.tsx`)가 다시 시도와 홈으로 가기를 보여 줍니다.
 - 슬라이스는 공개 API(`index.ts`)로만 가져옵니다.
+
+## 코드 주석
+
+소스(`src`, `app`, `admin/src`, `electron`)에는 신입 프론트엔드 개발자가 읽고 따라올 수 있게 쓴 설명 주석이 있습니다(1.5.8).
+
+- 파일 맨 위: 이 파일이 무엇을 하고 왜 있는지. 플랫폼별로 나뉜 파일(`.ts`·`.web.ts`)은 짝이 되는 파일을 알려 줍니다.
+- 함수·타입 위: 무엇을, 왜. 내보내는 것은 편집기에서 보이도록 `/** */`로 씁니다.
+- 줄 위: 그 문법이 무엇이고 왜 이렇게 썼는지(예: `useEffectEvent`, `useSyncExternalStore`, 번호표로 옛 작업 버리기). 겪었던 문제와 숫자의 까닭은 꼭 남깁니다.
+- 주석은 번들과 글꼴에 들어가지 않습니다. 빌드가 주석을 지우고, `pnpm fonts`는 문자열과 JSX 글자만 셉니다(`scripts/build-fonts.mjs`). 주석을 고친 뒤 글꼴을 다시 만들 필요가 없습니다.
+- JSX의 자식 자리에는 `//` 주석을 쓸 수 없어 `{/* */}`로 씁니다(`//`로 쓰면 그 글자가 화면에 그려집니다). 속성 사이에는 `//`를 쓸 수 있습니다.
+- 생성 파일(`src/shared/ui/iconGlyphs.ts`)과 가져온 코드(`admin/vendor/singularity`)는 손대지 않습니다.
+
+## 자주 겪는 문제
+
+| 증상 | 원인과 해결 |
+| --- | --- |
+| `pnpm test`에서 `seo.test.ts`·`offlineMedia.test.ts`만 실패하고 `No module named 'numpy'`·`'PIL'`이 보임 | 두 테스트는 Python으로 그림을 만들고 색을 잽니다. `python3`에 numpy·soundfile·pillow가 없을 때입니다. 가상 환경을 만들어(`python3 -m venv .venv-tools && .venv-tools/bin/pip install numpy soundfile pillow`) `PATH` 앞에 두거나 `PYTHON=…`으로 알려 줍니다 |
+| 커밋할 때 `eslint --fix`가 실패 | pre-commit(lint-staged)은 스테이징한 파일만 검사합니다. `pnpm lint`는 `src`·`app`·`admin`만 보므로 `electron/`·`scripts/`의 오류는 커밋할 때 처음 드러납니다. `pnpm exec eslint <파일>`로 확인합니다 |
+| `pnpm lint:fsd`가 `shared-lib-grouping`으로 실패 | `shared/lib` 바로 아래의 모듈이 15개를 넘었습니다. 관련된 것끼리 폴더로 묶습니다(예: `shared/lib/navigation`) |
+| 어드민 `App.test.tsx`의 "곡 폼은…" 테스트가 가끔 실패 | 초점 이동을 다음 프레임에 확인하는 테스트라 병렬 실행이 느릴 때 흔들립니다. 그 파일만 다시 돌리면 통과합니다(`pnpm exec jest --config admin/jest.config.js admin/src/app/App.test.tsx`) |
+| 시각 회귀가 macOS에서 건너뜀 | 기준 이미지는 Linux CI 결과물만 씁니다. 화면을 바꿨으면 CI 실패 리포트의 이미지로 바꿉니다([CI · 배포](ci-deploy.md#시각-회귀)) |
+
