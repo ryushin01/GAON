@@ -12,6 +12,10 @@
 - 수정: `electron/native-audio.cjs`가 `Buffer`를 가져오지 않고 써서 이 파일을 커밋할 때 ESLint(`no-undef`)에 막히던 문제. `node:buffer`에서 가져옴
 - 제거: 쓰이지 않던 `QualityBadge`의 `raised` 속성과 빈 스타일
 - 화면과 동작은 그대로임(`pnpm check` 20단계 통과, 웹 첫 묶음 486.37 kB / 486.7 kB)
+- 문서: `docs/API.md` 추가(공개 미디어의 `catalog.json` 모양, Supabase 표·함수, PC 앱 IPC 채널). `docs/DESIGN_SYSTEM.md`를 앱·어드민의 색·글자·간격 토큰 표와 공용 컴포넌트·접근성 기준으로 다시 씀. `docs/ARCHITECTURE.md`에 재생 구조·상태와 저장·첫 묶음 절, `docs/development.md`에 코드 주석 규칙과 자주 겪는 문제 표 추가
+- 문서 수정: README 문서 표에 빠져 있던 문서 8개 링크와 프로젝트 구조(`admin/`·`supabase/`·`public/`), "어드민 블랙홀을 CSS·SVG로 그렸다"는 모순된 문장, `docs/ci-deploy.md`의 변경 기록 형식 예시(실제 형식과 다름)·빠진 워크플로(`audio-device.yml`, 6시간마다 도는 게시본 반영)·공개 미디어 크기(약 630MB → 약 650MB), ADR-001에 "이후 변경", `ROADMAP.md`에 고도화 후보
+- 문서: 시퀀스 다이어그램 3번을 "첫 화면과 오프라인 대체"로 고치고 4(곡 고르기와 재생 큐)·5(오프라인 저장)·6(어드민 편집에서 앱까지) 추가
+- 문서: README 핵심 화면 20장을 다시 찍음(앱 12장, 어드민 8장). 앨범·검색·어드민 사용자·게시 화면을 더하고, `pnpm screenshots`가 어드민 화면도 찍으며 홈은 인트로가 끝난 뒤에 찍도록 고침
 
 ## 1.5.7 - 2026-12-07
 

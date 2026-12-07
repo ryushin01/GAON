@@ -65,6 +65,6 @@ export default defineConfig({
     { command: 'node scripts/serve-media.mjs public-media 8787', url: 'http://localhost:8787/catalog.json', reuseExistingServer: true },
     ...(PAGES ? [{ command: 'node scripts/serve-web.mjs dist-pages 8082 /GAON', url: 'http://localhost:8082/GAON/', reuseExistingServer: true }] : []),
     ...(VISUAL ? [{ command: 'node scripts/serve-web.mjs storybook-static 6007', url: 'http://localhost:6007/iframe.html', reuseExistingServer: true }] : []),
-    ...(ADMIN || VISUAL ? [{ command: 'node scripts/serve-web.mjs dist-admin 8094 /GAON/admin', url: 'http://localhost:8094/GAON/admin/', reuseExistingServer: true }] : []),
+    ...(ADMIN || VISUAL || process.env.SCREENSHOTS === '1' ? [{ command: 'node scripts/serve-web.mjs dist-admin 8094 /GAON/admin', url: 'http://localhost:8094/GAON/admin/', reuseExistingServer: true }] : []),
   ],
 });

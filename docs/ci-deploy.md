@@ -5,15 +5,16 @@
 | 파일 | 실행 시점 | 내용 |
 |---|---|---|
 | `ci.yml` | `main` 푸시, PR(문서만 바뀌면 건너뜀) | `pnpm check`(lint, 타입 검사, 단위 테스트·커버리지, Storybook, 재생기, 웹·Pages·어드민 빌드 E2E, 오프라인 E2E, Lighthouse, 번들 크기, 시각 회귀·Storybook axe)와 Windows 재생기 검사(`native-windows`) |
-| `deploy-media.yml` | `main` 푸시(앱·미디어 변경), 수동 | 카탈로그와 FLAC, 웹 데모를 GitHub Pages에 배포 |
+| `deploy-media.yml` | `main` 푸시(앱·어드민·미디어 변경), 6시간마다(새 게시본이 있을 때만 배포), 수동 | 카탈로그와 FLAC, 웹 데모, 어드민 데모를 GitHub Pages에 배포. 운영 어드민의 마지막 게시본이 있으면 `catalog.json`에 반영 |
 | `desktop.yml` | `v*` 태그, 수동 | Windows·macOS 설치본 빌드, 설치본 실행 검사, 아티팩트 업로드, 태그일 때 GitHub Release 공개 |
+| `audio-device.yml` | 재생기 코드가 바뀐 PR, 수동 | Windows 러너에 가상 출력 장치(VB-CABLE)를 설치해 WASAPI 독점·갭리스·형식 바꾸기를 실제 장치 경로로 검사 |
 
 ## CI 검사·리포트·캐시
 
 - `check` 작업은 준비(설치·캐시) 뒤 `pnpm check`(`scripts/check.mjs`) 하나만 부릅니다. 로컬에서 같은 명령으로 같은 검사를 돌립니다. CodeQL(기본 설정)과 `native-windows`는 따로 돕니다.
 - 실행 요약(`$GITHUB_STEP_SUMMARY`)에 단계별 시간, 커버리지 표, Lighthouse 점수가 남습니다. 실패했을 때만 Playwright 리포트·차이 이미지·Lighthouse 결과를 아티팩트(`check-report-*`, 7일 보관)로 올립니다.
 - 캐시: pnpm 저장소(setup-node), pip, 미디어 생성물(`public-media`, 생성 스크립트 해시가 열쇠라 바뀌지 않으면 약 5분 걸리는 생성을 건너뜀, `deploy-media.yml`·`desktop.yml`도 같은 방식), Metro·Expo·Vite·Jest 캐시(실행마다 새로 저장, 가장 가까운 것을 받음), Playwright 브라우저, electron-builder·Electron(`desktop.yml`). 원격 빌드 캐시(EAS 등)는 쓰지 않습니다.
-- 같은 PR에 새로 푸시하면 이전 실행을 멈춥니다(`concurrency`). 문서(`**.md`, `docs/**`)만 바꾼 커밋은 CI를 건너뜁니다.
+- 같은 PR에 새로 푸시하면 이전 실행을 멈춥니다(`concurrency`). 문서(`**.md`, `docs/**`)만 바꾼 커밋은 CI를 건너뜁니다. `main` 보호 규칙에 필수 검사가 없어 문서만 바꾼 PR도 병합이 막히지 않습니다(필수 검사를 켜게 되면 `paths-ignore`를 빼고 작업 안에서 건너뛰도록 바꿔야 합니다).
 - 웹 빌드(`dist`)는 한 번 만들어 E2E·오프라인·Lighthouse·번들 크기·시각 회귀가 함께 씁니다.
 
 ### 시각 회귀
@@ -32,7 +33,7 @@
 
 설치한 앱은 `https://ryushin01.github.io/GAON/media`에서 카탈로그와 FLAC을 받습니다. 첫 배포 전에 저장소의 **Settings → Pages → Source**를 **GitHub Actions**로 지정합니다. 이 주소에 닿지 못하면 설치본과 웹 데모는 앱에 든 데모 카탈로그로 화면을 보여 주고, 앱에 든 데모 곡과 내 FLAC을 재생합니다([오프라인 데모](development.md#오프라인-데모)).
 
-미디어가 약 630MB라 Pages 동기화가 기본 제한인 10분을 넘기는 일이 잦아, `deploy-pages`의 제한 시간을 30분으로 늘려 두었습니다. 그래도 실패하면 **Re-run failed jobs**보다 워크플로를 새로 실행하는 편이 낫습니다. 시간 초과로 취소된 배포를 같은 커밋으로 다시 실행하면 곧바로 취소되는 경우가 있었습니다. `pnpm-workspace.yaml`처럼 감시 경로 밖의 파일만 바꾸면 자동으로 돌지 않으니, 필요하면 직접 실행합니다.
+미디어가 약 650MB라 Pages 동기화가 기본 제한인 10분을 넘기는 일이 잦아, `deploy-pages`의 제한 시간을 30분으로 늘려 두었습니다. 그래도 실패하면 **Re-run failed jobs**보다 워크플로를 새로 실행하는 편이 낫습니다. 시간 초과로 취소된 배포를 같은 커밋으로 다시 실행하면 곧바로 취소되는 경우가 있었습니다. `pnpm-workspace.yaml`처럼 감시 경로 밖의 파일만 바꾸면 자동으로 돌지 않으니, 필요하면 직접 실행합니다.
 
 ## PC 설치본
 
@@ -41,7 +42,7 @@
 ### 새 버전 공개
 
 1. `package.json`과 `app.json`의 `version`을 함께 올립니다.
-2. `CHANGELOG.md`에 `## [0.2.0](https://github.com/ryushin01/GAON/releases/tag/v0.2.0) - 날짜` 형식으로 변경 내용을 적고 `main`에 올립니다.
+2. `CHANGELOG.md` 맨 위에 `## 0.2.0 - 2026-01-01` 형식의 제목으로 변경 내용을 적고(링크 없이, 추가·변경·수정으로 나누지 않고 목록 하나), README의 버전 배지도 맞춰 PR로 `main`에 올립니다.
 3. 같은 버전의 태그를 올립니다.
 
 ```bash

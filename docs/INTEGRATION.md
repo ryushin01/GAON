@@ -9,3 +9,6 @@
 
 - Supabase 마이그레이션은 `supabase/migrations`(보관함 `20261110000000_libraries.sql`, 어드민 `20261127000000_admin.sql`)이며 SQL Editor에서 직접 실행합니다.
 - 외부(공개 미디어·Supabase·GitHub API)가 끊겨도 화면이 비거나 깨지면 안 되고, 오프라인 E2E가 이를 검사합니다.
+
+- 이 저장소가 직접 정의한 주소와 모양(공개 미디어의 `catalog.json`, Supabase 표·함수, PC 앱 IPC)은 [API](API.md)에, 흐름은 [시퀀스 다이어그램](sequence-diagrams.md)에 있습니다.
+- GitHub REST API는 Apollo Client(RestLink)로 부릅니다(`src/shared/api/github.ts`·`releases.ts`). 응답은 받은 뒤 모양을 확인하고, 1MB가 넘어 잘린 Gist 파일은 원본 주소로 다시 받습니다.

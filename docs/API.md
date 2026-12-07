@@ -1,0 +1,141 @@
+# API
+
+GAON에는 직접 띄우는 서버가 없습니다. 대신 이 저장소가 정의하고 다른 쪽이 불러 쓰는 "약속된 주소와 모양"이 세 군데 있습니다. 화면 코드를 고치다가 이 모양을 바꾸면 설치된 앱·배포 워크플로·운영 DB가 함께 영향을 받으므로 여기에 모아 둡니다.
+
+| 구분 | 제공하는 곳 | 불러 쓰는 곳 |
+| --- | --- | --- |
+| [공개 미디어](#1-공개-미디어-정적-파일) | GitHub Pages(`deploy-media.yml`) | 설치한 앱·웹 데모·PC 앱, 어드민 게시 |
+| [Supabase 표와 함수](#2-supabase-표와-함수) | `supabase/migrations/*.sql` | 앱(보관함 동기화, 계정 삭제), 운영 어드민, 배포 워크플로 |
+| [PC 앱 IPC](#3-pc-앱-ipc-preload-브리지) | `electron/main.cjs`, `electron/native-audio.cjs` | 화면(`window.gaonAudio`, `window.gaonAuth`) |
+
+GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연동](INTEGRATION.md)에 있습니다.
+
+## 1. 공개 미디어 (정적 파일)
+
+기준 주소: `https://ryushin01.github.io/GAON/media` (`EXPO_PUBLIC_MEDIA_BASE_URL`로 바꿈, 로컬은 `pnpm media:serve` → `http://localhost:8787`)
+
+| 경로 | 내용 |
+| --- | --- |
+| `GET /catalog.json` | 카탈로그 전체(가수·앨범·곡·가사·순위) |
+| `GET /audio/<곡 id>.flac` | 24bit FLAC(88.2·96·192kHz) |
+| `GET /art/<앨범 id>.jpg` | 앨범 커버 |
+| `GET /disc/<앨범 id>.webp` | CD 윗면 라벨(없는 앨범은 커버를 씀) |
+
+인증은 없고 모두 읽기 전용입니다. 앱은 `catalog.json`을 8초 안에 받지 못하면 앱에 든 스냅숏(`public/offline-media/`)으로 넘어갑니다.
+
+### `catalog.json`의 모양
+
+```jsonc
+{
+  "version": 1,
+  "artists": [{ "name": "유신", "role": "싱어송라이터" }],
+  "albums": [
+    {
+      "id": "bit",                 // 영문 소문자·숫자·붙임표
+      "title": "빛 (The Light)",
+      "artists": ["유신"],
+      "albumType": "싱글",
+      "genre": "발라드",
+      "agency": "가온 레코즈",
+      "released": "2026-10-24",    // YYYY-MM-DD
+      "artPath": "art/bit.jpg",    // 기준 주소에 붙이는 상대 경로
+      "discPath": "disc/bit.webp", // 선택
+      "trackIds": ["bit-1", "bit-2", "bit-3"]
+    }
+  ],
+  "tracks": [
+    {
+      "id": "bit-1",
+      "albumId": "bit",
+      "title": "빛 (The Light)",
+      "artists": ["유신"],
+      "featuring": [],
+      "albumTitle": "빛 (The Light)",
+      "genre": "발라드",
+      "released": "2026-10-24",
+      "trackNumber": 1,
+      "isTitleTrack": true,
+      "lyricists": ["유신"],
+      "composers": ["유신"],
+      "arrangers": ["한결"],
+      "durationSec": 30.0,
+      "sampleRate": 96000,
+      "bitDepth": 24,
+      "channels": 2,
+      "fileSize": 5788343,            // 바이트
+      "audioPath": "audio/bit-1.flac", // audio/<이름>.flac만
+      "artPath": "art/bit.jpg",
+      "discPath": "disc/bit.webp",     // 선택
+      "likes": 43327,
+      "lyrics": [{ "t": 2.0, "text": "닫힌 창틈으로 새어 든 아침" }], // t는 초
+      "rank": 1,          // 순위 밖이면 null
+      "isNew": false,
+      "rankChange": 0     // 지난 순위 − 이번 순위
+    }
+  ],
+  "bundledAudio": ["audio/bit-1.flac"] // 스냅숏에만: 앱 빌드에 음원까지 든 곡
+}
+```
+
+- `tracks`는 **순위순**입니다. 앱의 TOP 100은 `rank`가 있는 곡을 앞에서부터 읽습니다(`entities/music/api/catalog.ts`의 `chartTracks`).
+- 이 모양을 읽고 쓰는 곳은 넷입니다. 필드를 더하거나 바꾸면 **넷을 함께** 맞춥니다.
+  1. 만드는 곳: `scripts/generate-media.py`
+  2. 앱이 읽는 선택 목록: `src/entities/music/api/catalogQuery.ts`(여기에 없는 필드는 화면에 오지 않음)와 타입 `src/entities/music/model/types.ts`
+  3. 어드민의 검사 스키마: `admin/src/shared/api/schema.ts`(zod, 모르는 필드는 지우지 않고 넘김)
+  4. 배포 때 게시본 검사: `scripts/catalog-publication.mjs`
+- 바꾼 뒤에는 `pnpm media:generate` → `pnpm media:snapshot`으로 스냅숏도 다시 만듭니다.
+
+## 2. Supabase 표와 함수
+
+선택 기능(로그인, 보관함 동기화, 운영 어드민)에서만 씁니다. 키가 없는 빌드(공개 데모)는 이 절의 어느 것도 부르지 않습니다. 정의는 `supabase/migrations/`에 있고 운영 DB에는 SQL Editor로 직접 적용합니다([개발 가이드](development.md#운영-supabase에-적용하기)). 모든 표에 RLS가 켜져 있습니다.
+
+### 표
+
+| 표 | 내용 | 읽기 | 쓰기 |
+| --- | --- | --- | --- |
+| `libraries` | 사용자마다 보관함 한 줄(`user_id`, `data` jsonb 256KB 미만, `updated_at`) | 본인 | 본인 |
+| `admins` | 관리자 계정 목록(`user_id`) | 없음(함수로만 확인) | SQL Editor에서만 |
+| `catalog_items` | 편집 중인 카탈로그 항목(`kind` artist·album·track, `id`, `data` jsonb, `hidden`, `sort`) | 관리자 | 관리자 |
+| `chart_entries` | TOP 100(`rank` 1~100, `track_id`) | 관리자 | 함수 `admin_save_chart`로만 |
+| `catalog_publications` | 게시본(`id`, `published_at`, `catalog` jsonb 4MB 미만, `summary`) | **누구나** | 함수 `admin_publish_catalog`로만 |
+
+게시본을 누구나 읽을 수 있는 까닭: 배포 워크플로가 공개용(publishable) 키만으로 마지막 게시본을 받아 `catalog.json`을 만들기 때문입니다. 게시본에는 공개 카탈로그와 같은 내용만 들어갑니다.
+
+### 함수(RPC)
+
+| 함수 | 부르는 곳 | 하는 일 |
+| --- | --- | --- |
+| `delete_my_account()` | 앱 설정 화면(`_pages/settings/model/signIn.ts`) | 로그인한 본인의 계정과 보관함을 지움 |
+| `admin_is_admin()` → boolean | 어드민 로그인·세션 확인 | 지금 사용자가 `admins`에 있는지 |
+| `admin_save_chart(track_ids text[])` | 어드민 TOP 100 저장 | 순위를 통째로 바꿈(최대 100곡) |
+| `admin_rename_artist(old_name, new_name, new_data)` | 어드민 가수 이름 바꾸기 | 가수와, 앨범·곡에 적힌 이름을 한 거래로 바꿈 |
+| `admin_publish_catalog(catalog, summary)` → bigint | 어드민 게시 | 게시본을 남기고 번호를 돌려줌 |
+| `admin_list_members()` | 어드민 사용자 화면 | 사용자와 마지막 동기화 시각·보관함 |
+
+`admin_*` 함수는 안에서 관리자인지 확인하고 아니면 거절합니다(PostgreSQL 오류 코드 `42501`, 어드민은 "관리자 권한이 없습니다"로 안내). 어드민 화면 코드는 이 표·함수를 직접 부르지 않고 `admin/src/shared/api/repository.ts`의 `AdminRepository`(데모 구현과 Supabase 구현이 같은 모양)만 씁니다.
+
+## 3. PC 앱 IPC (preload 브리지)
+
+PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js에 닿지 못하고, `electron/preload.cjs`가 내준 두 객체로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 모두 검사합니다.
+
+### `window.gaonAudio` (재생기 실행 파일이 있을 때만)
+
+| 화면이 부르는 함수 | IPC 채널 | 검사 | 하는 일 |
+| --- | --- | --- | --- |
+| `prepareUrl(url)` → 파일 이름 | `audio:prepareUrl`(invoke) | 허용한 미디어 주소로 시작하는지 | 캐시에 받고 `<sha256>.flac` 이름을 돌려줌 |
+| `prepareBytes(bytes)` → 파일 이름 | `audio:prepareBytes`(invoke) | 받은 내용이 FLAC인지 | 내 FLAC·앱에 든 데모 곡을 캐시에 넣음 |
+| `load(name)` | `audio:load` | 캐시 파일 이름 모양인지 | 재생기에 `load <경로>` |
+| `next(name \| null)` | `audio:next` | 캐시 파일 이름 모양인지 | 이어 재생할 다음 곡을 알림(갭리스), null이면 지움 |
+| `play()` · `pause()` · `stop()` | `audio:command` | 세 명령 중 하나인지 | 재생기에 명령 |
+| `seek(seconds)` | `audio:seek` | 유한한 숫자인지 | 위치 이동 |
+| `onEvent(listener)` → 해제 함수 | `audio:event`(메인 → 화면) | - | 재생기 이벤트를 받음 |
+
+재생기 이벤트(`event` 값): `output`(실제 출력 형식과 비트 퍼펙트 여부), `status`(재생 중·위치·길이), `advanced`(다음 곡으로 이어 넘어감), `ended`, `ready`, `loaded`, `stopped`, `error`. 타입은 `src/features/player/model/nativePlaylist.ts`의 `HelperEvent`입니다.
+
+### `window.gaonAuth`
+
+| 화면이 부르는 함수 | IPC 채널 | 검사 | 하는 일 |
+| --- | --- | --- | --- |
+| `signIn(url)` → 돌아온 주소 | `auth:signIn`(invoke) | `https://`로 시작하는지 | 시스템 브라우저에서 로그인하고 `gaon://auth-callback?...`으로 돌아온 주소를 돌려줌(5분 제한) |
+
+채널을 더하거나 검사를 바꿀 때는 `pnpm test:desktop`(설치본 실행 검사)과 [보안 정책](../SECURITY.md)의 PC 앱 절을 함께 봅니다.
