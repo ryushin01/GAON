@@ -1,12 +1,9 @@
 // 웹·PC 앱의 키보드 단축키입니다. 창 전체의 키 입력을 듣고 재생을 조작합니다.
-// 앱 겉틀(탭 레이아웃)에 두어, 모든 화면이 함께 받는 첫 묶음이 아니라 겉틀 묶음에 들어가게 합니다.
+// 코드는 처음 쓸 때 받습니다(ui/lazy.tsx). 앱 맨 위(RootLayout)에 놓여 어느 화면에서든 됩니다.
 
-import { create } from 'zustand';
-
-import { next, previous, seekTo, togglePlay, usePlayerStore } from '@/features/player';
-
-/** 단축키 안내 창이 열렸는지입니다. `?` 키가 엽니다. */
-export const useShortcutHelp = create<{ open: boolean }>(() => ({ open: false }));
+import { next, previous, seekTo, togglePlay } from './engine';
+import { usePlayerStore } from './playerStore';
+import { useShortcutHelp } from './shortcutHelp';
 
 /** 안내 창과 설정 화면이 함께 쓰는 단축키 목록입니다. */
 export const SHORTCUTS: { keys: string; action: string }[] = [

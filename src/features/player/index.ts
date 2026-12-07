@@ -2,9 +2,11 @@
 
 export { addToQueue, forgetTrack, moveInQueue, next, playTracks, previous, removeFromQueue, seekTo, skipToIndex, togglePlay } from './model/engine';
 export { useAtQueueEnd, useCurrentTrack, usePlayerStore } from './model/playerStore';
+export { useShortcutHelp } from './model/shortcutHelp';
 export { OutputBadge } from './ui/OutputBadge';
 export { OutputModeSelector } from './ui/OutputModeSelector';
 export { PlaybackError } from './ui/PlaybackError';
 export { PlayPauseButton } from './ui/PlayPauseButton';
+export { ShortcutsDialog } from './ui/lazy';
 export { SeekBar } from './ui/SeekBar';
 export { TransportControls } from './ui/TransportControls';

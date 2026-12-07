@@ -13,6 +13,7 @@ import { useLibraryStore } from '@/entities/library';
 import { startSession } from '@/entities/session';
 import { useThemeStore } from '@/features/change-theme';
 import { restoreLocalArt } from '@/features/import-local';
+import { ShortcutsDialog } from '@/features/player';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
 import { webAssetPath } from '@/shared/config';
@@ -129,6 +130,8 @@ export function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       {/* 아래의 모든 화면이 같은 queryClient를 쓰게 합니다. */}
       <QueryClientProvider client={queryClient}>
+        {/* 웹·PC 앱의 키보드 단축키(Space 재생 등)와 그 안내 창입니다. 휴대폰 앱에서는 아무것도 그리지 않습니다. */}
+        <ShortcutsDialog />
         <SkipLink />
         {/* 상태 표시줄의 글자색을 테마와 반대로 맞춥니다(어두운 바탕에는 밝은 글자). */}
         <StatusBar style={rt.themeName === 'dark' ? 'light' : 'dark'} />

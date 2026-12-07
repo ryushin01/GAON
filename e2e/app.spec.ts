@@ -686,6 +686,18 @@ test('키보드 단축키로 재생을 조작하고, ?로 안내 창을 엽니�
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+
+  // 플레이어 주소를 바로 열어도(탭 화면 없이) 단축키가 됩니다.
+  await page.goto('/player');
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeVisible();
+  await page.keyboard.press('Shift+Slash');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // 설정의 단추로도 안내 창을 엽니다.
+  await page.goto('/settings');
+  await page.getByRole('button', { name: '키보드 단축키 보기' }).click();
+  await expect(dialog).toBeVisible();
 });
 
 test('잠들기 타이머를 켜면 멈출 시각이 단추에 보이고, 끌 수 있습니다', async ({ page }) => {
