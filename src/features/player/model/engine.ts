@@ -486,6 +486,26 @@ export function removeFromQueue(trackId: string): Promise<void> {
 }
 
 /**
+ * 재생 목록에서 곡 하나를 한 칸 위(step -1)나 아래(step 1)로 옮깁니다. 지금 듣는 곡은 끊기지 않습니다.
+ * 큐를 바꾸는 다른 작업과 겹치지 않게 serial 줄을 거치고, 그 사이 새 큐가 올라왔으면(번호표가 달라짐) 그만둡니다.
+ */
+export function moveInQueue(trackId: string, step: -1 | 1): Promise<void> {
+  const loadTicket = loads;
+  return serial(async () => {
+    if (loads !== loadTicket) return;
+    // 원래 배열을 건드리지 않게 복사해서 두 곡의 자리를 맞바꿉니다.
+    const order = [...usePlayerStore.getState().queue];
+    const from = order.findIndex((t) => t.id === trackId);
+    const to = from + step;
+    // 곡이 없거나 맨 위·맨 아래라 옮길 자리가 없으면 그대로 둡니다.
+    if (from < 0 || !order[to]) return;
+    [order[from], order[to]] = [order[to], order[from]];
+    // 셔플이 꺼져 있으면 이 순서가 "원래 순서"입니다. 나중에 셔플을 켰다 꺼도 옮긴 순서로 돌아옵니다.
+    if ((await reorder(order)) && !currentOrderShuffled()) baseQueue = order;
+  });
+}
+
+/**
  * 곡을 어느 큐에 있든 뺍니다. 보관함에서 지운 곡처럼 다시 재생할 수 없는 곡에 씁니다.
  * 앞서 줄을 선 큐 올리기가 끝난 뒤에 빼므로, 끝나기를 기다린 뒤 파일을 지웁니다.
  */

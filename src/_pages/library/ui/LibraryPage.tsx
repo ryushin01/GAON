@@ -16,10 +16,13 @@ import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, Screen
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
 // 탭의 이름과 보이는 글자입니다.
-type Tab = 'liked' | 'recent' | 'playlists' | 'local' | 'offline';
+type Tab = 'liked' | 'recent' | 'top' | 'playlists' | 'local' | 'offline';
+// 많이 들은 곡 탭에 보여 줄 곡 수의 한도입니다.
+const TOP_LIMIT = 50;
 const TABS: { id: Tab; label: string }[] = [
   { id: 'liked', label: '좋아요' },
   { id: 'recent', label: '최근 재생' },
+  { id: 'top', label: '많이 들은 곡' },
   { id: 'playlists', label: '플레이리스트' },
   { id: 'local', label: '내 FLAC' },
   { id: 'offline', label: '오프라인' },
@@ -29,6 +32,7 @@ const TABS: { id: Tab; label: string }[] = [
 const EMPTY: Record<Exclude<Tab, 'playlists'>, { title: string; description: string }> = {
   liked: { title: '좋아요한 곡이 없습니다', description: '곡 목록에서 마음에 드는 곡을 찾아보세요.' },
   recent: { title: '최근 들은 곡이 없습니다', description: '곡 목록에서 마음에 드는 곡을 찾아보세요.' },
+  top: { title: '아직 들은 곡이 없습니다', description: '곡 목록에서 마음에 드는 곡을 찾아보세요.' },
   local: { title: '가져온 FLAC이 없습니다', description: '위 버튼으로 기기에 있는 FLAC 파일을 가져오세요.' },
   offline: { title: '오프라인으로 저장한 곡이 없습니다', description: '좋아요 탭이나 플레이리스트에서 오프라인 저장을 누르면 인터넷 없이 들을 수 있습니다.' },
 };
@@ -78,6 +82,8 @@ export function LibraryPage() {
   // 보관함에서 필요한 조각만 따로 구독합니다. 다른 조각이 바뀌어도 이 화면은 다시 그리지 않습니다.
   const likedIds = useLibraryStore((s) => s.likedIds);
   const recentIds = useLibraryStore((s) => s.recentIds);
+  // 곡마다 이 기기에서 재생을 시작한 횟수입니다(많이 들은 곡 탭).
+  const playCounts = useLibraryStore((s) => s.playCounts);
   const offlineTracks = useLibraryStore((s) => s.offlineTracks);
   const local = useLocalTracks();
   const { resolve } = useTrackLookup();
@@ -89,11 +95,15 @@ export function LibraryPage() {
   const tracks = useMemo(() => {
     if (tab === 'liked') return resolve(likedIds);
     if (tab === 'recent') return resolve(recentIds);
+    // 많이 들은 곡: [곡 id, 횟수] 쌍을 횟수가 큰 순서로 늘어놓고 앞의 50곡만 씁니다. 횟수가 같으면 원래 순서를 지킵니다(sort는 안정 정렬).
+    if (tab === 'top') return resolve(Object.entries(playCounts).sort((a, b) => b[1] - a[1]).slice(0, TOP_LIMIT).map(([id]) => id));
     if (tab === 'offline') return resolve(offlineTracks.map((t) => t.id));
     return tab === 'local' ? local : [];
-  }, [tab, likedIds, recentIds, offlineTracks, local, resolve]);
+  }, [tab, likedIds, recentIds, playCounts, offlineTracks, local, resolve]);
   // 오프라인 저장한 곡의 전체 크기입니다.
   const offlineBytes = useMemo(() => totalFileSize(offlineTracks), [offlineTracks]);
+  // 들은 횟수를 모두 더합니다. reduce는 배열을 하나의 값으로 줄입니다(0에서 시작해 하나씩 더함).
+  const totalPlays = useMemo(() => Object.values(playCounts).reduce((sum, count) => sum + count, 0), [playCounts]);
 
   // 화면 머리말과 탭, 탭마다 다른 안내·버튼입니다. 곡 목록의 머리말로 넣어 함께 스크롤되게 합니다.
   const tabs = (
@@ -111,6 +121,12 @@ export function LibraryPage() {
         </View>
       )}
       {tab === 'liked' && <SaveOfflineButton tracks={tracks} style={styles.pane} />}
+      {/* 많이 들은 곡은 이 기기의 기록이라는 것과 모두 몇 번 들었는지를 알려 줍니다. */}
+      {tab === 'top' && tracks.length > 0 && (
+        <View style={styles.pane}>
+          <AppText variant="caption" tone="muted">{`이 기기에서 많이 들은 순서입니다. 모두 ${totalPlays.toLocaleString('ko-KR')}번 재생했습니다.`}</AppText>
+        </View>
+      )}
       {tab === 'offline' && offlineTracks.length > 0 && (
         <View style={styles.pane}>
           <AppText variant="caption" tone="muted">{`인터넷 없이 들을 수 있도록 기기에 저장한 곡입니다. ${offlineTracks.length}곡 · ${formatFileSize(offlineBytes)}`}</AppText>

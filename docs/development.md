@@ -254,6 +254,7 @@ Expo SDK가 버전을 정하는 패키지(`expo*`, `jest-expo`, `react`, `react-
 | --- | --- |
 | `pnpm test`에서 `seo.test.ts`·`offlineMedia.test.ts`만 실패하고 `No module named 'numpy'`·`'PIL'`이 보임 | 두 테스트는 Python으로 그림을 만들고 색을 잽니다. `python3`에 numpy·soundfile·pillow가 없을 때입니다. 가상 환경을 만들어(`python3 -m venv .venv-tools && .venv-tools/bin/pip install numpy soundfile pillow`) `PATH` 앞에 두거나 `PYTHON=…`으로 알려 줍니다 |
 | 커밋할 때 `eslint --fix`가 실패 | pre-commit(lint-staged)은 스테이징한 파일만 검사합니다. `pnpm lint`가 `src`·`app`·`admin`·`electron`·`scripts`·`e2e`를 모두 보므로 먼저 `pnpm lint`로 확인합니다 |
+| 버전을 올린 뒤 로컬 E2E의 "설정에 현재 버전을 표시합니다"만 실패 | Metro 캐시에 이전 버전이 박혀 있습니다(`app.json`의 버전은 캐시 키에 들지 않음). `pnpm exec expo export --platform web --output-dir dist --clear`로 한 번 비운 뒤 `CHECK_FROM=build:web pnpm check`로 이어 갑니다. CI는 캐시 키에 `app.json`을 넣어 이 문제가 없습니다 |
 | `pnpm lint:fsd`가 `shared-lib-grouping`으로 실패 | `shared/lib` 바로 아래의 모듈이 15개를 넘었습니다. 관련된 것끼리 폴더로 묶습니다(예: `shared/lib/navigation`) |
 | 시각 회귀가 macOS에서 건너뜀 | 기준 이미지는 Linux CI 결과물만 씁니다. 화면을 바꿨으면 CI 실패 리포트의 이미지로 바꿉니다([CI · 배포](ci-deploy.md#시각-회귀)) |
 

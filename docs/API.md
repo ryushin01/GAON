@@ -1,12 +1,13 @@
 # API
 
-GAON에는 직접 띄우는 서버가 없습니다. 대신 이 저장소가 정의하고 다른 쪽이 불러 쓰는 "약속된 주소와 모양"이 세 군데 있습니다. 화면 코드를 고치다가 이 모양을 바꾸면 설치된 앱·배포 워크플로·운영 DB가 함께 영향을 받으므로 여기에 모아 둡니다.
+GAON에는 직접 띄우는 서버가 없습니다. 대신 이 저장소가 정의하고 다른 쪽이 불러 쓰는 "약속된 주소와 모양"이 네 군데 있습니다. 화면 코드를 고치다가 이 모양을 바꾸면 설치된 앱·배포 워크플로·운영 DB가 함께 영향을 받으므로 여기에 모아 둡니다.
 
 | 구분 | 제공하는 곳 | 불러 쓰는 곳 |
 | --- | --- | --- |
 | [공개 미디어](#1-공개-미디어-정적-파일) | GitHub Pages(`deploy-media.yml`) | 설치한 앱·웹 데모·PC 앱, 어드민 게시 |
 | [Supabase 표와 함수](#2-supabase-표와-함수) | `supabase/migrations/*.sql` | 앱(보관함 동기화, 계정 삭제), 운영 어드민, 배포 워크플로 |
 | [PC 앱 IPC](#3-pc-앱-ipc-preload-브리지) | `electron/main.cjs`, `electron/native-audio.cjs` | 화면(`window.gaonAudio`, `window.gaonAuth`) |
+| [보관함 백업 파일](#4-보관함-백업-파일) | 설정의 「보관함 백업」 | 같은 화면의 가져오기 |
 
 GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연동](INTEGRATION.md)에 있습니다.
 
@@ -139,3 +140,19 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 | `signIn(url)` → 돌아온 주소 | `auth:signIn`(invoke) | `https://`로 시작하는지 | 시스템 브라우저에서 로그인하고 `gaon://auth-callback?...`으로 돌아온 주소를 돌려줌(5분 제한) |
 
 채널을 더하거나 검사를 바꿀 때는 `pnpm test:desktop`(설치본 실행 검사)과 [보안 정책](../SECURITY.md)의 PC 앱 절을 함께 봅니다.
+
+## 4. 보관함 백업 파일
+
+설정의 「보관함 백업」이 내보내고 가져오는 JSON 파일입니다(`_pages/settings/model/backup.ts`). 서버를 거치지 않고 이 기기에서만 읽고 씁니다.
+
+```json
+{
+  "kind": "gaon-library",
+  "version": 1,
+  "exportedAt": "2026-12-08T03:00:00.000Z",
+  "library": { "likedIds": [], "likedAt": {}, "unlikedAt": {}, "recentIds": [], "playlists": [], "deletedPlaylistAt": {} }
+}
+```
+
+- `library`는 보관함 동기화가 서버에 올리는 것과 같은 모양(`LibrarySnapshot`)입니다. 가져올 때 `kind`를 확인한 뒤 같은 검사(`parseSnapshot`)를 거치고, 같은 규칙(`mergeLibraries`)으로 지금 보관함에 합칩니다.
+- 내 FLAC·오프라인 저장 곡, 곡별 들은 횟수는 이 기기의 것이라 들어가지 않습니다.

@@ -38,6 +38,8 @@ type LibraryState = {
   /** 좋아요를 취소한 시각입니다(삭제 기록). 다른 기기와 합칠 때 취소한 좋아요가 되살아나지 않게 합니다. */
   unlikedAt: Stamps;
   recentIds: string[];
+  /** 곡마다 이 기기에서 재생을 시작한 횟수입니다(많이 들은 곡). 이 기기에만 두고 다른 기기와 맞추지 않습니다. */
+  playCounts: Record<string, number>;
   playlists: Playlist[];
   /** 지운 플레이리스트와 지운 시각입니다(삭제 기록). */
   deletedPlaylistAt: Stamps;
@@ -88,6 +90,7 @@ export const useLibraryStore = create<LibraryState>()(
       likedAt: {},
       unlikedAt: {},
       recentIds: [],
+      playCounts: {},
       playlists: [],
       deletedPlaylistAt: {},
       localTracks: [],
@@ -108,8 +111,12 @@ export const useLibraryStore = create<LibraryState>()(
           return { likedIds: [id, ...s.likedIds], likedAt: stamp(s.likedAt, [id], now), unlikedAt: unstamp(s.unlikedAt, [id]) };
         }),
       // 최근 재생 맨 앞에 넣습니다. 이미 있으면 빼고 앞으로 옮기고, 한도를 넘으면 뒤를 자릅니다.
+      // 재생을 시작할 때마다 불리므로 들은 횟수도 여기서 하나 올립니다(`?? 0`은 처음 듣는 곡을 0에서 시작하게 합니다).
       addRecent: (id) =>
-        set((s) => ({ recentIds: [id, ...s.recentIds.filter((x) => x !== id)].slice(0, RECENT_LIMIT) })),
+        set((s) => ({
+          recentIds: [id, ...s.recentIds.filter((x) => x !== id)].slice(0, RECENT_LIMIT),
+          playCounts: { ...s.playCounts, [id]: (s.playCounts[id] ?? 0) + 1 },
+        })),
       // 플레이리스트를 만들고 새 id를 돌려줍니다. 담을 곡이 겹치면 한 번만 담습니다.
       createPlaylist: (name, trackIds = []) => {
         const id = newId();
@@ -228,11 +235,12 @@ export const useLibraryStore = create<LibraryState>()(
       // 앱은 AsyncStorage, 웹은 localStorage에 JSON으로 저장합니다.
       storage: createJSONStorage(() => AsyncStorage),
       // 저장할 것만 고릅니다. 앨범 아트 주소(localArt)는 앱을 켤 때마다 새로 만드는 값이라 저장하지 않습니다.
-      partialize: ({ likedIds, likedAt, unlikedAt, recentIds, playlists, deletedPlaylistAt, localTracks, offlineTracks, fileTrash }) => ({
+      partialize: ({ likedIds, likedAt, unlikedAt, recentIds, playCounts, playlists, deletedPlaylistAt, localTracks, offlineTracks, fileTrash }) => ({
         likedIds,
         likedAt,
         unlikedAt,
         recentIds,
+        playCounts,
         playlists,
         deletedPlaylistAt,
         localTracks,

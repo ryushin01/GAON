@@ -11,15 +11,21 @@ import { goBackOr } from '@/shared/lib';
 import { AppButton, ConfirmDialog, Screen, ScreenHeader, StateView } from '@/shared/ui';
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
+import { swapPlaylistTracks } from '../model/playlistEdits';
+import { RenamePlaylistDialog } from './RenamePlaylistDialog';
+
 export function PlaylistPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   // 주소의 id로 플레이리스트를 찾아 구독합니다.
   const playlist = useLibraryStore((s) => s.playlists.find((p) => p.id === id));
   const removeFromPlaylist = useLibraryStore((s) => s.removeFromPlaylist);
   const deletePlaylist = useLibraryStore((s) => s.deletePlaylist);
+  const renamePlaylist = useLibraryStore((s) => s.renamePlaylist);
   const { resolve } = useTrackLookup();
   // 삭제 확인 창이 열렸는지입니다.
   const [confirming, setConfirming] = useState(false);
+  // 이름 바꾸기 창이 열려 있는지입니다.
+  const [renaming, setRenaming] = useState(false);
   const tracks = useMemo(() => (playlist ? resolve(playlist.trackIds) : []), [playlist, resolve]);
 
   // 지웠거나 없는 id면 안내를 보여 줍니다.
@@ -37,7 +43,17 @@ export function PlaylistPage() {
       <TrackList
         tracks={tracks}
         // 곡의 더보기 메뉴에 "플레이리스트에서 빼기"를 더합니다.
-        extraActions={(t) => [{ label: '플레이리스트에서 빼기', onPress: () => removeFromPlaylist(playlist.id, t.id) }]}
+        extraActions={(t) => {
+          // 이 곡이 화면의 몇 번째 줄인지 찾아, 바로 위·아래 곡과 자리를 바꾸는 항목을 만듭니다. 맨 위·맨 아래에서는 그 방향 항목을 빼 둡니다.
+          const at = tracks.findIndex((x) => x.id === t.id);
+          const above = tracks[at - 1];
+          const below = tracks[at + 1];
+          return [
+            ...(above ? [{ label: '위로 옮기기', onPress: () => swapPlaylistTracks(playlist.id, t.id, above.id) }] : []),
+            ...(below ? [{ label: '아래로 옮기기', onPress: () => swapPlaylistTracks(playlist.id, t.id, below.id) }] : []),
+            { label: '플레이리스트에서 빼기', onPress: () => removeFromPlaylist(playlist.id, t.id) },
+          ];
+        }}
         header={
           <View>
             <ScreenHeader
@@ -51,10 +67,23 @@ export function PlaylistPage() {
                 />
               }
             />
+            {/* 이름 바꾸기는 제목 줄이 아니라 그 아래에 둡니다. 좁은 화면에서 제목이 버튼에 밀려 잘리지 않게 하려는 것입니다. */}
+            <View style={styles.tools}>
+              <AppButton label="이름 바꾸기" variant="secondary" onPress={() => setRenaming(true)} />
+            </View>
             <SaveOfflineButton tracks={tracks} style={styles.pane} />
           </View>
         }
         empty={<StateView title="담은 곡이 없습니다" description="곡 메뉴의 '플레이리스트에 담기'로 추가해 보세요." />}
+      />
+      <RenamePlaylistDialog
+        visible={renaming}
+        name={playlist.name}
+        onCancel={() => setRenaming(false)}
+        onRename={(name) => {
+          setRenaming(false);
+          renamePlaylist(playlist.id, name);
+        }}
       />
       <ConfirmDialog
         visible={confirming}
@@ -75,4 +104,6 @@ export function PlaylistPage() {
 
 const styles = StyleSheet.create((theme) => ({
   pane: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
+  // 버튼이 줄 전체로 늘어나지 않고 왼쪽에 제 크기로 놓이게 합니다.
+  tools: { flexDirection: 'row', paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
 }));

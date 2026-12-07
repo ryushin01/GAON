@@ -531,3 +531,116 @@ test('낮은 창에서도 플레이어를 닫을 수 있습니다', async ({ pag
   await page.getByRole('button', { name: '플레이어 닫기' }).click();
   await expect(page.getByRole('slider')).toBeHidden();
 });
+
+test('플레이리스트 이름을 바꾸고 곡 순서를 옮기면 새로 고침 뒤에도 남습니다', async ({ page }) => {
+  // 두 곡이 든 플레이리스트를 저장소에 미리 넣어 둡니다(보관함은 localStorage의 gaon-library에 저장됩니다).
+  await page.addInitScript(() => {
+    if (localStorage.getItem('gaon-library')) return;
+    const playlist = { id: 'pl-e2e', name: '출근길', trackIds: ['bit-1', 'glass-city-1'], createdAt: 1 };
+    localStorage.setItem('gaon-library', JSON.stringify({ state: { playlists: [playlist] }, version: 1 }));
+  });
+  await page.goto('/playlist/pl-e2e');
+  const menus = page.getByRole('button', { name: /더보기$/ });
+  await expect(menus).toHaveCount(2);
+  const order = () => menus.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
+  const [first, second] = await order();
+
+  // 맨 위 곡의 메뉴에는 '위로 옮기기'가 없고, '아래로 옮기기'를 누르면 두 곡의 자리가 바뀝니다.
+  await menus.first().click();
+  await expect(page.getByRole('button', { name: '위로 옮기기' })).toHaveCount(0);
+  await page.getByRole('button', { name: '아래로 옮기기' }).click();
+  await expect.poll(order).toEqual([second, first]);
+
+  // 이름 바꾸기: 빈 이름은 까닭을 알리고, 고친 이름은 제목에 바로 보입니다.
+  await page.getByRole('button', { name: '이름 바꾸기' }).click();
+  const dialog = page.getByRole('dialog', { name: '플레이리스트 이름 바꾸기' });
+  const name = dialog.getByRole('textbox', { name: '플레이리스트 이름' });
+  await expect(name).toHaveValue('출근길');
+  await expect(name).toBeFocused();
+  await name.fill('');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog.getByRole('alert').filter({ hasText: '플레이리스트 이름을 입력해 주세요.' })).toBeVisible();
+  await expect(name).toHaveAccessibleDescription(/플레이리스트 이름을 입력해 주세요/);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await name.fill('퇴근길');
+  await name.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: '퇴근길', level: 1 })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '퇴근길', level: 1 })).toBeVisible();
+  await expect.poll(order).toEqual([second, first]);
+  await expectNoOverflow(page);
+});
+
+test('재생 목록에서 곡을 위·아래로 옮겨도 듣는 곡은 그대로입니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  await page.getByRole('button', { name: /플레이어 열기/ }).click();
+  // 좁은 화면은 재생 목록을 버튼으로 엽니다. 넓은 화면은 늘 보입니다.
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 900) await page.getByRole('button', { name: '재생 목록 보기' }).click();
+  const list = page.getByRole('list', { name: '재생 목록' });
+  const removes = list.getByRole('button', { name: /목록에서 빼기$/ });
+  const order = async () => (await removes.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? ''))).slice(0, 3);
+  // 목록이 그려질 때까지 기다린 뒤 순서를 읽습니다.
+  await expect(removes.nth(2)).toBeVisible();
+  const [first, second, third] = await order();
+  const title = (label: string) => label.replace(/ 목록에서 빼기$/, '');
+
+  // 맨 위 곡에는 '위로 옮기기'가 없습니다.
+  await expect(list.getByRole('button', { name: `${title(first)} 위로 옮기기`, exact: true })).toHaveCount(0);
+  await list.getByRole('button', { name: `${title(second)} 아래로 옮기기`, exact: true }).click();
+  await expect.poll(order).toEqual([first, third, second]);
+  // 옮긴 뒤에도 초점은 누른 단추에 남아, 키보드로 이어서 옮길 수 있습니다.
+  await expect(list.getByRole('button', { name: `${title(second)} 아래로 옮기기`, exact: true })).toBeFocused();
+  // 듣는 곡을 아래로 옮겨도 재생은 그 곡 그대로입니다.
+  await list.getByRole('button', { name: `${title(first)} 아래로 옮기기`, exact: true }).click();
+  await expect.poll(order).toEqual([third, first, second]);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('빛 (The Light)');
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await expectNoOverflow(page);
+});
+
+test('들은 곡은 보관함의 많이 들은 곡 탭에 횟수 순으로 모입니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  await expect(page.getByRole('button', { name: /플레이어 열기/ })).toBeVisible();
+  await page.goto('/library');
+  await page.getByRole('button', { name: '많이 들은 곡', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ })).toBeVisible();
+  await expect(page.getByText('모두 1번 재생했습니다.')).toBeVisible();
+  await expectNoOverflow(page);
+});
+
+test('보관함을 파일로 내보내고, 비운 뒤 그 파일을 가져오면 되살아납니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: '빛 (The Light) 좋아요', exact: true }).click();
+  await page.goto('/settings');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '내보내기' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^gaon-library-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await download.path();
+  const saved = JSON.parse(readFileSync(file, 'utf8')) as { kind: string; library: { likedIds: string[] } };
+  expect(saved.kind).toBe('gaon-library');
+  expect(saved.library.likedIds).toHaveLength(1);
+  await expect(page.getByRole('status').filter({ hasText: '보관함을 파일로 내보냈습니다.' })).toBeVisible();
+
+  // 보관함을 비우고 다시 엽니다.
+  await page.evaluate(() => localStorage.removeItem('gaon-library'));
+  await page.reload();
+
+  // 보관함 파일이 아니면 까닭을 알리고 받지 않습니다.
+  const [wrong] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: '가져오기' }).click()]);
+  await wrong.setFiles({ name: 'other.json', mimeType: 'application/json', buffer: Buffer.from('{"kind":"other"}') });
+  await expect(page.getByRole('alert').filter({ hasText: 'GAON 보관함 파일이 아닙니다.' })).toBeVisible();
+
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: '가져오기' }).click()]);
+  await chooser.setFiles(file);
+  await expect(page.getByRole('status').filter({ hasText: '지금 좋아요 1곡, 플레이리스트 0개가 있습니다.' })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await page.goto('/library');
+  await expect(page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ })).toBeVisible();
+});
