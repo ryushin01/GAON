@@ -22,6 +22,7 @@ export const ICON_GLYPHS = {
   'list': 62395,
   'logo-github': 62451,
   'logo-google': 62453,
+  'moon-outline': 62561,
   'musical-notes': 62569,
   'pause': 62611,
   'play': 62662,
