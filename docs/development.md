@@ -81,7 +81,12 @@ pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, �
 
 ### 운영 Supabase에 적용하기
 
-저장소에는 마이그레이션을 운영 DB에 자동으로 올리는 방식이 없습니다([로그인](auth.md)과 같이 SQL Editor에서 실행). 운영으로 쓰려면:
+`supabase-migrate.yml`이 `main`에 들어온 마이그레이션 중 운영 DB에 아직 없는 것만 `supabase db push`로 올립니다. 켜려면 [Supabase 액세스 토큰](https://supabase.com/dashboard/account/tokens)을 저장소 비밀값 `SUPABASE_ACCESS_TOKEN`에, 프로젝트 ref(`https://<ref>.supabase.co`의 `<ref>`)를 저장소 변수 `SUPABASE_PROJECT_REF`에 둡니다. 둘이 없으면 워크플로는 건너뜁니다(지금 공개 데모).
+
+- 처음 켜기 전에 SQL Editor로 이미 실행한 마이그레이션이 있으면, 다시 실행되지 않게 적용 기록을 맞춥니다: `supabase migration repair --status applied 20261110000000 20261127000000 --remote=<ref>`.
+- 수동 실행은 기본이 미리 보기(`dry_run`)라 올릴 목록만 보여 줍니다. 처음에는 미리 보기로 목록을 확인합니다.
+
+워크플로를 켜기 전이거나 손으로 올릴 때는 [로그인](auth.md)과 같이 SQL Editor에서 실행합니다. 운영으로 쓰려면:
 
 1. SQL Editor에서 `supabase/migrations/20261127000000_admin.sql`을 실행합니다(보관함 표 `20261110000000_libraries.sql` 뒤).
 2. 관리자 계정을 등록합니다: `insert into public.admins (user_id) values ('<auth.users의 id>');`

@@ -1,0 +1,39 @@
+name: PC 설치본 다시 돌리기
+
+# macOS arm64 실행기는 GitHub 쪽 자리가 모자라면 작업을 받지 못하고 취소됩니다
+# ("The job was not acquired by Runner … capacity constraints", v1.7.0에서 두 번).
+# 코드 문제가 아니라서, 그 까닭으로 취소된 작업만 두 번까지 자동으로 다시 돌립니다.
+# 테스트 실패나 사람이 누른 취소는 다시 돌리지 않습니다.
+on:
+  workflow_run:
+    workflows: [PC 설치본]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    # 취소로 끝났고, 처음 실행이나 첫 재실행일 때만(최대 3번째 시도까지) 봅니다.
+    if: github.event.workflow_run.conclusion == 'cancelled' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 실행기 부족으로 취소된 작업이면 다시 실행
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          # 이번 시도에서 취소된 작업들의 주석(annotation)에 실행기 부족 문구가 있는지 봅니다.
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
+          for job in $jobs; do
+            if gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q 'not acquired by Runner'; then
+              echo "작업 $job: 실행기 부족으로 취소됨 → 실패·취소된 작업만 다시 실행"
+              gh run rerun "$RUN_ID" --repo "$REPO" --failed
+              exit 0
+            fi
+          done
+          echo "실행기 부족이 아닌 취소라 다시 돌리지 않습니다."

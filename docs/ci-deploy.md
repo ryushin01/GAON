@@ -7,6 +7,8 @@
 | `ci.yml` | `main` 푸시, PR(문서만 바뀌면 건너뜀) | `pnpm check`(lint, 타입 검사, 단위 테스트·커버리지, Storybook, 재생기, 웹·Pages·어드민 빌드 E2E, 오프라인 E2E, Lighthouse, 번들 크기, 시각 회귀·Storybook axe)와 Windows 재생기 검사(`native-windows`) |
 | `deploy-media.yml` | `main` 푸시(앱·어드민·미디어 변경), 6시간마다(새 게시본이 있을 때만 배포), 수동 | 카탈로그와 FLAC, 웹 데모, 어드민 데모를 GitHub Pages에 배포. 운영 어드민의 마지막 게시본이 있으면 `catalog.json`에 반영 |
 | `desktop.yml` | `v*` 태그, 수동 | Windows·macOS 설치본 빌드, 설치본 실행 검사, 아티팩트 업로드, 태그일 때 GitHub Release 공개 |
+| `desktop-retry.yml` | `PC 설치본`이 취소로 끝났을 때 | macOS arm64 실행기 부족("not acquired by Runner")으로 취소된 작업만 두 번까지 다시 실행 |
+| `supabase-migrate.yml` | `main` 푸시(`supabase/migrations` 변경), 수동(기본은 미리 보기) | 운영 Supabase에 아직 적용하지 않은 마이그레이션을 `supabase db push`로 적용. 비밀값 `SUPABASE_ACCESS_TOKEN`·변수 `SUPABASE_PROJECT_REF`가 없으면 건너뜀 |
 | `audio-device.yml` | 재생기 코드가 바뀐 PR, 수동 | Windows 러너에 가상 출력 장치(VB-CABLE)를 설치해 WASAPI 독점·갭리스·형식 바꾸기를 실제 장치 경로로 검사 |
 
 ## CI 검사·리포트·캐시
@@ -55,6 +57,7 @@ Windows와 macOS가 모두 통과하면 [GitHub Release](https://github.com/ryus
 - 태그, `package.json`, `app.json`의 버전이 다르거나 버전 기록이 없으면 빌드 전에 멈춥니다.
 - 파일을 초안에 모두 올린 뒤 공개합니다. 중간에 실패하면 **Re-run failed jobs**로 이어서 올립니다.
 - 이미 공개된 Release는 덮어쓰지 않습니다. 고치려면 새 버전을 올립니다.
+- macOS arm64 실행기는 GitHub 쪽 자리가 모자라면 작업을 받지 못하고 취소됩니다(v1.7.0에서 두 번). `desktop-retry.yml`이 그 까닭으로 취소된 작업만 두 번까지 자동으로 다시 돌립니다. 세 번째에도 취소되면 손으로 **Re-run failed jobs**를 누릅니다.
 - `v1.0.0-rc.1`처럼 하이픈이 있는 태그는 시험판으로 공개하고 최신 버전으로 표시하지 않습니다.
 
 Apple Silicon Mac에서 Windows 설치본(NSIS)을 만들려면 Rosetta가 필요합니다. Windows 환경에서 앱을 실제로 실행해 보는 검사까지 하므로 `desktop.yml`로 만드는 것을 권장합니다. 이 검사는 설치 전 폴더의 앱으로 하며, 설치 마법사는 검사하지 않습니다.
