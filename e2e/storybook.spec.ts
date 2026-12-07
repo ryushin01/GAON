@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-import AxeBuilder from '@axe-core/playwright';
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { z } from 'zod';
 

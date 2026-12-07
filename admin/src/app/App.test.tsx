@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { createDemoRepository, setRepository } from '@admin/shared/api';
@@ -37,11 +37,11 @@ describe('어드민 데모 흐름', () => {
     await user.type(within(dialog).getByLabelText('음원 경로'), 'audio/new.mp3');
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
     const id = within(dialog).getByLabelText('곡 ID');
-    expect(id).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(id).toHaveAttribute('aria-invalid', 'true'));
     expect(await within(dialog).findByText('audio/파일이름.flac 모양으로 적어 주세요(FLAC만 받습니다).')).toBeInTheDocument();
     expect(within(dialog).getByLabelText('음원 경로')).toHaveAccessibleDescription(/FLAC만 받습니다/);
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    expect(id).toHaveFocus();
+    // 초점은 다음 프레임에 옮겨집니다. 한 프레임만 기다리면 병렬 실행이 느릴 때 놓치므로 옮겨질 때까지 기다립니다.
+    await waitFor(() => expect(id).toHaveFocus());
   });
 
   it('곡을 숨기면 공개 상태가 숨김으로 바뀌고 안내합니다', async () => {

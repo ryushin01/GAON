@@ -2,6 +2,7 @@
 // 장치로 보낼 버퍼를 PCM으로 되돌려, FLAC 헤더에 기록된 원본 PCM의 MD5와 비교합니다.
 // 이어 적은 두 파일은 재생할 때처럼 이어 붙여(갭리스), 곡 경계에서 샘플을 더하거나 빠뜨리지 않는지도 봅니다.
 //   node scripts/verify-native-audio.mjs public-media/audio/glass-city-1.flac public-media/audio/glass-city-2.flac ...
+import { Buffer } from 'node:buffer';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, mkdtempSync, openSync, readFileSync, readSync } from 'node:fs';

@@ -42,7 +42,7 @@ pnpm desktop             # 웹 빌드를 PC 앱으로 실행
 `pnpm check`(`scripts/check.mjs`) 하나로 CI(`.github/workflows/ci.yml`의 `check` 작업)와 같은 검사를 같은 순서로 돌립니다. PR 전에 로컬에서 돌립니다. 단계 이름으로 건너뛰거나(`CHECK_SKIP=lighthouse,visual`) 중간부터(`CHECK_FROM=e2e`) 돌릴 수 있습니다. 순서는 아래와 같습니다.
 
 ```bash
-pnpm lint            # expo lint src app admin(ESLint)
+pnpm lint            # expo lint src app admin electron scripts e2e(ESLint)
 pnpm lint:fsd        # Steiger
 pnpm lint:css        # Stylelint(어드민 CSS)
 pnpm typecheck

@@ -253,8 +253,7 @@ Expo SDK가 버전을 정하는 패키지(`expo*`, `jest-expo`, `react`, `react-
 | 증상 | 원인과 해결 |
 | --- | --- |
 | `pnpm test`에서 `seo.test.ts`·`offlineMedia.test.ts`만 실패하고 `No module named 'numpy'`·`'PIL'`이 보임 | 두 테스트는 Python으로 그림을 만들고 색을 잽니다. `python3`에 numpy·soundfile·pillow가 없을 때입니다. 가상 환경을 만들어(`python3 -m venv .venv-tools && .venv-tools/bin/pip install numpy soundfile pillow`) `PATH` 앞에 두거나 `PYTHON=…`으로 알려 줍니다 |
-| 커밋할 때 `eslint --fix`가 실패 | pre-commit(lint-staged)은 스테이징한 파일만 검사합니다. `pnpm lint`는 `src`·`app`·`admin`만 보므로 `electron/`·`scripts/`의 오류는 커밋할 때 처음 드러납니다. `pnpm exec eslint <파일>`로 확인합니다 |
+| 커밋할 때 `eslint --fix`가 실패 | pre-commit(lint-staged)은 스테이징한 파일만 검사합니다. `pnpm lint`가 `src`·`app`·`admin`·`electron`·`scripts`·`e2e`를 모두 보므로 먼저 `pnpm lint`로 확인합니다 |
 | `pnpm lint:fsd`가 `shared-lib-grouping`으로 실패 | `shared/lib` 바로 아래의 모듈이 15개를 넘었습니다. 관련된 것끼리 폴더로 묶습니다(예: `shared/lib/navigation`) |
-| 어드민 `App.test.tsx`의 "곡 폼은…" 테스트가 가끔 실패 | 초점 이동을 다음 프레임에 확인하는 테스트라 병렬 실행이 느릴 때 흔들립니다. 그 파일만 다시 돌리면 통과합니다(`pnpm exec jest --config admin/jest.config.js admin/src/app/App.test.tsx`) |
 | 시각 회귀가 macOS에서 건너뜀 | 기준 이미지는 Linux CI 결과물만 씁니다. 화면을 바꿨으면 CI 실패 리포트의 이미지로 바꿉니다([CI · 배포](ci-deploy.md#시각-회귀)) |
 
