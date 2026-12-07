@@ -1,24 +1,24 @@
 // 키보드 단축키 안내 창입니다. 웹·PC 앱에서 `?` 키나 설정 화면의 단추로 엽니다.
 
 import { useEffect } from 'react';
-import { Modal, Platform, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { AppButton, AppText } from '@/shared/ui';
 
-import { listenShortcuts, SHORTCUTS, useShortcutHelp } from '../model/shortcuts';
+import { useShortcutHelp } from '../model/shortcutHelp';
+import { listenShortcuts, SHORTCUTS } from '../model/shortcuts';
 
 const close = () => useShortcutHelp.setState({ open: false });
 
 /**
- * 단축키 리스너를 달고 안내 창을 그립니다. 탭 레이아웃(TabsLayout)에 한 번 놓습니다.
- * 플레이어는 탭 화면 위에 열리므로 플레이어에서도 단축키가 됩니다.
+ * 단축키 리스너를 달고 안내 창을 그립니다. ui/lazy.tsx의 ShortcutsDialog가 웹에서만 이 파일을 받아 그립니다.
+ * `export default`인 까닭: React.lazy는 기본 내보내기(default)를 그릴 컴포넌트로 씁니다.
  */
-export function ShortcutsDialog() {
+export default function ShortcutsDialog() {
   const open = useShortcutHelp((s) => s.open);
-  // 빈 배열([])이라 처음 그릴 때 한 번 달고, 사라질 때 돌려준 정리 함수로 뗍니다. 휴대폰 앱에는 키보드가 없어 달지 않습니다.
-  useEffect(() => (Platform.OS === 'web' ? listenShortcuts() : undefined), []);
-  if (Platform.OS !== 'web') return null;
+  // 빈 배열([])이라 처음 그릴 때 한 번 달고, 사라질 때 돌려준 정리 함수로 뗍니다. 웹에서만 그려지므로(ui/lazy.tsx) 여기서는 따로 가리지 않습니다.
+  useEffect(() => listenShortcuts(), []);
   return (
     <Modal aria-label="키보드 단축키" visible={open} transparent animationType="fade" onRequestClose={close}>
       <View style={styles.backdrop}>

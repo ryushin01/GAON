@@ -5,7 +5,7 @@ import { Linking, Platform, Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ThemeSelector } from '@/features/change-theme';
-import { OutputModeSelector } from '@/features/player';
+import { OutputModeSelector, useShortcutHelp } from '@/features/player';
 import { forgetSync, SyncStatus } from '@/features/sync-library';
 import { AppText, Screen, ScreenHeader, Section } from '@/shared/ui';
 
@@ -56,8 +56,15 @@ export function SettingsPage() {
               <AppText variant="mono" style={styles.linkText}>GitHub 이슈에 문의하기</AppText>
             </View>
           </Pressable>
-          {/* 웹·PC 앱에서만 키보드 단축키를 알려 줍니다. 안내 창은 어느 화면에서든 ? 키로 엽니다. */}
-          {Platform.OS === 'web' && <AppText variant="caption" tone="muted">키보드에서 ?를 누르면 단축키 안내가 열립니다(Space 재생·일시 정지 등).</AppText>}
+          {/* 웹·PC 앱에서만 키보드 단축키 안내를 엽니다(어디서든 ? 키로도 열림). */}
+          {Platform.OS === 'web' && (
+            <Pressable role="button" style={styles.link} onPress={() => useShortcutHelp.setState({ open: true })}>
+              <View style={styles.linkRow}>
+                <AppText aria-hidden variant="mono">{'>'}</AppText>
+                <AppText variant="mono" style={styles.linkText}>키보드 단축키 보기</AppText>
+              </View>
+            </Pressable>
+          )}
         </View>
       </Section>
       <Section eyebrow="06 / BUILD" title="앱 정보">
