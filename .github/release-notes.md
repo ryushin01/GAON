@@ -7,7 +7,7 @@
 | Windows 64비트 | `GAON-{{version}}-windows-x64-setup.exe` |
 | macOS (Apple Silicon) | `GAON-{{version}}-macos-arm64.dmg` |
 
-iOS와 Android는 설치 파일을 제공하지 않습니다. [개발 가이드](https://github.com/ryushin01/GAON/blob/main/docs/development.md)의 네이티브 빌드 방법을 참고하세요.
+iOS와 Android는 설치 파일을 제공하지 않습니다. [개발 가이드](https://github.com/ryushin01/GAON/blob/main/docs/DEVELOPMENT.md)의 네이티브 빌드 방법을 참고하세요.
 
 ## 알아 두기
 

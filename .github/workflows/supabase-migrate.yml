@@ -2,7 +2,7 @@ name: Supabase 마이그레이션
 
 # main에 supabase/migrations가 바뀌어 들어오면 운영 Supabase에 아직 적용하지 않은 마이그레이션만 올립니다.
 # 비밀값 SUPABASE_ACCESS_TOKEN과 저장소 변수 SUPABASE_PROJECT_REF가 없으면(지금 공개 데모처럼 운영 DB가 없을 때) 건너뜁니다.
-# 처음 켤 때 SQL Editor로 이미 실행한 마이그레이션이 있으면 먼저 적용 기록을 맞춥니다(docs/development.md#운영-supabase에-적용하기).
+# 처음 켤 때 SQL Editor로 이미 실행한 마이그레이션이 있으면 먼저 적용 기록을 맞춥니다(docs/DEVELOPMENT.md#운영-supabase에-적용하기).
 on:
   push:
     branches: [main]

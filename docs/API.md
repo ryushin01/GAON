@@ -88,7 +88,7 @@ GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연
 
 ## 2. Supabase 표와 함수
 
-선택 기능(로그인, 보관함 동기화, 운영 어드민)에서만 씁니다. 키가 없는 빌드(공개 데모)는 이 절의 어느 것도 부르지 않습니다. 정의는 `supabase/migrations/`에 있고 운영 DB에는 SQL Editor로 직접 적용합니다([개발 가이드](development.md#운영-supabase에-적용하기)). 모든 표에 RLS가 켜져 있습니다.
+선택 기능(로그인, 보관함 동기화, 운영 어드민)에서만 씁니다. 키가 없는 빌드(공개 데모)는 이 절의 어느 것도 부르지 않습니다. 정의는 `supabase/migrations/`에 있고 운영 DB에는 SQL Editor로 직접 적용합니다([개발 가이드](DEVELOPMENT.md#운영-supabase에-적용하기)). 모든 표에 RLS가 켜져 있습니다.
 
 ### 표
 

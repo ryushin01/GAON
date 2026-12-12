@@ -16,7 +16,7 @@
 ## 데이터 흐름
 
 1. 앱은 카탈로그를 받지 못하면(요청 실패·오류 응답·8초 시간 초과·형식 오류) `public/offline-media/` 스냅숏으로 넘어가고 "오프라인 데모" 안내(`role="status"`)를 띄웁니다.
-2. 어드민은 카탈로그를 고쳐 게시본(`catalog_publications`)을 남기고, `deploy-media.yml`이 마지막 게시본으로 공개 미디어의 `catalog.json`을 다시 만듭니다(`docs/development.md`의 "카탈로그 반영 구조").
+2. 어드민은 카탈로그를 고쳐 게시본(`catalog_publications`)을 남기고, `deploy-media.yml`이 마지막 게시본으로 공개 미디어의 `catalog.json`을 다시 만듭니다(`docs/DEVELOPMENT.md`의 "카탈로그 반영 구조").
 3. 어드민 화면 코드는 `shared/api/repository.ts`의 같은 창구만 쓰고, 데모(브라우저 저장소)와 Supabase 구현이 갈아 끼워집니다. 바깥 값(저장소, DB 응답, 폼)은 zod로 검사합니다.
 
 ## 재생 구조
@@ -45,4 +45,4 @@
 
 ## 주요 설계 결정
 
-`docs/adr/`를 봅니다. 재생·음질·오프라인 저장의 세부는 `docs/development.md`에, 저장소가 정의한 주소와 모양(공개 미디어·Supabase·PC 앱 IPC)은 `docs/API.md`에, 흐름 그림은 `docs/sequence-diagrams.md`에 있습니다.
+`docs/adr/`를 봅니다. 재생·음질·오프라인 저장의 세부는 `docs/DEVELOPMENT.md`에, 저장소가 정의한 주소와 모양(공개 미디어·Supabase·PC 앱 IPC)은 `docs/API.md`에, 흐름 그림은 `docs/sequence-diagrams.md`에 있습니다.
