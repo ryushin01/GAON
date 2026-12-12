@@ -70,7 +70,7 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 | 제목·본문(`SANS_FONT`, `sansFont()`) | LINE Seed Thin·Regular·Bold | 영문·숫자 Lato, 한글 함렛(줄인 이름 GaonSans) |
 | 라벨·수치(`MONO_FONT`) | Nanum Gothic Coding을 줄인 GaonMono(한글 포함) | GaonMono(라틴 문자만, 한글은 다음 글꼴) |
 
-글꼴 파일을 만드는 방법과 줄이는 기준은 [개발 가이드의 테마](development.md#테마)에 있습니다.
+글꼴 파일을 만드는 방법과 줄이는 기준은 [개발 가이드의 테마](DEVELOPMENT.md#테마)에 있습니다.
 
 ### 공용 컴포넌트 (`src/shared/ui`)
 

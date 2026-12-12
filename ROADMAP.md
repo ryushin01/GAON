@@ -11,9 +11,9 @@
 
 ## 예정·한계
 
-- Windows WASAPI 독점은 하드웨어 장치로 시험하지 못했습니다(가상 장치 VB-CABLE까지 확인). 비트 퍼펙트·갭리스를 "확인됨"이라고 쓸 때는 `docs/development.md`의 검사 범위 표를 따릅니다.
+- Windows WASAPI 독점은 하드웨어 장치로 시험하지 못했습니다(가상 장치 VB-CABLE까지 확인). 비트 퍼펙트·갭리스를 "확인됨"이라고 쓸 때는 `docs/DEVELOPMENT.md`의 검사 범위 표를 따릅니다.
 - PC 설치본 자동 업데이트는 코드 서명이 필요해 아직 없습니다.
-- 운영 Supabase 마이그레이션은 `supabase-migrate.yml`이 올립니다. 토큰과 프로젝트 ref를 등록해야 켜집니다(`docs/development.md`의 "운영 Supabase에 적용하기").
+- 운영 Supabase 마이그레이션은 `supabase-migrate.yml`이 올립니다. 토큰과 프로젝트 ref를 등록해야 켜집니다(`docs/DEVELOPMENT.md`의 "운영 Supabase에 적용하기").
 
 
 ## 고도화 후보
