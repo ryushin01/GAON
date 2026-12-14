@@ -32,8 +32,8 @@
 | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | ![앨범 아트 디스크, 재생 위치, 가사, 재생 목록을 함께 보여 주는 플레이어](docs/images/player.jpg) | ![작사, 작곡, 발매일 크레딧과 음질을 보여 주는 곡 정보](docs/images/track.jpg) |
 
-| 앨범                                                                                                   | 검색                                                                                                      |
-| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 앨범                                                                                                   | 검색                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
 | ![앨범 제목과 가수·유형·발매일·장르·기획사 표, CD 라벨 디스크가 있는 앨범 화면](docs/images/album.jpg) | ![초성 ㅂ으로 찾은 가수 카드와 앨범, 아래에 미니 플레이어가 있는 검색 화면](docs/images/search.jpg) |
 
 | 모바일 홈                                                                                                                      | 모바일 TOP 100                                                                                  |
@@ -63,12 +63,12 @@
 - **안 되는 것(데모):** 고친 내용은 이 브라우저(localStorage)에만 남고 앱에는 반영되지 않습니다. 사용자 24명과 지표는 가상 데이터이고, 실제 로그인·DB에는 닿지 않습니다. 운영 모드(Supabase 인증·관리자 역할)는 [개발 가이드](docs/DEVELOPMENT.md#운영-어드민)에 있습니다.
 - 디자인은 [singularitygroup.nl](https://singularitygroup.nl/en/)의 레이아웃·글꼴 구성·색·모션을 옮겼습니다(사용 허락을 받음). 입장 화면의 블랙홀은 그 사이트의 블랙홀 렌더링 코드(three.js, 저작권자 허락을 받아 사용)를 그대로 씁니다(`admin/vendor/singularity`, 입장 화면에서만 따로 받고, WebGL2가 없거나 소프트웨어 렌더링·동작 줄이기면 같은 장면의 정지 이미지). 별·일식은 CSS·SVG로 직접 그렸습니다.
 
-| 입장                                                                                                        | 대시보드                                                                                                   |
-| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| ![블랙홀 그림 위에 데모 안내와 관리자로 둘러보기 단추가 있는 어드민 입장 화면](docs/images/admin-entry.jpg) | ![곡·앨범·사용자·좋아요·재생 숫자 칸과 많이 들은 곡 막대가 있는 대시보드](docs/images/admin-dashboard.jpg) |
-| 카탈로그                                                                                                    | TOP 100                                                                                                    |
-| ![곡·앨범·가수 탭, 검색, 곡 표와 수정·숨김 단추가 있는 카탈로그](docs/images/admin-catalog.jpg)             | ![순위 번호와 위로·아래로·빼기 단추가 있는 TOP 100 편집](docs/images/admin-chart.jpg)                      |
-| 사용자                                                                                                      | 게시                                                                                                       |
+| 입장                                                                                                          | 대시보드                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ![블랙홀 그림 위에 데모 안내와 관리자로 둘러보기 단추가 있는 어드민 입장 화면](docs/images/admin-entry.jpg)   | ![곡·앨범·사용자·좋아요·재생 숫자 칸과 많이 들은 곡 막대가 있는 대시보드](docs/images/admin-dashboard.jpg)               |
+| 카탈로그                                                                                                      | TOP 100                                                                                                                  |
+| ![곡·앨범·가수 탭, 검색, 곡 표와 수정·숨김 단추가 있는 카탈로그](docs/images/admin-catalog.jpg)               | ![순위 번호와 위로·아래로·빼기 단추가 있는 TOP 100 편집](docs/images/admin-chart.jpg)                                    |
+| 사용자                                                                                                        | 게시                                                                                                                     |
 | ![사용자·최근 동기화·동기화 지연·동기화 안 함 숫자 칸과 사용자 목록이 있는 화면](docs/images/admin-users.jpg) | ![곡·앨범·가수·TOP 100의 바뀐 점 요약과 게시·catalog.json 내려받기 단추가 있는 게시 화면](docs/images/admin-publish.jpg) |
 
 | 모바일 입장                                                                                     | 모바일 카탈로그                                                                                          |
@@ -81,12 +81,12 @@
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hi-Res 스트리밍  | 24bit 88.2kHz, 96kHz, 192kHz FLAC 재생, 곡마다 음질 표시                                                                                                                                                                                                                   |
 | TOP 100          | 순위와 변동, 신규 진입 표시, 장르 필터, 전체·선택 재생                                                                                                                                                                                                                     |
-| 플레이어         | 셔플, 반복, 재생 위치 이동, 가사 따라가기, 재생 목록 편집(빼기·순서 바꾸기), 잠들기 타이머(시간·곡 끝), 웹·PC 키보드 단축키(Space·Shift+방향키, `?`로 안내·키 바꾸기), 백그라운드 재생, 앱을 다시 켜도 재생 목록 유지                                                                                                                                                                  |
+| 플레이어         | 셔플, 반복, 재생 위치 이동, 가사 따라가기, 재생 목록 편집(빼기·순서 바꾸기), 잠들기 타이머(시간·곡 끝), 웹·PC 키보드 단축키(Space·Shift+방향키, `?`로 안내·키 바꾸기), 백그라운드 재생, 앱을 다시 켜도 재생 목록 유지                                                      |
 | 내 FLAC          | 기기의 FLAC을 변환 없이 앱 안에 저장, 태그와 음질 분석, 인터넷 없이 재생                                                                                                                                                                                                   |
 | 오프라인 저장    | 좋아요·플레이리스트 곡을 기기에 저장해 인터넷 없이 재생, 곡마다 저장·삭제, 저장한 곡 모아 보기                                                                                                                                                                             |
 | 비트 퍼펙트 출력 | PC 앱 독점 출력, 곡마다 장치 샘플레이트 전환 (macOS Core Audio, Windows WASAPI), 같은 형식의 곡은 끊김 없이 이어 재생(갭리스), 미디어 키                                                                                                                                   |
 | 테마             | 라이트, 다크, 시스템 설정 따르기                                                                                                                                                                                                                                           |
-| 보관함           | 좋아요, 최근 재생, 많이 들은 곡, 플레이리스트(이름 바꾸기·곡 순서 바꾸기), 보관함을 파일로 내보내기·가져오기 (앱을 다시 켜도 유지) |
+| 보관함           | 좋아요, 최근 재생, 많이 들은 곡, 플레이리스트(이름 바꾸기·곡 순서 바꾸기), 보관함을 파일로 내보내기·가져오기 (앱을 다시 켜도 유지)                                                                                                                                         |
 | 계정             | 카카오·Google·GitHub 소셜 로그인 구현 (공개 데모는 데모 로그인), 소유자 계정은 비공개 Gist로 보관함 동기화                                                                                                                                                                 |
 | 카탈로그         | 가상 가수 85명·앨범 100장·곡 345곡(발라드·록·힙합·R&B·재즈·클래식·일렉트로닉·인디·OST 등 15장르, 정규·미니·싱글·OST·라이브, 2008~2026년). 앨범마다 장르에 맞춘 고유 커버와 CD 라벨, 곡·앨범·가수 상세, 피처링과 작사·작곡·편곡 크레딧, 통합 검색(띄어쓰기 무시, 초성 검색) |
 | 오프라인 데모    | 공개 미디어 서버에 닿지 못하면(인터넷 끊김, 시간 초과) 앱에 든 데모 카탈로그로 자동 전환, 화면 위에 「오프라인 데모」 안내. 웹·PC 앱은 앨범 아트·디스크 라벨과 「빛 (The Light)」 1·2번 곡까지 앱에 들어 있어 인터넷 없이 재생                                             |
@@ -128,24 +128,24 @@ pnpm web                                          # 또는 pnpm ios, pnpm androi
 
 `.env` 없이도 바로 실행됩니다. 미디어를 만들지 않고 `pnpm install` → `pnpm web`(또는 `pnpm build:web` → `node scripts/serve-web.mjs dist 8081`)만 해도, 공개 미디어에 닿으면 공개 카탈로그를, 인터넷이 없으면 앱에 든 데모 카탈로그(`public/offline-media`)를 보여 줍니다. 로그인 키가 없으면 데모 로그인(이 기기에만 저장)으로 동작합니다. 자세한 내용은 [오프라인 데모](docs/DEVELOPMENT.md#오프라인-데모)를 참고하세요.
 
-| 명령                                                          | 설명                                                                                                                                     |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build:web` / `pnpm desktop`                             | 웹 빌드 / 그 빌드를 PC 앱으로 실행                                                                                                       |
-| `pnpm build:desktop`                                          | PC 설치본 빌드                                                                                                                           |
-| `pnpm build:native` / `test:native <FLAC>...`                 | 비트 퍼펙트 재생기 빌드 / 무손실·곡 이어 붙이기(갭리스) 검사 (clang 필요)                                                                |
-| `pnpm test:native:device <FLAC> <다음 FLAC> [다른 형식 FLAC]` | 실제 출력 장치에서 독점·갭리스·형식 바꾸기 검사 (소리가 남, 먼저 `build:native`)                                                         |
-| `pnpm check`                                                  | CI와 같은 검사 전체를 같은 순서로 (`CHECK_SKIP=…`, `CHECK_FROM=…`)                                                                       |
-| `pnpm lint` / `typecheck` / `test` / `test:coverage`          | ESLint / 타입 검사 / 단위 테스트 / 커버리지 기준 검사                                                                                    |
-| `pnpm lint:fsd`                                               | Feature-Sliced Design 구조 검사 (Steiger)                                                                                                |
-| `pnpm test:e2e`                                               | 프로덕션 웹 빌드의 화면·접근성 검사 (먼저 `build:web` 필요)                                                                              |
-| `pnpm test:offline`                                           | 외부 요청을 모두 막고 데모 카탈로그로 모든 화면·상태·재생과 axe를 넓은 화면·휴대폰에서 검사 (먼저 `build:web` 필요)                      |
-| `pnpm test:pages`                                             | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lato·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요) |
-| `pnpm test:visual`                                            | 시각 회귀(웹·어드민 넓은 화면·휴대폰, Storybook)와 Storybook axe (기준 이미지는 Linux CI 결과물)                                         |
-| `pnpm size` / `lighthouse`                                    | 번들 크기 예산(size-limit) / 웹 Lighthouse CI(결과는 `.lighthouseci/`에만)                                                               |
-| `pnpm media:snapshot`                                         | `public-media/`에서 앱에 넣을 데모 미디어(`public/offline-media/`)를 다시 만듦                                                           |
-| `pnpm test:desktop`                                           | 설치본 실행 검사, 네트워크 없이 실행하는 검사 포함 (`GAON_EXECUTABLE` 필요)                                                              |
-| `pnpm screenshots`                                            | README 화면 다시 찍기 (가상 음원 생성과 `build:web`·`build:admin:demo` 뒤, 앱 12장과 어드민 8장)                                          |
-| `pnpm storybook`                                              | Storybook (`http://localhost:6006`)                                                                                                      |
+| 명령                                                          | 설명                                                                                                                                                                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build:web` / `pnpm desktop`                             | 웹 빌드 / 그 빌드를 PC 앱으로 실행                                                                                                                                                                              |
+| `pnpm build:desktop`                                          | PC 설치본 빌드                                                                                                                                                                                                  |
+| `pnpm build:native` / `test:native <FLAC>...`                 | 비트 퍼펙트 재생기 빌드 / 무손실·곡 이어 붙이기(갭리스) 검사 (clang 필요)                                                                                                                                       |
+| `pnpm test:native:device <FLAC> <다음 FLAC> [다른 형식 FLAC]` | 실제 출력 장치에서 독점·갭리스·형식 바꾸기 검사 (소리가 남, 먼저 `build:native`)                                                                                                                                |
+| `pnpm check`                                                  | CI와 같은 검사 전체를 같은 순서로 (`CHECK_SKIP=…`, `CHECK_FROM=…`)                                                                                                                                              |
+| `pnpm lint` / `typecheck` / `test` / `test:coverage`          | ESLint / 타입 검사 / 단위 테스트 / 커버리지 기준 검사                                                                                                                                                           |
+| `pnpm lint:fsd`                                               | Feature-Sliced Design 구조 검사 (Steiger)                                                                                                                                                                       |
+| `pnpm test:e2e`                                               | 프로덕션 웹 빌드의 화면·접근성 검사 (먼저 `build:web` 필요)                                                                                                                                                     |
+| `pnpm test:offline`                                           | 외부 요청을 모두 막고 데모 카탈로그로 모든 화면·상태·재생과 axe를 넓은 화면·휴대폰에서 검사 (먼저 `build:web` 필요)                                                                                             |
+| `pnpm test:pages`                                             | GitHub Pages처럼 `/GAON` 아래에 올린 빌드에서 글꼴 CSS·파일이 200으로 오고 Lato·GaonSans로 그리는지 검사 (먼저 `build:web:pages` 필요)                                                                          |
+| `pnpm test:visual`                                            | 시각 회귀(웹·어드민 넓은 화면·휴대폰, Storybook)와 Storybook axe (기준 이미지는 Linux CI 결과물)                                                                                                                |
+| `pnpm size` / `lighthouse`                                    | 번들 크기 예산(size-limit) / 웹 Lighthouse CI(결과는 `.lighthouseci/`에만)                                                                                                                                      |
+| `pnpm media:snapshot`                                         | `public-media/`에서 앱에 넣을 데모 미디어(`public/offline-media/`)를 다시 만듦                                                                                                                                  |
+| `pnpm test:desktop`                                           | 설치본 실행 검사, 네트워크 없이 실행하는 검사 포함 (`GAON_EXECUTABLE` 필요)                                                                                                                                     |
+| `pnpm screenshots`                                            | README 화면 다시 찍기 (가상 음원 생성과 `build:web`·`build:admin:demo` 뒤, 앱 12장과 어드민 8장). 기본 포트가 쓰이고 있으면 멈추며 `SCREENSHOT_WEB_PORT`·`SCREENSHOT_MEDIA_PORT`·`SCREENSHOT_ADMIN_PORT`로 바꿈 |
+| `pnpm storybook`                                              | Storybook (`http://localhost:6006`)                                                                                                                                                                             |
 
 ## 프로젝트 구조
 
@@ -173,48 +173,48 @@ src/
 
 ## 문서
 
-| 문서                                           | 내용                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| [개발 가이드](docs/DEVELOPMENT.md)             | 환경 변수, 데모 미디어, 네이티브 빌드, 테스트와 접근성 기준         |
-| [CI · 배포](docs/ci-deploy.md)                 | GitHub Actions, 공개 미디어, PC 설치본                              |
-| [로그인과 동기화](docs/auth.md)                | Supabase와 카카오·Google·GitHub 로그인 설정, 동기화 규칙            |
-| [시퀀스 다이어그램](docs/sequence-diagrams.md) | 비트 퍼펙트 재생(PC 앱), 로그인과 보관함 동기화, 첫 화면과 오프라인 대체, 재생 큐, 오프라인 저장, 어드민 편집에서 앱까지 |
-| [아키텍처](docs/ARCHITECTURE.md)               | 구성, 폴더 구조, 데이터 흐름, 재생 구조, 상태와 저장                |
-| [API](docs/API.md)                             | 공개 미디어의 `catalog.json` 모양, Supabase 표·함수, PC 앱 IPC      |
-| [외부 연동](docs/INTEGRATION.md)               | 공개 미디어, Supabase, GitHub API·Gist, GitHub Actions              |
-| [디자인 시스템](docs/DESIGN_SYSTEM.md)         | 앱과 어드민의 색·글자·간격 토큰, 공용 컴포넌트, 접근성 기준         |
-| [운영 매뉴얼](docs/RUNBOOK.md)                 | 확인할 곳, 배포·릴리스·로그인 문제의 조치                           |
-| [기술 결정](docs/adr/001-expo-electron-static-catalog.md) | Expo + Electron, 정적 카탈로그 구조를 고른 까닭          |
-| [로드맵](ROADMAP.md) · [보안](SECURITY.md)     | 완료한 것과 한계·고도화 후보, 취약점 제보와 비밀값 기준             |
-| [버전 기록](CHANGELOG.md)                      | 버전별 변경 내용                                                    |
+| 문서                                                      | 내용                                                                                                                     |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [개발 가이드](docs/DEVELOPMENT.md)                        | 환경 변수, 데모 미디어, 네이티브 빌드, 테스트와 접근성 기준                                                              |
+| [CI · 배포](docs/ci-deploy.md)                            | GitHub Actions, 공개 미디어, PC 설치본                                                                                   |
+| [로그인과 동기화](docs/auth.md)                           | Supabase와 카카오·Google·GitHub 로그인 설정, 동기화 규칙                                                                 |
+| [시퀀스 다이어그램](docs/sequence-diagrams.md)            | 비트 퍼펙트 재생(PC 앱), 로그인과 보관함 동기화, 첫 화면과 오프라인 대체, 재생 큐, 오프라인 저장, 어드민 편집에서 앱까지 |
+| [아키텍처](docs/ARCHITECTURE.md)                          | 구성, 폴더 구조, 데이터 흐름, 재생 구조, 상태와 저장                                                                     |
+| [API](docs/API.md)                                        | 공개 미디어의 `catalog.json` 모양, Supabase 표·함수, PC 앱 IPC                                                           |
+| [외부 연동](docs/INTEGRATION.md)                          | 공개 미디어, Supabase, GitHub API·Gist, GitHub Actions                                                                   |
+| [디자인 시스템](docs/DESIGN_SYSTEM.md)                    | 앱과 어드민의 색·글자·간격 토큰, 공용 컴포넌트, 접근성 기준                                                              |
+| [운영 매뉴얼](docs/RUNBOOK.md)                            | 확인할 곳, 배포·릴리스·로그인 문제의 조치                                                                                |
+| [기술 결정](docs/adr/001-expo-electron-static-catalog.md) | Expo + Electron, 정적 카탈로그 구조를 고른 까닭                                                                          |
+| [로드맵](ROADMAP.md) · [보안](SECURITY.md)                | 완료한 것과 한계·고도화 후보, 취약점 제보와 비밀값 기준                                                                  |
+| [버전 기록](CHANGELOG.md)                                 | 버전별 변경 내용                                                                                                         |
 
 ## 웹 폰트
 
-| 글꼴                        | 쓰는 곳                                                           | 굵기                    |
-| --------------------------- | ----------------------------------------------------------------- | ----------------------- |
-| Lato                        | 웹·PC 앱 영문·숫자 (제목·본문)                                    | 300·400·700             |
-| 함렛                        | 웹·PC 앱 한글 (제목·본문)                                         | 300·500·700             |
-| LINE Seed                   | 모바일 앱 한글·영문 (제목·본문, KS X 1001로 줄임)                 | Thin·Regular·Bold       |
-| 나눔고딕코딩(GaonMono)      | 라벨·수치 (웹·PC·모바일)                                          | 400                     |
-| Josefin Sans · 고운바탕     | 운영 어드민 (영문·숫자 · 한글 제목, 한글 본문은 함렛)             | 300·400·500·400 이탤릭 · 400 |
+| 글꼴                    | 쓰는 곳                                               | 굵기                         |
+| ----------------------- | ----------------------------------------------------- | ---------------------------- |
+| Lato                    | 웹·PC 앱 영문·숫자 (제목·본문)                        | 300·400·700                  |
+| 함렛                    | 웹·PC 앱 한글 (제목·본문)                             | 300·500·700                  |
+| LINE Seed               | 모바일 앱 한글·영문 (제목·본문, KS X 1001로 줄임)     | Thin·Regular·Bold            |
+| 나눔고딕코딩(GaonMono)  | 라벨·수치 (웹·PC·모바일)                              | 400                          |
+| Josefin Sans · 고운바탕 | 운영 어드민 (영문·숫자 · 한글 제목, 한글 본문은 함렛) | 300·400·500·400 이탤릭 · 400 |
 
 저작자·라이선스·원본은 아래 출처 표에 있습니다. 모두 같은 사이트에서 제공합니다. 함렛은 화면에 쓰는 글자만 담은 작은 파일을 먼저 받고 나머지 글자는 글자 묶음별 조각으로 나눠 그 글자를 쓸 때만 받습니다(`pnpm fonts`). 모바일 앱은 글꼴 하나로 한글과 영문을 함께 그려야 해서 영문이 들어 있는 LINE Seed를 굵기마다 앱에 넣었고, KS X 1001 한글 2,350자만 남겨 굵기마다 3.4MB를 0.56MB로 줄였습니다(`scripts/subset-fonts.py`).
 
 ## 출처
 
-| 자료                                                                                  | 저작자                                            | 사용 허락                                                                                                                              | 원본                                                                                                 |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Diphylleia 글꼴 (CD 라벨)                                                             | The Diphylleia Project Authors(JAMO)              | SIL OFL 1.1                                                                                                                            | [JAMO-TYPEFACE/Diphylleia](https://github.com/JAMO-TYPEFACE/Diphylleia)                              |
-| Nanum Myeongjo(나눔명조) 글꼴 (CD 라벨)                                               | NHN(네이버), 디자인 FONTRIX                       | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Myeongjo)                                     |
-| Nanum Gothic Coding(나눔고딕코딩) 글꼴 (필요한 글자만 남겨 GaonMono로 이름을 바꿔 씀) | NHN(네이버), 디자인 산돌커뮤니케이션              | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Gothic+Coding)                                |
-| Lato 글꼴 (웹·PC 앱 영문·숫자) | Łukasz Dziedzic(tyPoland) | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Lato) |
-| 함렛(Hahmlet) 글꼴 (웹·PC 앱 한글, 줄인 파일 이름 GaonSans)                           | The Hahmlet Project Authors(Hypertype)            | SIL OFL 1.1                                                                                                                            | [hyper-type/hahmlet](https://github.com/hyper-type/hahmlet)                                          |
-| LINE Seed 글꼴 (모바일 앱, 필요한 글자만 남김)                                        | LINE Corporation                                  | SIL OFL 1.1                                                                                                                            | [LINE Seed](https://seed.line.me)                                                                    |
-| Josefin Sans 글꼴 (어드민 영문·숫자) | Santiago Orozco | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/specimen/Josefin+Sans) |
-| 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목)                                        | The Gowun Batang Project Authors(류양희)          | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
-| 어드민 디자인 레퍼런스                                                                | Singularity Group B.V.                            | 레이아웃·색·모션 참고(사용 허락), 글꼴 파일은 복사하지 않음                                                                            | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
-| 어드민 입장 화면 블랙홀 렌더링 코드(`univers3d.js`·`mondes3d.js`)                     | Singularity Group B.V.(CyberNovaLabs.io)          | singularitygroup.nl 블랙홀 렌더링 코드, 저작권자 허락을 받아 사용(2026-11). 가져오기 경로만 바꿈(`admin/vendor/singularity/NOTICE.md`) | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
-| three.js r170                                                                         | three.js authors                                  | MIT                                                                                                                                    | [npm three@0.170.0](https://www.npmjs.com/package/three)                                             |
-| Ionicons 아이콘                                                                       | Ionic                                             | MIT                                                                                                                                    | [ionic-team/ionicons](https://github.com/ionic-team/ionicons) (쓰는 아이콘만 남겨 GaonIcons로 씀)    |
+| 자료                                                                                  | 저작자                                   | 사용 허락                                                                                                                              | 원본                                                                                                 |
+| ------------------------------------------------------------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Diphylleia 글꼴 (CD 라벨)                                                             | The Diphylleia Project Authors(JAMO)     | SIL OFL 1.1                                                                                                                            | [JAMO-TYPEFACE/Diphylleia](https://github.com/JAMO-TYPEFACE/Diphylleia)                              |
+| Nanum Myeongjo(나눔명조) 글꼴 (CD 라벨)                                               | NHN(네이버), 디자인 FONTRIX              | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Myeongjo)                                     |
+| Nanum Gothic Coding(나눔고딕코딩) 글꼴 (필요한 글자만 남겨 GaonMono로 이름을 바꿔 씀) | NHN(네이버), 디자인 산돌커뮤니케이션     | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Nanum+Gothic+Coding)                                |
+| Lato 글꼴 (웹·PC 앱 영문·숫자)                                                        | Łukasz Dziedzic(tyPoland)                | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Lato)                                               |
+| 함렛(Hahmlet) 글꼴 (웹·PC 앱 한글, 줄인 파일 이름 GaonSans)                           | The Hahmlet Project Authors(Hypertype)   | SIL OFL 1.1                                                                                                                            | [hyper-type/hahmlet](https://github.com/hyper-type/hahmlet)                                          |
+| LINE Seed 글꼴 (모바일 앱, 필요한 글자만 남김)                                        | LINE Corporation                         | SIL OFL 1.1                                                                                                                            | [LINE Seed](https://seed.line.me)                                                                    |
+| Josefin Sans 글꼴 (어드민 영문·숫자)                                                  | Santiago Orozco                          | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Josefin+Sans)                                       |
+| 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목)                                        | The Gowun Batang Project Authors(류양희) | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
+| 어드민 디자인 레퍼런스                                                                | Singularity Group B.V.                   | 레이아웃·색·모션 참고(사용 허락), 글꼴 파일은 복사하지 않음                                                                            | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
+| 어드민 입장 화면 블랙홀 렌더링 코드(`univers3d.js`·`mondes3d.js`)                     | Singularity Group B.V.(CyberNovaLabs.io) | singularitygroup.nl 블랙홀 렌더링 코드, 저작권자 허락을 받아 사용(2026-11). 가져오기 경로만 바꿈(`admin/vendor/singularity/NOTICE.md`) | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
+| three.js r170                                                                         | three.js authors                         | MIT                                                                                                                                    | [npm three@0.170.0](https://www.npmjs.com/package/three)                                             |
+| Ionicons 아이콘                                                                       | Ionic                                    | MIT                                                                                                                                    | [ionic-team/ionicons](https://github.com/ionic-team/ionicons) (쓰는 아이콘만 남겨 GaonIcons로 씀)    |
 
 음원과 앨범 아트는 코드로 합성했고, 가수·곡·가사·순위는 가상 데이터입니다. 어드민의 별·일식 그림은 CSS·SVG로 직접 그렸고(입장 화면의 블랙홀은 위 표의 렌더링 코드), 데모 사용자 24명(example.com)도 가상 데이터입니다.
