@@ -4,6 +4,8 @@ import { expect, type Page, test } from '@playwright/test';
  * README 화면 촬영 (pnpm screenshots). 결과: docs/images/*.jpg
  * 먼저 가상 음원을 만들고 웹과 어드민 데모를 빌드합니다:
  *   python scripts/generate-media.py public-media && EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web && pnpm build:admin:demo
+ * 기본 포트(웹 8081·미디어 8787·어드민 8094)가 쓰이고 있으면 멈춥니다. SCREENSHOT_WEB_PORT·SCREENSHOT_MEDIA_PORT·SCREENSHOT_ADMIN_PORT로
+ * 바꾸거나(미디어 포트는 빌드할 때의 EXPO_PUBLIC_MEDIA_BASE_URL과 같게), 내가 띄운 서버가 맞으면 SCREENSHOT_REUSE_SERVER=1을 줍니다.
  * 곡·가수는 모두 가상 데이터입니다. 평소 E2E에는 들어가지 않습니다(SCREENSHOTS=1일 때만 프로젝트가 생김).
  */
 const OUT = 'docs/images';
@@ -119,7 +121,8 @@ test.describe('모바일', () => {
 });
 
 /** 운영 어드민 공개 데모(dist-admin, /GAON/admin/)의 화면입니다. 데모 관리자로 들어가 찍습니다. */
-const ADMIN = 'http://localhost:8094/GAON/admin/';
+// 포트는 playwright.config.ts와 같은 환경 변수(SCREENSHOT_ADMIN_PORT)를 따릅니다.
+const ADMIN = `http://localhost:${process.env.SCREENSHOT_ADMIN_PORT ?? 8094}/GAON/admin/`;
 
 /** 차례로 떠오르는 등장 효과(최대 약 2초)가 끝난 뒤에 찍습니다. */
 async function shootAdmin(page: Page, name: string) {
