@@ -1,6 +1,6 @@
 // 재생 기능의 공개 API입니다. 화면은 엔진의 함수(재생, 다음 곡 등)와 스토어 훅, 조작 버튼을 여기서 가져옵니다.
 
-export { addToQueue, forgetTrack, moveInQueue, next, playTracks, previous, removeFromQueue, seekTo, skipToIndex, togglePlay } from './model/engine';
+export { addToQueue, forgetTrack, moveInQueue, next, playNext, playTracks, previous, removeFromQueue, seekTo, skipToIndex, togglePlay } from './model/engine';
 export { useAtQueueEnd, useCurrentTrack, usePlayerStore } from './model/playerStore';
 export { useShortcutHelp } from './model/shortcutHelp';
 export { OutputBadge } from './ui/OutputBadge';

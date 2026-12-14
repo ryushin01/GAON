@@ -574,6 +574,32 @@ test('플레이리스트 이름을 바꾸고 곡 순서를 옮기면 새로 고�
   await expectNoOverflow(page);
 });
 
+test('곡 메뉴의 바로 다음에 재생은 그 곡을 듣는 곡 바로 뒤에 둡니다', async ({ page }) => {
+  await openChart(page);
+  await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
+  // 다섯 번째 곡의 메뉴에서 고릅니다. 줄마다 이름이 달라 곡 제목은 단추 이름에서 읽습니다.
+  const more = page.getByRole('button', { name: /더보기$/ }).nth(4);
+  const picked = ((await more.getAttribute('aria-label')) ?? '').replace(/ 더보기$/, '');
+  expect(picked).not.toBe('');
+  await more.click();
+  await page.getByRole('button', { name: '바로 다음에 재생', exact: true }).click();
+
+  await page.getByRole('button', { name: /플레이어 열기/ }).click();
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) < 900) await page.getByRole('button', { name: '재생 목록 보기' }).click();
+  const removes = page.getByRole('list', { name: '재생 목록' }).getByRole('button', { name: /목록에서 빼기$/ });
+  const labels = () => removes.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? ''));
+  // 고른 곡이 듣는 곡 바로 다음 자리로 옵니다.
+  await expect
+    .poll(async () => {
+      const all = await labels();
+      return all[all.indexOf('빛 (The Light) 목록에서 빼기') + 1];
+    })
+    .toBe(`${picked} 목록에서 빼기`);
+  // 원래 자리의 것은 옮겨져, 목록에 겹쳐 들어가지 않습니다.
+  expect((await labels()).filter((label) => label === `${picked} 목록에서 빼기`)).toHaveLength(1);
+});
+
 test('재생 목록에서 곡을 위·아래로 옮겨도 듣는 곡은 그대로입니다', async ({ page }) => {
   await openChart(page);
   await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();

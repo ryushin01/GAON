@@ -7,7 +7,7 @@ import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { displayTitle, type Track } from '@/entities/music';
 import { AddToPlaylistDialog } from './AddToPlaylistDialog';
-import { addToQueue } from '@/features/player';
+import { addToQueue, playNext } from '@/features/player';
 import { useOfflineMenuItem } from '@/features/save-offline';
 import { LikeButton } from '@/features/toggle-like';
 import { AppText, IconButton } from '@/shared/ui';
@@ -22,8 +22,8 @@ type Props = { track: Track; extra?: Item[] };
  */
 function TrackMenu({ track, title, items, onClose }: { track: Track; title: string; items: Item[]; onClose: () => void }) {
   const offline = useOfflineMenuItem(track);
-  // 오프라인 저장 항목은 플레이리스트에 담기 바로 뒤에 둡니다.
-  const all = offline ? [...items.slice(0, 2), offline, ...items.slice(2)] : items;
+  // 오프라인 저장 항목은 플레이리스트에 담기(세 번째 항목) 바로 뒤에 둡니다.
+  const all = offline ? [...items.slice(0, 3), offline, ...items.slice(3)] : items;
   return (
     <View style={styles.backdrop}>
       <View style={styles.menu}>
@@ -59,6 +59,8 @@ export function TrackActions({ track, extra = [] }: Props) {
 
   // 조건에 따라 항목을 넣고 뺍니다. `...(조건 ? [항목] : [])`은 조건이 참일 때만 배열에 끼워 넣는 흔한 방법입니다.
   const items: Item[] = [
+    // 지금 듣는 곡 바로 뒤에 끼워 넣습니다(아래 항목은 목록 맨 끝에 더함).
+    { label: '바로 다음에 재생', onPress: () => void playNext(track) },
     { label: '다음에 듣기 목록에 추가', onPress: () => void addToQueue([track]) },
     { label: '플레이리스트에 담기', onPress: () => setDialog(true) },
     { label: '곡 정보', onPress: () => router.push(`/track/${track.id}`) },

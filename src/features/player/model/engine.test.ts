@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
-import { addToQueue, cycleRepeat, moveInQueue, next, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, cycleRepeat, moveInQueue, next, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 
 const mockList = {
@@ -100,6 +100,45 @@ describe('player engine', () => {
     await removeFromQueue('a');
     expect(usePlayerStore.getState().index).toBe(1);
     expect(usePlayerStore.getState().queue[1].id).toBe('c');
+  });
+});
+
+describe('바로 다음에 재생', () => {
+  const ids = () => usePlayerStore.getState().queue.map((t) => t.id);
+
+  it('큐에 없는 곡을 지금 듣는 곡 바로 뒤에 끼워 넣고, 듣는 곡은 그대로입니다', async () => {
+    await playTracks(tracks.slice(0, 3), 'b');
+    await playNext(track('x'));
+    expect(ids()).toEqual(['a', 'b', 'x', 'c']);
+    expect(usePlayerStore.getState().index).toBe(1);
+    // 재생기의 순서도 같습니다(지금 곡은 빼지 않아 끊기지 않음).
+    expect(mockList.items).toEqual(['a', 'b', 'x', 'c'].map((id) => `https://m/${id}.flac`));
+    expect(mockList.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('이미 큐에 있는 곡은 겹쳐 넣지 않고 다음 자리로 옮깁니다(앞에 있던 곡이면 위치를 맞춤)', async () => {
+    await playTracks(tracks, 'c');
+    await playNext(tracks[0]);
+    expect(ids()).toEqual(['b', 'c', 'a', 'd']);
+    expect(usePlayerStore.getState().index).toBe(1);
+    // 지금 듣는 곡을 고르면 아무것도 바꾸지 않습니다.
+    await playNext(tracks[2]);
+    expect(ids()).toEqual(['b', 'c', 'a', 'd']);
+  });
+
+  it('큐가 비어 있으면 바로 재생합니다', async () => {
+    await playNext(tracks[1]);
+    expect(ids()).toEqual(['b']);
+    expect(mockList.play).toHaveBeenCalled();
+  });
+
+  it('셔플 중에 끼워 넣은 곡은 셔플을 꺼도 듣던 곡 다음에 남습니다', async () => {
+    await playTracks(tracks.slice(0, 3), 'b');
+    await toggleShuffle();
+    await playNext(track('x'));
+    expect(ids().slice(0, 2)).toEqual(['b', 'x']);
+    await toggleShuffle();
+    expect(ids()).toEqual(['a', 'b', 'x', 'c']);
   });
 });
 
