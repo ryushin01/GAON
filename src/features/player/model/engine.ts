@@ -482,8 +482,11 @@ export function addToQueue(tracks: Track[]): Promise<void> {
  * 지금 듣는 곡은 재생기에서 빼지 않아 끊기지 않습니다(순서 바꾸기와 같은 reorder를 씀).
  */
 export function playNext(track: Track): Promise<void> {
+  // 큐가 비었고 올리는 중인 큐도 없으면 끼워 넣을 자리가 없으므로 그 곡을 바로 재생합니다.
   if (!usePlayerStore.getState().queue.length && !pendingStarts) return playTracks([track]);
+  // 멈춤 번호를 적어 둡니다. 줄을 서서 기다리는 사이에 번호가 달라졌으면 그사이 멈춘 것입니다.
   const stopTicket = stops;
+  // 큐를 바꾸는 다른 작업(새 큐 올리기·셔플·순서 바꾸기)과 겹치지 않게 serial 줄을 거칩니다.
   return serial(async () => {
     // 그사이 재생을 멈췄으면 끼워 넣지 않습니다.
     if (stops !== stopTicket) return;
@@ -497,8 +500,10 @@ export function playNext(track: Track): Promise<void> {
       const at = rest.findIndex((t) => t.id === current.id) + 1;
       return [...rest.slice(0, at), track, ...rest.slice(at)];
     };
+    // 셔플을 끌 때 돌아갈 원래 순서입니다. reorder가 큐를 바꾸기 전에 읽어 둡니다(바뀐 뒤에는 옛 큐와 맞춰 볼 수 없음).
     const base = baseFor(queue);
     const order = placed(queue);
+    // 그사이 멈췄거나 듣는 곡이 큐에서 빠졌으면 reorder가 false를 돌려주므로 아무것도 바꾸지 않습니다.
     if (!(await reorder(order))) return;
     // 셔플 중이면 원래 순서에도 같은 자리에 넣어, 셔플을 꺼도 듣던 곡 다음에 남게 합니다.
     baseQueue = currentOrderShuffled() ? placed(base) : order;
