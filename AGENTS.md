@@ -94,7 +94,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 - **흐름: GitHub Flow.** `main`에 직접 커밋·푸시하지 않습니다. 최신 `main`에서 브랜치를 만들어 PR로만 병합하고, PR은 목적 하나로 작게 만들어 본문에 무엇·왜·검사 결과를 적습니다.
 - **브랜치 이름:** `feat/…`, `fix/…`, `refactor/…`, `docs/…`, `test/…`, `chore/…`, `release/…`.
 - **커밋 메시지: Conventional Commits**(`feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `style`, `chore`, `ci`, `build`) + 한국어 요약, 버전을 올리면 끝에 `(x.y.z)`. 예: `feat: 좋아요·플레이리스트 곡 오프라인 저장 (0.14.0)`, `fix: Windows PC 앱에서 테마 스크립트의 CSP 해시가 맞지 않던 문제 (0.11.2)`. 표준과 다른 점: 버전 공개 PR은 `chore: 1.0.2 - Expo SDK 58 패키지 권장 버전, …`처럼 버전을 앞에 써 왔습니다. 문서·테스트만 바꾸면 버전 없이 `docs: …`, `test: …`.
-- 커밋 작성자는 ryushin01(`ryushin0 <141554987+ryushin01@users.noreply.github.com>`)입니다. 이 저장소는 백엔드 저장소(공통 규칙의 목록, `supabase/`)라 커밋 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`만 넣습니다(다른 공동 작성자 줄은 넣지 않음).
+- 커밋 작성자는 ryushin01(`ryushin0 <141554987+ryushin01@users.noreply.github.com>`)입니다. 이 저장소는 백엔드 저장소(공통 규칙의 목록, `supabase/`)라 커밋 끝에 `Co-Authored-By: <실제로 작업한 모델> <noreply@anthropic.com>`(모델 이름은 고정하지 않고 그 커밋을 만든 모델로 적음, 예: `Claude Fable 5.2`)만 넣습니다(다른 공동 작성자 줄은 넣지 않음).
 - GitHub Actions가 커밋하는 워크플로를 만들면 커밋 작성자를 ryushin01로 설정합니다(`github-actions[bot]` 금지).
 - Dependabot PR(`.github/dependabot.yml`)은 그대로 병합하지 않고, 같은 변경을 ryushin01 커밋으로 다시 만들어 PR로 병합합니다.
 - **버전: Semantic Versioning(주.부.수).** 호환이 깨지면 주, 기능은 부, 수정·작은 개선은 수를 올립니다.
