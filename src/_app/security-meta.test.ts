@@ -49,7 +49,8 @@ describe('웹 앱 테마 스크립트 (public/index.html)', () => {
   it('인라인 스크립트의 SHA-256 해시가 CSP script-src에 있어 실행된다', () => {
     const html = readFileSync('public/index.html', 'utf8');
     // JSON-LD 같은 데이터 블록은 실행하지 않으므로 해시가 필요 없습니다.
-    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
+    // HTML 태그 이름은 대소문자를 가리지 않고 닫는 태그 끝에 공백이 올 수 있어 둘 다 받아들입니다(CodeQL js/bad-tag-filter).
+    const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script[^>]*>/gi)].map(([, code]) => code);
     expect(inline).toHaveLength(1);
     // 브라우저는 줄바꿈을 LF로 맞춘 뒤 해시를 비교합니다(Windows의 CRLF 체크아웃에서도 같게, electron/main.cjs와 같은 규칙).
     const hash = `'sha256-${createHash('sha256').update(inline[0].replace(/\r\n?/g, '\n')).digest('base64')}'`;
