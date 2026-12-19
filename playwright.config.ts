@@ -24,7 +24,8 @@ const ADMIN_PORT = shotPort('SCREENSHOT_ADMIN_PORT', 8094);
  * 촬영은 이미 떠 있는 서버를 기본으로 다시 쓰지 않습니다(같은 포트의 다른 빌드를 찍어 README 화면을 덮어쓰지 않게).
  * 포트가 이미 쓰이고 있으면 멈추므로, 포트를 바꾸거나 내 서버가 맞을 때만 SCREENSHOT_REUSE_SERVER=1을 줍니다.
  */
-const REUSE = SCREENSHOTS ? process.env.SCREENSHOT_REUSE_SERVER === '1' : true;
+// CI(실행기 로컬 검사 포함)에서는 떠 있는 서버를 다시 쓰지 않는다. 같은 Mac에서 다른 검사가 띄운 서버를 검사해 결과가 섞였음(2026-12-19 #107)
+const REUSE = SCREENSHOTS ? process.env.SCREENSHOT_REUSE_SERVER === '1' : !process.env.CI;
 
 /** 프로덕션 웹 빌드를 검사합니다. 먼저 EXPO_PUBLIC_MEDIA_BASE_URL=http://localhost:8787 pnpm build:web 이 필요합니다. */
 export default defineConfig({
