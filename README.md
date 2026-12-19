@@ -176,13 +176,13 @@ src/
 | 문서                                                      | 내용                                                                                                                     |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | [개발 가이드](docs/DEVELOPMENT.md)                        | 환경 변수, 데모 미디어, 네이티브 빌드, 테스트와 접근성 기준                                                              |
-| [CI · 배포](docs/ci-deploy.md)                            | GitHub Actions, 공개 미디어, PC 설치본                                                                                   |
-| [로그인과 동기화](docs/auth.md)                           | Supabase와 카카오·Google·GitHub 로그인 설정, 동기화 규칙                                                                 |
-| [시퀀스 다이어그램](docs/sequence-diagrams.md)            | 비트 퍼펙트 재생(PC 앱), 로그인과 보관함 동기화, 첫 화면과 오프라인 대체, 재생 큐, 오프라인 저장, 어드민 편집에서 앱까지 |
 | [아키텍처](docs/ARCHITECTURE.md)                          | 구성, 폴더 구조, 데이터 흐름, 재생 구조, 상태와 저장                                                                     |
+| [디자인 시스템](docs/DESIGN_SYSTEM.md)                    | 앱과 어드민의 색·글자·간격 토큰, 공용 컴포넌트, 접근성 기준                                                              |
+| [시퀀스 다이어그램](docs/sequence-diagrams.md)            | 비트 퍼펙트 재생(PC 앱), 로그인과 보관함 동기화, 첫 화면과 오프라인 대체, 재생 큐, 오프라인 저장, 어드민 편집에서 앱까지 |
 | [API](docs/API.md)                                        | 공개 미디어의 `catalog.json` 모양, Supabase 표·함수, PC 앱 IPC                                                           |
 | [외부 연동](docs/INTEGRATION.md)                          | 공개 미디어, Supabase, GitHub API·Gist, GitHub Actions                                                                   |
-| [디자인 시스템](docs/DESIGN_SYSTEM.md)                    | 앱과 어드민의 색·글자·간격 토큰, 공용 컴포넌트, 접근성 기준                                                              |
+| [로그인과 동기화](docs/auth.md)                           | Supabase와 카카오·Google·GitHub 로그인 설정, 동기화 규칙                                                                 |
+| [CI · 배포](docs/ci-deploy.md)                            | GitHub Actions, 공개 미디어, PC 설치본                                                                                   |
 | [운영 매뉴얼](docs/RUNBOOK.md)                            | 확인할 곳, 배포·릴리스·로그인 문제의 조치                                                                                |
 | [기술 결정](docs/adr/001-expo-electron-static-catalog.md) | Expo + Electron, 정적 카탈로그 구조를 고른 까닭                                                                          |
 | [로드맵](ROADMAP.md) · [보안](SECURITY.md)                | 완료한 것과 한계·고도화 후보, 취약점 제보와 비밀값 기준                                                                  |
