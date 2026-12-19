@@ -2,6 +2,13 @@
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
+    <!--
+      콘텐츠 보안 정책(CSP)과 referrer 정책입니다. GitHub Pages는 응답 헤더를 정할 수 없어 메타로 넣습니다(SECURITY.md).
+      PC 앱의 CSP(electron/main.cjs)와 같은 기준이고, 메타로는 효과가 없는 frame-ancestors만 뺐습니다.
+      script-src의 해시는 아래 테마 스크립트의 SHA-256입니다. 그 스크립트를 고치면 해시도 바꿔야 합니다(src/_app/security-meta.test.ts가 확인).
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zW9JcAo4zUps9TrkaQU8WiDHUolWycVTNv5ftNPTioM='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https: http://localhost:8787; media-src 'self' blob: https: http://localhost:8787; font-src 'self' data:; connect-src 'self' blob: https: http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F4F4F5" />
