@@ -14,6 +14,7 @@ const INDEX = 'storybook-static/index.json';
 const indexSchema = z.object({ entries: z.record(z.string(), z.object({ id: z.string(), type: z.string(), title: z.string(), name: z.string() })) });
 const stories = existsSync(INDEX) ? Object.values(indexSchema.parse(JSON.parse(readFileSync(INDEX, 'utf8'))).entries).filter((e) => e.type === 'story') : [];
 
+// 환경 조건부 건너뜀: 검사할 스토리 목록이 빌드 결과에만 있습니다. pnpm check와 CI는 build:storybook 뒤에 돌리므로 그때는 건너뛰지 않습니다.
 test.skip(stories.length === 0, 'storybook-static이 없으면 건너뜁니다(pnpm build:storybook).');
 
 for (const story of stories) {

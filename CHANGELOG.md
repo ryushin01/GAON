@@ -1,5 +1,11 @@
 # 버전 기록
 
+## 1.10.1 - 2026-12-19
+
+- 보안: 웹 데모와 운영 어드민에 콘텐츠 보안 정책(CSP)·referrer 정책 메타를 넣음. GitHub Pages는 응답 헤더를 정할 수 없어 메타로 넣을 수 있는 것만 넣고, 넣을 수 없는 헤더(`X-Content-Type-Options`·`X-Frame-Options`·`Permissions-Policy`·`frame-ancestors`)는 `SECURITY.md`에 Pages의 한계로 적음. 웹 데모 CSP는 PC 앱과 같은 기준(테마 스크립트만 해시로 허용, eval 금지)
+- 개발: `pnpm web`이 CSP 메타를 뺀 `index.html` 사본으로 개발 서버를 띄움(`scripts/web-dev.mjs`, 개발 번들은 화면 조각과 HMR을 eval로 넣음). 어드민의 zod는 `jitless`로 eval 시험을 끔
+- 테스트: 보안 메타 단위 테스트(`src/_app/security-meta.test.ts`, 테마 스크립트 해시·eval 금지·referrer), 환경 조건부로 건너뛰는 E2E 3건(`desktop`·`storybook`·`visual`) 위에 사유 주석
+
 ## 1.10.0 - 2026-12-14
 
 - 추가: 곡 메뉴(⋮)의 「바로 다음에 재생」. 고른 곡을 지금 듣는 곡 바로 뒤에 끼워 넣음(기존 「다음에 듣기 목록에 추가」는 목록 맨 끝). 이미 재생 목록에 있는 곡은 겹쳐 넣지 않고 그 자리로 옮기고, 재생 목록이 비어 있으면 바로 재생함. 듣는 곡은 재생기에서 빼지 않아 끊기지 않고, 셔플 중에 넣은 곡은 셔플을 꺼도 듣던 곡 다음에 남음

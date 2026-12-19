@@ -1,6 +1,6 @@
 {
   "name": "gaon",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "description": "고해상도 FLAC 전용 음악 스트리밍 앱",
@@ -9,7 +9,7 @@
     "start": "expo start",
     "ios": "expo prebuild --platform ios --no-install --no-clean && expo run:ios",
     "android": "expo prebuild --platform android --no-install --no-clean && expo run:android",
-    "web": "expo start --web",
+    "web": "node scripts/web-dev.mjs",
     "media:generate": "python3 scripts/generate-media.py public-media",
     "media:serve": "node scripts/serve-media.mjs public-media 8787",
     "media:snapshot": "node scripts/snapshot-offline-media.mjs public-media public/offline-media",
