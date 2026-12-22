@@ -221,3 +221,33 @@ sequenceDiagram
     end
     Note over 어드민: 공개 데모(ADMIN_DEMO=1)는 Supabase 대신 이 브라우저의 localStorage에만 저장하고<br/>앱에는 반영되지 않음
 ```
+
+## 7. 새로 고침(당김·버튼)
+
+새로 고침 버튼이 있는 화면(홈, TOP 100, 검색, 보관함, 앨범, 가수, 플레이리스트, 곡 정보)은 당김과 버튼이 같은 `onRefresh`를 부릅니다(`src/shared/ui/Refresh.tsx`, 1.11.0, 웹 터치 당김 1.12.0). 카탈로그를 받지 못하면 3절의 오프라인 대체가 그대로 적용됩니다.
+
+```mermaid
+sequenceDiagram
+    actor 사용자
+    participant 입력 as RefreshControl(iOS·Android)<br/>WebPull(웹·PC 앱 터치)<br/>RefreshButton(키보드·마우스)
+    participant 훅 as useRefresh
+    participant 쿼리 as TanStack Query refetch<br/>(카탈로그)
+    participant 알림 as LiveRegion role="status"<br/>(iOS는 announceForAccessibility)
+
+    사용자->>입력: 맨 위에서 64px 넘게 당겼다 놓음 또는 버튼
+    Note over 입력: 웹은 터치만 당김으로 봄(휠·트랙패드·두 손가락·가로 넘김·맨 위가 아님은 무시)
+    입력->>훅: onRefresh()
+    alt 이미 새로 고치는 중
+        훅-->>입력: 무시(버튼은 disabled·aria-busy)
+    else
+        훅->>알림: "새로 고치는 중입니다."
+        훅->>쿼리: refetch()
+        alt 성공
+            쿼리-->>훅: { isError: false }
+            훅->>알림: "새로 고쳤습니다."
+        else 실패
+            쿼리-->>훅: { isError: true }
+            훅->>알림: "새로 고치지 못했습니다." (화면의 오류 안내·다시 시도는 그대로)
+        end
+    end
+```

@@ -78,11 +78,12 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 | --- | --- |
 | 틀 | `Screen`(본문 영역), `ScreenHeader`, `Section`, `Panel`·`Corners`, `Rail`, `DotGrid`, `PageFade` |
 | 글자·표시 | `AppText`, `MetaRow`, `StatusDot`, `SegmentMeter`, `Cursor`, `Icon`, `VisuallyHidden` |
-| 조작 | `AppButton`(primary·secondary·command), `IconButton`, `Chip`, `Checkbox`, `Slider` |
+| 조작 | `AppButton`(primary·secondary·command), `IconButton`, `Chip`, `Checkbox`, `Slider`, `RefreshButton`(새로 고침, `Refresh.tsx`) |
 | 그림 | `Disc`(돌고 기울어지는 디스크), `AlbumArt` |
 | 알림·상태 | `LiveRegion`, `FieldError`, `StateView`(불러오는 중·비어 있음·오류), `ConfirmDialog` |
 | 접근성 | `SkipLink`(웹·PC 앱), `useMainRegion`, `useLiveReducedMotion` |
 
+- 새로 고침(1.11.0~1.12.0): `useRefresh`가 TanStack Query의 `refetch`를 감싸고, iOS·Android는 `usePullRefresh`의 `RefreshControl`, 웹·PC 앱의 터치는 `WebPull`(64px 넘게 당김, `pullGesture.ts`), 키보드·화면 낭독기·마우스는 `RefreshButton`이 같은 `onRefresh`를 부릅니다. 진행·결과("새로 고치는 중입니다." → "새로 고쳤습니다."/"새로 고치지 못했습니다.")는 `LiveRegion`(`role="status"`)이 알리고 iOS는 `announceForAccessibility`로 직접 읽힙니다. 동작 줄이기에서는 당김 표시가 돌거나 미끄러지지 않습니다.
 - 검색 결과의 맞은 글자는 색이 아니라 굵기와 밑줄로 강조합니다(`_pages/search/ui/Highlight`).
 - 아이콘은 `Icon`으로만 그립니다. Ionicons에서 쓰는 것만 남긴 글꼴(GaonIcons)이라 새 아이콘은 `scripts/subset-icons.py`에 더합니다.
 - 주요 컴포넌트에는 Storybook 스토리가 있습니다(`pnpm storybook`, 상단 도구 모음에서 테마 전환). Storybook은 axe 애드온을 쓰고, CI의 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사하고 시각 회귀를 비교합니다.
