@@ -2,7 +2,8 @@
 
 ## 1.12.1 - 2026-12-23
 
-- 변경: 의존성 마이너·패치 13개를 올림(Dependabot #119를 다시 만듦): `@apollo/client` 4.3.11, `@supabase/supabase-js` 2.120.1, `@tanstack/react-query` 5.108.8, `ky` 2.3.0, `qs` 6.17.2, `@lhci/cli` 0.18.0, `@playwright/test` 1.66.1, `@testing-library/user-event` 14.6.15, `@types/node` 26.6.12, `electron` 45.8.1, `lint-staged` 17.7.0, `prettier` 3.10.3, `vite` 8.4.4
+- 변경: 의존성 마이너·패치 12개를 올림(Dependabot #119를 다시 만듦, `@types/node` 26.6.12는 아래처럼 22로 맞춤): `@apollo/client` 4.3.11, `@supabase/supabase-js` 2.120.1, `@tanstack/react-query` 5.108.8, `ky` 2.3.0, `qs` 6.17.2, `@lhci/cli` 0.18.0, `@playwright/test` 1.66.1, `@testing-library/user-event` 14.6.15, `electron` 45.8.1, `lint-staged` 17.7.0, `prettier` 3.10.3, `vite` 8.4.4
+- 변경: `@types/node`를 ^26에서 ^22.20.8로 맞춤. 런타임 Node(`.nvmrc` 22)보다 높은 타입은 없는 API를 허용하므로 같은 메이저로 두고, Dependabot이 `@types/node` 메이저를 제안하지 않게 함
 - 보안: 간접 의존성 `plist`를 3.1.x에서 5.2.2로 올림(Dependabot 경고 GHSA-rwwr-mcmf-whxp, 바이너리 plist 파서의 무한 재귀, high). 3.x에는 패치판이 없어 `pnpm-workspace.yaml`의 `overrides`로 강제함. 쓰는 쪽(electron-builder의 `@electron/osx-sign`·`@electron/universal`, Expo의 `simple-plist`)은 `require`로 `parse`·`build`만 불러 Node 22의 `require(esm)`으로 그대로 동작하고, `expo prebuild --platform ios`가 Info.plist를 정상으로 만듦을 확인함
 
 ## 1.12.0 - 2026-12-22

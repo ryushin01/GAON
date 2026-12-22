@@ -32,6 +32,9 @@ updates:
       # three는 어드민 입장 화면의 블랙홀 렌더링 코드(admin/vendor/singularity, 고치지 않는 원본)가 r170에 맞춰져 있어 0.170.0에 둡니다.
       - dependency-name: 'three'
       - dependency-name: '@types/three'
+      # @types/node는 런타임 Node(.nvmrc 22)와 같은 메이저에 맞춥니다. Node를 올릴 때 함께 올립니다.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: ['minor', 'patch']
