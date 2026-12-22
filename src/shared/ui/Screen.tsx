@@ -6,6 +6,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { DotGrid } from './DotGrid';
 import { PageFade } from './PageFade';
+import { usePullRefresh, type Refresh } from './Refresh';
 import { useMainRegion } from './useMainRegion';
 
 type Props = {
@@ -14,19 +15,22 @@ type Props = {
   scroll?: boolean;
   /** scroll이 false일 때 본문 너비를 제한하지 않습니다. */
   fullBleed?: boolean;
+  /** 본문을 아래로 당기면 다시 받습니다(scroll이 켜져 있을 때). */
+  refresh?: Refresh;
 };
 
 /** 화면의 본문 영역입니다. 상태 표시줄을 피하고 넓은 화면에서는 너비를 제한합니다. */
-export function Screen({ children, scroll = true, fullBleed = false }: Props) {
+export function Screen({ children, scroll = true, fullBleed = false, refresh }: Props) {
   // 지금 보이는 화면에만 본문 표식(id="main")을 달고, 화면을 옮기면 초점을 본문으로 옮깁니다.
   const { ref, nativeID } = useMainRegion();
+  const refreshControl = usePullRefresh(refresh);
   return (
     // role="main"은 "여기가 본문"이라는 표식입니다. tabIndex={-1}은 Tab으로는 닿지 않지만 코드로 초점을 줄 수 있게 합니다.
     <View ref={ref} role="main" nativeID={nativeID} tabIndex={-1} style={styles.root}>
       <DotGrid />
       <PageFade>
         {scroll ? (
-          <ScrollView contentContainerStyle={styles.content}>{children}</ScrollView>
+          <ScrollView contentContainerStyle={styles.content} refreshControl={refreshControl}>{children}</ScrollView>
         ) : (
           <View style={fullBleed ? styles.fullBleed : styles.inner}>{children}</View>
         )}

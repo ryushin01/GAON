@@ -8,7 +8,7 @@ import { artistLine, displayTitle, QualityBadge, useCatalog } from '@/entities/m
 import { playTracks } from '@/features/player';
 import { LikeButton } from '@/features/toggle-like';
 import { formatCount, formatDate, formatFileSize, formatTime } from '@/shared/lib';
-import { AppButton, AppText, Disc, MetaRow, Screen, ScreenHeader, Section, StateView } from '@/shared/ui';
+import { AppButton, AppText, Disc, MetaRow, RefreshButton, Screen, ScreenHeader, Section, StateView, useRefresh } from '@/shared/ui';
 import { useTrackLookup } from '@/widgets/track-list';
 
 // 값이 있을 때만 그리는 정보 행입니다. 빈 값의 행이 표에 남지 않게 합니다.
@@ -19,7 +19,9 @@ function Row({ label, value }: { label: string; value?: string }) {
 
 export function TrackPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { isPending } = useCatalog();
+  const { isPending, refetch } = useCatalog();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(refetch);
   // 카탈로그 곡뿐 아니라 내 FLAC과 오프라인 저장한 곡도 id로 찾습니다.
   const { find } = useTrackLookup();
   const track = find(id);
@@ -36,8 +38,8 @@ export function TrackPage() {
   const title = displayTitle(track);
 
   return (
-    <Screen>
-      <ScreenHeader eyebrow="GAON / TRACK" title="곡 정보" back />
+    <Screen refresh={refresh}>
+      <ScreenHeader eyebrow="GAON / TRACK" title="곡 정보" back trailing={<RefreshButton refresh={refresh} />} />
       <View style={styles.summary}>
         <View style={styles.art}><Disc uri={track.discUri ?? track.artUri} label={`${track.albumTitle} 앨범 아트`} /></View>
         {/* 화면 제목("곡 정보")이 1단계이므로 곡 제목은 2단계입니다. */}

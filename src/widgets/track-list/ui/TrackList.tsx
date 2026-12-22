@@ -7,7 +7,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { TrackRow, type Track } from '@/entities/music';
 import { AddToPlaylistDialog } from './AddToPlaylistDialog';
 import { addToQueue, playTracks, useCurrentTrack } from '@/features/player';
-import { AppButton, AppText, Checkbox, VisuallyHidden } from '@/shared/ui';
+import { AppButton, AppText, Checkbox, usePullRefresh, VisuallyHidden, type Refresh } from '@/shared/ui';
 
 import { TrackActions } from './TrackActions';
 
@@ -20,10 +20,13 @@ type Props = {
   empty?: ReactElement;
   /** 곡마다 더보기 메뉴에 더할 항목입니다. */
   extraActions?: (track: Track) => { label: string; onPress: () => void }[];
+  /** 목록을 아래로 당기면 다시 받습니다. */
+  refresh?: Refresh;
 };
 
 /** 전체 재생, 셔플, 선택 재생, 담기를 지원하는 곡 목록입니다. */
-export function TrackList({ tracks, showRank = false, header, empty, extraActions }: Props) {
+export function TrackList({ tracks, showRank = false, header, empty, extraActions, refresh }: Props) {
+  const refreshControl = usePullRefresh(refresh);
   const current = useCurrentTrack();
   // 고른 곡의 id입니다. `() => new Set()`처럼 함수로 넘기면 처음 한 번만 만듭니다.
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -69,6 +72,7 @@ export function TrackList({ tracks, showRank = false, header, empty, extraAction
         keyExtractor={(t) => t.id}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={empty}
+        refreshControl={refreshControl}
         // 처음에 20줄만 그리고, 스크롤하면 이어서 그립니다.
         initialNumToRender={20}
         renderItem={({ item }) => (

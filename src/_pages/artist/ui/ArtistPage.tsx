@@ -6,14 +6,16 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { AlbumCard, useCatalog } from '@/entities/music';
-import { AppText, Rail, Screen, ScreenHeader, Section, StateView } from '@/shared/ui';
+import { AppText, Rail, RefreshButton, Screen, ScreenHeader, Section, StateView, useRefresh } from '@/shared/ui';
 import { TrackList } from '@/widgets/track-list';
 
 export function ArtistPage() {
   const params = useLocalSearchParams<{ name: string }>();
   // 주소에 넣을 때 바꿨던 이름을 원래 글자로 되돌립니다.
   const name = decodeURIComponent(params.name ?? '');
-  const { data: catalog, isPending } = useCatalog();
+  const { data: catalog, isPending, refetch } = useCatalog();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(refetch);
   const artist = catalog?.artists.find((a) => a.name === name);
   // 이 가수의 앨범과 곡을 카탈로그에서 걸러 냅니다. 카탈로그가 없으면 빈 배열입니다.
   const albums = useMemo(() => catalog?.albums.filter((a) => a.artists.includes(name)) ?? [], [catalog, name]);
@@ -37,10 +39,11 @@ export function ArtistPage() {
     <Screen scroll={false}>
       <TrackList
         tracks={tracks}
+        refresh={refresh}
         header={
           <View>
             {/* 머리말 아래에 소개, 앨범 레일, "곡" 제목을 두고 그 아래로 곡 목록이 이어집니다. */}
-            <ScreenHeader eyebrow="GAON / ARTIST" title={artist.name} back />
+            <ScreenHeader eyebrow="GAON / ARTIST" title={artist.name} back trailing={<RefreshButton refresh={refresh} />} />
             <AppText tone="muted" style={styles.role}>{artist.role}</AppText>
             <Section eyebrow="DISCOGRAPHY" title="앨범">
               <Rail>

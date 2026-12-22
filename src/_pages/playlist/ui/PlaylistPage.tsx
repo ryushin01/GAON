@@ -6,9 +6,10 @@ import { View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { useLibraryStore } from '@/entities/library';
+import { useCatalog } from '@/entities/music';
 import { SaveOfflineButton } from '@/features/save-offline';
 import { goBackOr } from '@/shared/lib';
-import { AppButton, ConfirmDialog, Screen, ScreenHeader, StateView } from '@/shared/ui';
+import { AppButton, ConfirmDialog, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
 import { swapPlaylistTracks } from '../model/playlistEdits';
@@ -22,6 +23,8 @@ export function PlaylistPage() {
   const deletePlaylist = useLibraryStore((s) => s.deletePlaylist);
   const renamePlaylist = useLibraryStore((s) => s.renamePlaylist);
   const { resolve } = useTrackLookup();
+  // 담은 곡의 정보는 카탈로그에서 오므로, 새로 고침은 카탈로그를 다시 받습니다.
+  const refresh = useRefresh(useCatalog().refetch);
   // 삭제 확인 창이 열렸는지입니다.
   const [confirming, setConfirming] = useState(false);
   // 이름 바꾸기 창이 열려 있는지입니다.
@@ -42,6 +45,7 @@ export function PlaylistPage() {
     <Screen scroll={false}>
       <TrackList
         tracks={tracks}
+        refresh={refresh}
         // 곡의 더보기 메뉴에 "플레이리스트에서 빼기"를 더합니다.
         extraActions={(t) => {
           // 이 곡이 화면의 몇 번째 줄인지 찾아, 바로 위·아래 곡과 자리를 바꾸는 항목을 만듭니다. 맨 위·맨 아래에서는 그 방향 항목을 빼 둡니다.
@@ -70,6 +74,7 @@ export function PlaylistPage() {
             {/* 이름 바꾸기는 제목 줄이 아니라 그 아래에 둡니다. 좁은 화면에서 제목이 버튼에 밀려 잘리지 않게 하려는 것입니다. */}
             <View style={styles.tools}>
               <AppButton label="이름 바꾸기" variant="secondary" onPress={() => setRenaming(true)} />
+              <RefreshButton refresh={refresh} />
             </View>
             <SaveOfflineButton tracks={tracks} style={styles.pane} />
           </View>
@@ -105,5 +110,5 @@ export function PlaylistPage() {
 const styles = StyleSheet.create((theme) => ({
   pane: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
   // 버튼이 줄 전체로 늘어나지 않고 왼쪽에 제 크기로 놓이게 합니다.
-  tools: { flexDirection: 'row', paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
+  tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
 }));

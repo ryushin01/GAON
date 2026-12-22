@@ -10,7 +10,7 @@ import { AlbumCard, chartTracks, latestAlbums, TrackRow, useCatalog } from '@/en
 import { playTracks, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { focusNode, useFirstImage } from '@/shared/lib';
-import { AppButton, AppText, IconButton, Rail, Screen, Section, StateView, useLiveReducedMotion, useNavSlot, VisuallyHidden } from '@/shared/ui';
+import { AppButton, AppText, IconButton, Rail, RefreshButton, Screen, Section, StateView, useLiveReducedMotion, useNavSlot, usePullRefresh, useRefresh, VisuallyHidden } from '@/shared/ui';
 import { TrackActions } from '@/widgets/track-list';
 
 import { CatalogStats } from './CatalogStats';
@@ -30,6 +30,9 @@ let introPlayed = false;
 
 export function HomePage() {
   const { data: catalog, isPending, isError, refetch } = useCatalog();
+  // 당김과 카탈로그 현황의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(refetch);
+  const refreshControl = usePullRefresh(refresh);
   const current = useCurrentTrack();
   const playing = usePlayerStore((s) => s.playing);
   const { width, height } = useWindowDimensions();
@@ -110,6 +113,7 @@ export function HomePage() {
       <ScrollView
         ref={scrollRef}
         style={styles.fill}
+        refreshControl={refreshControl}
         // 스크롤 이벤트를 16ms(한 프레임)마다 받아 위치와 시각을 기억합니다. ref에 적으므로 다시 그리지 않습니다.
         scrollEventThrottle={16}
         onScroll={(event) => {
@@ -177,6 +181,8 @@ export function HomePage() {
 
               <Section eyebrow="03 / STATUS" title="카탈로그 현황">
                 <CatalogStats catalog={catalog} />
+                {/* 당길 수 없는 환경(키보드·화면 낭독기·웹·PC 앱)을 위한 버튼입니다. */}
+                <View style={styles.refresh}><RefreshButton refresh={refresh} label="카탈로그 새로 고침" /></View>
               </Section>
             </View>
           </>
@@ -186,6 +192,7 @@ export function HomePage() {
           <View style={styles.rest}>
             <Section eyebrow="STATUS" title="카탈로그 현황">
               <CatalogStats catalog={catalog} />
+              <View style={styles.refresh}><RefreshButton refresh={refresh} label="카탈로그 새로 고침" /></View>
             </Section>
           </View>
         )}
@@ -204,5 +211,6 @@ const styles = StyleSheet.create((theme) => ({
   logoMark: { width: 8, height: 8, backgroundColor: theme.colors.text },
   logo: { fontWeight: '700', letterSpacing: 3 },
   rest: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingBottom: theme.spacing.xxl },
+  refresh: { flexDirection: 'row', paddingHorizontal: theme.spacing.lg },
   playAll: { alignItems: 'stretch', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md },
 }));

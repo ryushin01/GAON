@@ -7,14 +7,16 @@ import { StyleSheet } from 'react-native-unistyles';
 
 import { useCatalog, type Track } from '@/entities/music';
 import { formatDate, goBackOr } from '@/shared/lib';
-import { AppText, Disc, IconButton, MetaRow, Screen, ScreenHeader, StateView } from '@/shared/ui';
+import { AppText, Disc, IconButton, MetaRow, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
 import { TrackList } from '@/widgets/track-list';
 
 export function AlbumPage() {
   // 주소(`/album/앨범id`)의 id 자리 값을 읽습니다. 파일 이름이 [id].tsx라서 이름이 id입니다.
   const { id } = useLocalSearchParams<{ id: string }>();
   // 카탈로그를 구독합니다. isPending은 아직 한 번도 받지 못한 상태입니다.
-  const { data: catalog, isPending } = useCatalog();
+  const { data: catalog, isPending, refetch } = useCatalog();
+  // 당김과 맨 위의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(refetch);
   // Map에서 id로 바로 찾습니다. 카탈로그가 아직 없으면 `?.` 덕분에 undefined가 됩니다.
   const album = catalog?.albumsById.get(id);
   // 앨범의 곡 id를 곡 정보로 바꿉니다. 카탈로그에서 찾지 못한 곡은 거릅니다. 재료가 바뀔 때만 다시 계산합니다.
@@ -39,11 +41,13 @@ export function AlbumPage() {
     <Screen scroll={false}>
       <TrackList
         tracks={tracks}
+        refresh={refresh}
         // 앨범 정보는 목록의 머리말로 넣어 곡과 함께 스크롤되게 합니다.
         header={
           <View>
             <View style={styles.back}>
               <IconButton icon="chevron-back" label="뒤로" onPress={() => goBackOr()} />
+              <RefreshButton refresh={refresh} />
             </View>
             <AppText variant="label" tone="muted" style={styles.eyebrow}>{`GAON / ALBUM / ${album.albumType}`}</AppText>
             {/* 화면의 가장 큰 제목(1단계)입니다. */}
@@ -74,7 +78,7 @@ export function AlbumPage() {
 }
 
 const styles = StyleSheet.create((theme) => ({
-  back: { flexDirection: 'row', paddingHorizontal: theme.spacing.sm },
+  back: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: theme.spacing.sm },
   eyebrow: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm },
   title: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.md },
   info: { paddingHorizontal: theme.spacing.lg },
