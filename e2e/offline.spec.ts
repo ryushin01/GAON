@@ -1,6 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { touchDrag } from './support/touch';
+
 /**
  * 인터넷이 끊긴 상태를 흉내 냅니다. 웹 빌드의 주소(baseURL)만 열어 두고 공개 미디어(github.io),
  * 개발용 미디어 서버(localhost:8787), GitHub API, Supabase 등 그 밖의 요청은 모두 막습니다.
@@ -79,6 +81,19 @@ test('인터넷 없이 새로 고침을 눌러도 데모 목록이 그대로 있
   await expect(lightRow(page)).toBeVisible();
   await expect(notice(page)).toBeVisible();
   await expectNoAxeViolations(page);
+});
+
+test.describe('터치 화면', () => {
+  test.use({ hasTouch: true });
+
+  test('인터넷 없이 터치로 당겨도 데모 목록이 그대로 있고 결과를 알립니다', async ({ page }) => {
+    await page.goto('chart');
+    await expect(lightRow(page)).toBeVisible({ timeout: 20_000 });
+    await touchDrag(page, 240);
+    await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toBeAttached({ timeout: 20_000 });
+    await expect(lightRow(page)).toBeVisible();
+    await expect(notice(page)).toBeVisible();
+  });
 });
 
 test('인터넷 없이도 없는 주소는 안내 화면이 뜹니다', async ({ page }) => {
