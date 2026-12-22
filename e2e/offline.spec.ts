@@ -71,6 +71,16 @@ for (const screen of SCREENS) {
   });
 }
 
+test('인터넷 없이 새로 고침을 눌러도 데모 목록이 그대로 있고 결과를 알립니다', async ({ page }) => {
+  await page.goto('chart');
+  await expect(lightRow(page)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole('button', { name: '새로 고침' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toBeAttached({ timeout: 20_000 });
+  await expect(lightRow(page)).toBeVisible();
+  await expect(notice(page)).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
 test('인터넷 없이도 없는 주소는 안내 화면이 뜹니다', async ({ page }) => {
   await page.goto('no-such-page');
   await expect(page.getByText('찾을 수 없는 페이지입니다')).toBeVisible({ timeout: 20_000 });
