@@ -1,5 +1,5 @@
 // 당겨서 새로 고침과, 같은 일을 하는 "새로 고침" 버튼입니다.
-// 당기는 제스처는 iOS·Android에서만 되고, 키보드·화면 낭독기·웹·PC 앱은 버튼으로 같은 기능을 씁니다.
+// 당기는 제스처는 iOS·Android(RefreshControl)와 웹·PC 앱의 터치 화면(WebPull)에서 되고, 키보드·화면 낭독기·마우스는 버튼으로 같은 기능을 씁니다.
 
 import { useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, RefreshControl } from 'react-native';
@@ -9,6 +9,7 @@ import { AppButton } from './AppButton';
 import { IconButton } from './IconButton';
 import { LiveRegion } from './LiveRegion';
 import { VisuallyHidden } from './VisuallyHidden';
+import { WebPull } from './WebPull';
 
 export type Refresh = {
   /** 사용자가 당기거나 버튼을 눌러 다시 받는 동안만 true입니다. */
@@ -51,7 +52,7 @@ export function useRefresh(refetch: () => Promise<{ isError: boolean }>): Refres
 
 /**
  * ScrollView·FlatList의 refreshControl에 넣을 요소입니다. 돌림표는 테마의 글자색을 씁니다.
- * 웹(react-native-web)의 RefreshControl은 당김을 처리하지 않아 넣지 않습니다(웹·PC 앱은 버튼을 씁니다).
+ * 웹(react-native-web)의 RefreshControl은 당김을 처리하지 않아 넣지 않습니다(웹·PC 앱은 버튼과 WebPull이 대신합니다).
  */
 export function usePullRefresh(refresh?: Refresh) {
   const { theme } = useUnistyles();
@@ -82,6 +83,8 @@ export function RefreshButton({ refresh, label }: ButtonProps) {
       ) : (
         <IconButton icon="refresh" label="새로 고침" aria-busy={refresh.refreshing} disabled={refresh.refreshing} onPress={refresh.onRefresh} />
       )}
+      {/* 웹·PC 앱의 터치 화면에서 당김을 듣고 진행 표시를 그립니다(iOS·Android에서는 null). */}
+      <WebPull refresh={refresh} />
       {/* 영역은 처음부터 두고 글자만 바꿉니다. 흐름 밖에 두어 제목 줄의 간격을 바꾸지 않습니다. */}
       <LiveRegion role="status" style={styles.status}>
         <VisuallyHidden>{refresh.status}</VisuallyHidden>
