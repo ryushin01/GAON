@@ -8,6 +8,11 @@
 - 넣지 않은 화면: 설정(계정·테마 설정), 플레이어(재생 상태), 보관함의 플레이리스트 탭(이 기기의 목록이라 다시 받을 것이 없음. 버튼은 제목 줄에 그대로 있음)
 - 개발: 공용 `useRefresh`·`usePullRefresh`·`RefreshButton`(`shared/ui/Refresh.tsx`), `Screen`·`TrackList`의 `refresh` 속성, 아이콘 글꼴에 `refresh` 추가
 - 테스트: 단위 테스트 4개(버튼·당김·실패·글자 버튼), E2E 3개(`e2e/app.spec.ts` 새로 고침 버튼·홈 버튼·끊겼을 때 데모 대체), 오프라인 E2E 1개
+## 1.10.1 - 2026-12-19
+
+- 보안: 웹 데모와 운영 어드민에 콘텐츠 보안 정책(CSP)·referrer 정책 메타를 넣음. GitHub Pages는 응답 헤더를 정할 수 없어 메타로 넣을 수 있는 것만 넣고, 넣을 수 없는 헤더(`X-Content-Type-Options`·`X-Frame-Options`·`Permissions-Policy`·`frame-ancestors`)는 `SECURITY.md`에 Pages의 한계로 적음. 웹 데모 CSP는 PC 앱과 같은 기준(테마 스크립트만 해시로 허용, eval 금지)
+- 개발: `pnpm web`이 CSP 메타를 뺀 `index.html` 사본으로 개발 서버를 띄움(`scripts/web-dev.mjs`, 개발 번들은 화면 조각과 HMR을 eval로 넣음). 어드민의 zod는 `jitless`로 eval 시험을 끔
+- 테스트: 보안 메타 단위 테스트(`src/_app/security-meta.test.ts`, 테마 스크립트 해시·eval 금지·referrer), 환경 조건부로 건너뛰는 E2E 3건(`desktop`·`storybook`·`visual`) 위에 사유 주석
 
 ## 1.10.0 - 2026-12-14
 

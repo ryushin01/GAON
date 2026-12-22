@@ -2,6 +2,9 @@
 
 import { z } from 'zod';
 
+// 어드민의 CSP(index.html)는 eval을 막습니다. zod가 빠른 검사기를 만들려고 new Function을 시험하지 않게 끕니다(위반 보고가 남지 않게).
+z.config({ jitless: true });
+
 /**
  * 공개 카탈로그(catalog.json)와 어드민 데이터의 모양입니다. 외부(파일·DB·폼)에서 온 값은 모두 이 스키마로 검사합니다.
  * catalog.json에 있지만 어드민이 고치지 않는 필드는 지우지 않고 그대로 넘깁니다(looseObject).

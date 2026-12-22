@@ -7,6 +7,7 @@ import { _electron, expect, test } from '@playwright/test';
 /** 설치본 안의 실행 파일을 그대로 실행합니다. GAON_EXECUTABLE로 경로를 넘깁니다. */
 const executablePath = process.env.GAON_EXECUTABLE;
 
+// 환경 조건부 건너뜀: 설치본 실행 파일이 있어야 돌 수 있습니다. CI는 desktop.yml이 Windows·macOS 설치본을 만든 뒤 GAON_EXECUTABLE을 넘겨 돌립니다.
 test.skip(!executablePath, 'GAON_EXECUTABLE이 없으면 건너뜁니다.');
 
 test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합니다', async () => {
