@@ -7,6 +7,7 @@ import { COMPARE_SCREENSHOTS, settle, stabilize } from './support/stable';
  * 바깥 요청을 모두 막아 앱에 든 데모 카탈로그로 그리므로 공개 미디어 상태와 상관없이 같은 화면이 나옵니다.
  * 기준 이미지는 Linux CI 결과물(e2e/__screenshots__)이고, 화면을 일부러 바꿨으면 CI가 올린 결과물로 바꿉니다(docs/ci-deploy.md).
  */
+// 환경 조건부 건너뜀: 글꼴 렌더링이 OS마다 달라 기준 이미지(Linux CI 결과물)와 맞는 Linux에서만 비교합니다.
 test.skip(!COMPARE_SCREENSHOTS, '기준 이미지는 Linux CI에서만 비교합니다.');
 
 const APP = 'http://localhost:8081/';

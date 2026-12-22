@@ -189,6 +189,13 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 - `pnpm test:desktop`이 정책 위반이 없는지, 정책 밖의 인라인 스크립트가 막히는지, 테마 스크립트가 실제로 실행됐는지(`data-theme`) 확인합니다. 첫 문서에서 난 위반은 콘솔 감시가 놓칠 수 있어 마지막 확인이 필요합니다.
 - 설정 화면의 앱 정보에서 GitHub의 최신 Release가 더 새 버전이면 내려받는 링크를 보여 줍니다(PC 앱만, 자동 업데이트는 코드 서명이 필요해 아직 없음).
 
+## 웹 보안 메타
+
+- GitHub Pages는 응답 헤더를 정할 수 없어 웹 데모(`public/index.html`)와 어드민(`admin/index.html`)에 `<meta http-equiv="Content-Security-Policy">`와 `<meta name="referrer" content="strict-origin-when-cross-origin">`를 넣습니다. 메타로 넣을 수 없는 헤더는 [SECURITY.md](../SECURITY.md#웹-데모와-어드민)에 적었습니다.
+- 웹 데모의 CSP는 PC 앱 CSP와 같은 기준입니다(메타로는 효과가 없는 `frame-ancestors`만 뺌). `script-src`에 테마 스크립트의 SHA-256 해시가 들어 있어, 그 스크립트를 고치면 해시도 바꿔야 합니다. `src/_app/security-meta.test.ts`가 해시가 맞는지, eval·인라인 스크립트를 허용하지 않는지 확인합니다.
+- 개발 서버의 번들은 화면 조각과 빠른 새로 고침(HMR)을 `eval`로 넣어 CSP가 있으면 첫 화면부터 멈춥니다. 그래서 `pnpm web`(`scripts/web-dev.mjs`)은 CSP 메타를 뺀 `index.html` 사본을 `.expo/` 아래에 두고 `EXPO_PUBLIC_FOLDER`로 가리킵니다. `npx expo start --web`을 직접 부르면 CSP가 걸려 화면이 뜨지 않습니다. 사본은 시작할 때 만들므로 개발 중에 `public/index.html`을 고쳤으면 `pnpm web`을 다시 띄웁니다.
+- 어드민은 Vite 개발 서버도 eval을 쓰지 않아 같은 CSP로 돕니다. zod는 빠른 검사기를 만들 때 `new Function`을 시험하므로 `z.config({ jitless: true })`로 끕니다(`admin/src/shared/api/schema.ts`).
+
 ## 테마
 
 색은 `shared/config/theme.ts`의 토큰으로만 씁니다. 기본값은 시스템 설정을 따르고, 설정 화면에서 라이트나 다크로 고르면 `features/change-theme`이 저장합니다. 플레이어와 하단 재생 바는 `stage` 색을 쓰며, `stage`는 각 테마의 바탕과 글자색으로 만들어 라이트·다크 테마를 따릅니다. Storybook은 상단 도구 모음에서 테마를 바꿔 볼 수 있습니다.
