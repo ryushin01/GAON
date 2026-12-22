@@ -12,10 +12,8 @@ type AppBreakpoints = typeof breakpoints;
 // 모듈 확장(declaration merging): 라이브러리가 비워 둔 interface에 우리 타입을 끼워 넣습니다.
 // 이렇게 해 두면 StyleSheet.create((theme) => …)의 theme이 any가 아니라 우리 테마 타입으로 추론됩니다.
 declare module 'react-native-unistyles' {
-  /* eslint-disable @typescript-eslint/no-empty-object-type -- 모듈 확장은 interface로만 할 수 있습니다. */
   export interface UnistylesThemes extends AppThemes {}
   export interface UnistylesBreakpoints extends AppBreakpoints {}
-  /* eslint-enable @typescript-eslint/no-empty-object-type */
 }
 
 // 실제 등록입니다. adaptiveThemes를 켜면 운영체제의 라이트·다크 설정을 따라 테마가 바뀝니다.

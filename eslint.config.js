@@ -23,4 +23,9 @@ module.exports = defineConfig([
     languageOptions: { sourceType: 'commonjs', globals: { __dirname: 'readonly', module: 'writable', require: 'readonly', process: 'readonly' } },
   },
   { files: ['jest.setup.ts', '**/*.test.ts', '**/*.test.tsx'], languageOptions: { globals: { jest: 'readonly' } } },
+  // 줄 단위 eslint-disable 주석 대신 그 파일·규칙만 좁게 끕니다(2026-12-23 결정).
+  // Metro는 글꼴 같은 자산을 require로만 불러옵니다.
+  { files: ['src/_app/fontSources.web.ts'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
+  // react-native-unistyles의 테마·구간 타입은 빈 interface 확장(모듈 확장)으로만 넣을 수 있습니다.
+  { files: ['src/shared/config/unistyles.ts'], rules: { '@typescript-eslint/no-empty-object-type': 'off' } },
 ]);
