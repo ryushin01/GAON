@@ -8,6 +8,7 @@
 - Hi-Res FLAC 재생, 비트 퍼펙트 출력(PC 앱, macOS Core Audio·Windows WASAPI)과 갭리스, 오프라인 저장, 내 FLAC 가져오기
 - 소셜 로그인과 보관함 동기화(Supabase), 소유자 로그인(비공개 Gist)
 - 오프라인 데모 대체, 번들 크기·Lighthouse 예산, 시각 회귀·axe 검사
+- 당겨서 새로 고침(모바일)과 새로 고침 버튼(키보드·웹·PC 앱) (1.11.0)
 
 ## 예정·한계
 

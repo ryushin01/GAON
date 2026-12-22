@@ -405,6 +405,50 @@ test('키보드로 본문 바로가기를 쓸 수 있습니다', async ({ page }
   await expect(page.getByRole('main').first()).toBeFocused();
 });
 
+// 웹·PC 앱에서는 당기는 제스처 대신 '새로 고침' 버튼이 같은 일을 합니다. 마우스로도 키보드로도 눌려야 합니다.
+test('TOP 100의 새로 고침 버튼은 카탈로그를 다시 받고 결과를 status로 알립니다', async ({ page }) => {
+  let requests = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/catalog.json')) requests += 1;
+  });
+  await openChart(page);
+  const before = requests;
+  const button = page.getByRole('button', { name: '새로 고침' });
+  await button.click();
+  await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toBeAttached();
+  expect(requests).toBeGreaterThan(before);
+  // 다시 받은 뒤에도 목록이 그대로 있고, 키보드(Enter)로도 다시 누를 수 있습니다.
+  await expect(page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ })).toBeVisible();
+  const afterClick = requests;
+  await button.focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => requests).toBeGreaterThan(afterClick);
+  await expect(button).toBeEnabled();
+});
+
+test('홈의 카탈로그 새로 고침 버튼은 카탈로그를 다시 받습니다', async ({ page }) => {
+  let requests = 0;
+  page.on('request', (request) => {
+    if (request.url().endsWith('/catalog.json')) requests += 1;
+  });
+  await page.goto('/');
+  await expect(homeReady(page)).toBeVisible();
+  const before = requests;
+  await page.getByRole('button', { name: '카탈로그 새로 고침' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '새로 고쳤습니다.' })).toBeAttached();
+  expect(requests).toBeGreaterThan(before);
+  await expect(homeReady(page)).toBeVisible();
+});
+
+test('새로 고치다 연결이 끊기면 앱에 든 데모 카탈로그로 넘어가 화면이 비지 않습니다', async ({ page }) => {
+  await openChart(page);
+  // 공개 미디어(미디어 서버)의 카탈로그만 끊습니다. 앱에 든 데모 카탈로그(offline-media/catalog.json)는 그대로 둡니다.
+  await page.route((url) => url.port === '8787' && url.pathname.endsWith('/catalog.json'), (route) => route.abort());
+  await page.getByRole('button', { name: '새로 고침' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '오프라인 데모' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).first()).toBeVisible();
+});
+
 for (const [name, path] of [['홈', '/'], ['TOP 100', '/chart'], ['검색', '/search'], ['보관함', '/library'], ['앨범', '/album/bit'], ['곡 정보', '/track/bit-1'], ['가수', '/artist/%EC%9C%A0%EC%8B%A0'], ['설정', '/settings']] as const) {
   test(`${name} 화면에 axe 위반이 없습니다`, async ({ page }) => {
     await page.goto(path);

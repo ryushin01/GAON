@@ -11,7 +11,7 @@ import { matchesSearch } from '@/shared/lib';
 import { useLocalTracks } from '@/entities/library';
 import { AlbumCard, matchesQuery, TrackRow, useCatalog } from '@/entities/music';
 import { playTracks, useCurrentTrack } from '@/features/player';
-import { AppButton, AppText, IconButton, LiveRegion, Rail, Screen, ScreenHeader, Section, StateView } from '@/shared/ui';
+import { AppButton, AppText, IconButton, LiveRegion, Rail, RefreshButton, Screen, ScreenHeader, Section, StateView, useRefresh } from '@/shared/ui';
 import { TrackActions } from '@/widgets/track-list';
 
 import { useRecentSearches } from '../model/recentSearches';
@@ -22,7 +22,9 @@ const TRACK_LIMIT = 30;
 
 export function SearchPage() {
   const { theme } = useUnistyles();
-  const { data: catalog, isError } = useCatalog();
+  const { data: catalog, isError, refetch } = useCatalog();
+  // 당김과 제목 줄의 새로 고침 버튼이 같은 동작을 씁니다.
+  const refresh = useRefresh(refetch);
   const local = useLocalTracks();
   const current = useCurrentTrack();
   // 입력 칸의 글자입니다. 입력 칸은 늘 이 값을 바로 보여 줍니다.
@@ -66,8 +68,8 @@ export function SearchPage() {
   const nothing = q && !tracks.length && !albums.length && !artists.length && !lyricHits.length;
 
   return (
-    <Screen>
-      <ScreenHeader eyebrow="GAON / QUERY" title="검색" />
+    <Screen refresh={refresh}>
+      <ScreenHeader eyebrow="GAON / QUERY" title="검색" trailing={<RefreshButton refresh={refresh} />} />
       <View style={styles.field}>
         {/* 명령줄 모양의 꾸밈 글자(`>`)입니다. */}
         <AppText aria-hidden variant="mono" style={styles.prompt}>{'>'}</AppText>

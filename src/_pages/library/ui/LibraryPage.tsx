@@ -6,13 +6,13 @@ import { Pressable, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { deleteLocalFile, useLibraryStore, useLocalTracks } from '@/entities/library';
-import { totalFileSize, type Track } from '@/entities/music';
+import { totalFileSize, useCatalog, type Track } from '@/entities/music';
 import { usePlaylistNameField } from '@/features/create-playlist';
 import { ImportFlacButton } from '@/features/import-local';
 import { forgetTrack } from '@/features/player';
 import { removeOffline, SaveOfflineButton } from '@/features/save-offline';
 import { formatFileSize } from '@/shared/lib';
-import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, Screen, ScreenHeader, StateView } from '@/shared/ui';
+import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
 import { TrackList, useTrackLookup } from '@/widgets/track-list';
 
 // 탭의 이름과 보이는 글자입니다.
@@ -87,6 +87,8 @@ export function LibraryPage() {
   const offlineTracks = useLibraryStore((s) => s.offlineTracks);
   const local = useLocalTracks();
   const { resolve } = useTrackLookup();
+  // 보관함은 곡 id만 갖고 있고 곡 정보는 카탈로그에서 오므로, 새로 고침은 카탈로그를 다시 받습니다.
+  const refresh = useRefresh(useCatalog().refetch);
   // 확인 창에 쓰는 상태입니다. 지우려는 곡(없으면 null)과 "모두 삭제" 확인 창이 열렸는지입니다.
   const [deleting, setDeleting] = useState<Track | null>(null);
   const [clearingOffline, setClearingOffline] = useState(false);
@@ -108,7 +110,7 @@ export function LibraryPage() {
   // 화면 머리말과 탭, 탭마다 다른 안내·버튼입니다. 곡 목록의 머리말로 넣어 함께 스크롤되게 합니다.
   const tabs = (
     <View>
-      <ScreenHeader eyebrow="GAON / ARCHIVE" title="보관함" trailing={<IconButton icon="settings-outline" label="설정" onPress={() => router.push('/settings')} />} />
+      <ScreenHeader eyebrow="GAON / ARCHIVE" title="보관함" trailing={<><RefreshButton refresh={refresh} /><IconButton icon="settings-outline" label="설정" onPress={() => router.push('/settings')} /></>} />
       <View style={styles.tabs}>
         {TABS.map((t) => (
           <Chip key={t.id} label={t.label} selected={t.id === tab} onPress={() => setTab(t.id)} />
@@ -152,6 +154,7 @@ export function LibraryPage() {
           key={tab}
           tracks={tracks}
           header={tabs}
+          refresh={refresh}
           // 내 FLAC 탭에서만 더보기 메뉴에 "보관함에서 삭제"를 더합니다.
           extraActions={tab === 'local' ? (t) => [{ label: '보관함에서 삭제', onPress: () => setDeleting(t) }] : undefined}
           empty={<StateView {...EMPTY[tab]} />}

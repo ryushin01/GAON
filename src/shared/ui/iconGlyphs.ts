@@ -29,6 +29,7 @@ export const ICON_GLYPHS = {
   'play-skip-back': 62680,
   'play-skip-forward': 62686,
   'reader-outline': 62732,
+  'refresh': 62740,
   'repeat': 62767,
   'repeat-outline': 62768,
   'settings-outline': 62828,
