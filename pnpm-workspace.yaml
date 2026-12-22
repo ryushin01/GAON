@@ -10,6 +10,9 @@ allowBuilds:
 # tar는 남은 권고가 8.0.0(새 API, node 22 이상)에서만 고쳐져 8로 강제합니다(electron-builder 26.18·node-gyp 13은 ^7.5.7).
 # electron-builder(app-builder-lib)는 파일 경로를 주는 tar.extract({ file })·tar.create({ file })만 써서 8에서도 같고,
 # node-gyp(스트림으로 pipe하는 install)는 npmRebuild: false라 설치본 빌드에서 돌지 않습니다(재생기는 clang으로 직접 빌드).
+# plist는 GHSA-rwwr-mcmf-whxp(바이너리 plist 파서의 무한 재귀)가 5.0.1에서만 고쳐져 5로 강제합니다(3.x 패치판 없음).
+# 5는 ESM 전용이지만 쓰는 쪽(electron-builder의 @electron/osx-sign·universal, Expo의 simple-plist)이 require로 parse·build만 부르고,
+# Node 22의 require(esm)으로 같은 이름이 그대로 불립니다.
 overrides:
   "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
   "glob@>=9.0.0 <14.0.2": ^14.0.2
@@ -19,3 +22,4 @@ overrides:
   "terser@>=5.0.0 <5.51.3": ^5.51.3
   "ws@>=7.0.0 <7.5.14": ^7.5.14
   "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "plist@<5.0.1": ^5.0.1
