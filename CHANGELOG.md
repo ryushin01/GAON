@@ -1,5 +1,9 @@
 # 버전 기록
 
+## 1.12.2 - 2026-12-23
+
+- 변경: 의존성 3개를 올림(Dependabot #124를 다시 만듦): FSD 검사 도구 `steiger` 0.11.0·`@feature-sliced/steiger-plugin` 0.9.0, `electron` 45.8.2(#124의 supabase-js·vite는 이미 올라가 있거나 내림이라 뺌)
+
 ## 1.12.1 - 2026-12-23
 
 - 변경: 의존성 마이너·패치 12개를 올림(Dependabot #119를 다시 만듦, `@types/node` 26.6.12는 아래처럼 22로 맞춤): `@apollo/client` 4.3.11, `@supabase/supabase-js` 2.120.1, `@tanstack/react-query` 5.108.8, `ky` 2.3.0, `qs` 6.17.2, `@lhci/cli` 0.18.0, `@playwright/test` 1.66.1, `@testing-library/user-event` 14.6.15, `electron` 45.8.1, `lint-staged` 17.7.0, `prettier` 3.10.3, `vite` 8.4.4
