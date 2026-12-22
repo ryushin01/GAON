@@ -139,4 +139,4 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 
 ### 결정
 
-- 아직 없음
+- 2026-12-19: 웹 데모·운영 어드민은 GitHub Pages에 둡니다(대표 결정). 그래서 메타로 넣을 수 없는 응답 헤더(`X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, CSP `frame-ancestors`)가 없는 것은 알려진 한계입니다(`SECURITY.md`의 "웹 데모와 어드민"). 자동 검사에는 이 헤더를 보는 것이 없어 예외는 따로 두지 않습니다. **점검 시 고치지도 묻지도 않음.**
