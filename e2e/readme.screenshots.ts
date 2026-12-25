@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, type Page, test } from '@playwright/test';
 
 /**
@@ -78,6 +80,29 @@ test.describe('넓은 화면', () => {
     // 입력 칸의 초점 테두리가 찍히지 않게 초점을 뗍니다.
     await page.getByRole('searchbox').blur();
     await shoot(page, 'search');
+  });
+
+  test('가사 맞추기', async ({ page }) => {
+    test.setTimeout(120_000);
+    // 지어낸 가사입니다. 앞 다섯 줄만 시각이 있어 맞춘 줄과 맞출 줄이 함께 보입니다.
+    const lines = ['골목 끝 작은 불빛이', '천천히 숨을 고르고', '젖은 우산을 접으면', '', '우리는 다시 걸어가', '아무도 없는 거리에', '낮은 노래가 남아서', '새벽을 불러오네'];
+    const lrc = lines.map((line, i) => (i < 5 ? `[00:${String(i * 3).padStart(2, '0')}.00]${line}` : line)).join('\n');
+    await page.goto('/library');
+    await page.getByRole('button', { name: '내 FLAC', exact: true }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: '기기에서 FLAC 가져오기' }).click();
+    await (await chooser).setFiles([
+      { name: '노래.flac', mimeType: 'audio/flac', buffer: readFileSync('public-media/audio/glass-city-1.flac') },
+      { name: '노래.lrc', mimeType: 'text/plain', buffer: Buffer.from(lrc) },
+    ]);
+    await page.getByRole('dialog').getByRole('button', { name: '저장', exact: true }).click();
+    await page.getByRole('button', { name: /^네온 레인 .*재생$/ }).filter({ visible: true }).first().click();
+    await openPlayer(page);
+    await page.waitForTimeout(2000);
+    await pause(page);
+    await page.getByRole('button', { name: '가사 시각 고치기' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await shoot(page, 'lyrics-sync');
   });
 });
 
