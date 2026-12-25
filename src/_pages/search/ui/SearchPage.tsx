@@ -2,7 +2,7 @@
 
 import { router } from 'expo-router';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, TextInput, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { MONO_FONT } from '@/shared/config';
@@ -19,6 +19,10 @@ import { Highlight } from './Highlight';
 
 // 곡 결과는 이 개수까지만 그립니다.
 const TRACK_LIMIT = 30;
+
+// 웹에서 검색 영역임을 알리는 표식입니다. public/index.html이 이 상자 전체에 초점 선을 두릅니다.
+// React Native의 역할 목록에 없는 값이라, 느슨한 객체로 만들어 웹에서만 펼칩니다.
+const searchArea: Record<string, unknown> = Platform.OS === 'web' ? { role: 'search' } : {};
 
 export function SearchPage() {
   const { theme } = useUnistyles();
@@ -70,7 +74,7 @@ export function SearchPage() {
   return (
     <Screen refresh={refresh}>
       <ScreenHeader eyebrow="GAON / QUERY" title="검색" trailing={<RefreshButton refresh={refresh} />} />
-      <View style={styles.field}>
+      <View {...searchArea} style={styles.field}>
         {/* 명령줄 모양의 꾸밈 글자(`>`)입니다. */}
         <AppText aria-hidden variant="mono" style={styles.prompt}>{'>'}</AppText>
         <TextInput

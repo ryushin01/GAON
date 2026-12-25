@@ -30,7 +30,7 @@ export function AlbumPage() {
   if (!album) {
     return (
       <Screen>
-        <ScreenHeader title="앨범" back />
+        <ScreenHeader eyebrow="GAON / ALBUM" title="앨범" back />
         <StateView title="앨범을 찾을 수 없습니다" />
       </Screen>
     );

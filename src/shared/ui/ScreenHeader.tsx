@@ -16,12 +16,12 @@ type Props = {
   back?: boolean;
   /** 제목 오른쪽에 놓을 요소입니다(설정 버튼 등). */
   trailing?: ReactNode;
-  /** 제목 위의 고정폭 머리말입니다. 지정하지 않으면 `GAON /`을 씁니다. */
-  eyebrow?: string;
+  /** 제목 위의 고정폭 머리말입니다. `GAON / CHART`처럼 화면 이름까지 적습니다. */
+  eyebrow: string;
 };
 
 /** 화면 제목입니다. 고정폭 머리말 아래에 가는 큰 제목과 깜빡이는 커서를 둡니다. */
-export function ScreenHeader({ title, back = false, trailing, eyebrow = 'GAON /' }: Props) {
+export function ScreenHeader({ title, back = false, trailing, eyebrow }: Props) {
   return (
     <View style={styles.root}>
       {/* 뒤로 가기: 돌아갈 화면이 없으면(주소로 바로 들어온 경우) 홈으로 갑니다. */}
