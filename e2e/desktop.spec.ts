@@ -444,3 +444,35 @@ test('밖에서 온 gaon://player 주소로 지난 재생 목록을 듣고, 로�
   await expect.poll(async () => (await state(win)).state).toBe('paused');
   await app.close();
 });
+
+test('음악 폴더의 .lrc로 부르는 줄을 강조하고, 켜 둔 채 바뀌면 따라가며, 고친 시각을 .lrc로 저장합니다', async () => {
+  test.setTimeout(180_000);
+  const dir = tempDir();
+  const music = join(dir, 'music');
+  const song = join(music, '노래.flac');
+  const lrc = join(music, '노래.lrc');
+  copyFileSync(join(process.cwd(), 'public-media', 'audio', 'glass-city-1.flac'), song);
+  // 지어낸 가사입니다.
+  writeFileSync(lrc, '[00:00.00]처음 줄\n[00:20.00]나중 줄\n');
+  const original = readFileSync(song);
+  const app = await _electron.launch({ executablePath: executablePath!, args: [`--user-data-dir=${join(dir, 'data')}`] });
+  const win = await app.firstWindow();
+  await win.getByRole('button', { name: '내 음악 폴더 1곡 전체 재생' }).click({ timeout: 30_000 });
+  await win.getByRole('button', { name: /플레이어 열기/ }).click();
+  const line = (name: string) => win.getByRole('button', { name, exact: true });
+  await expect(line('처음 줄')).toHaveAttribute('aria-current', 'true');
+
+  // 다른 프로그램이 가사를 바꾸면 듣던 곡의 화면도 바뀝니다.
+  writeFileSync(lrc, '[00:00.00]바뀐 처음 줄\n[00:20.00]바뀐 나중 줄\n');
+  await expect(line('바뀐 처음 줄')).toHaveAttribute('aria-current', 'true', { timeout: 20_000 });
+
+  await win.getByRole('button', { name: '가사 시각 고치기' }).click();
+  const dialog = win.getByRole('dialog', { name: '가사 맞추기' });
+  await dialog.getByRole('button', { name: '바뀐 나중 줄 -0.1초' }).click();
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(readFileSync(lrc, 'utf8')).toBe('[00:00.00]바뀐 처음 줄\n[00:19.90]바뀐 나중 줄\n');
+  expect(readFileSync(`${lrc}.bak`, 'utf8')).toBe('[00:00.00]바뀐 처음 줄\n[00:20.00]바뀐 나중 줄\n');
+  expect(readFileSync(song).equals(original)).toBe(true);
+  await app.close();
+});

@@ -146,7 +146,8 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 | `start()` | `folder:start` | - | 폴더를 훑어 모든 곡을 보냄 |
 | `choose()` · `reset()` · `open()` | `folder:choose`·`folder:reset`·`folder:open`(invoke) | 경로를 받지 않음 | 운영체제 창으로 폴더 고르기 · 기본 폴더로 · 탐색기에서 열기 |
 | `identify(head, size)` → 곡 id | `folder:identify`(invoke) | 64KB까지의 바이트와 정수인지 | 가져온 내 FLAC이 폴더의 곡과 같은지 견줄 id |
-| `onUpdate(listener)` → 해제 함수 | `folder:update`(메인 → 화면) | - | 찾은 곡(`tracks`)과 훑기 결과(`done`: 폴더·곡 순서·건너뛴 수) |
+| `saveLyrics(id, text)` | `folder:saveLyrics`(invoke) | 훑어서 찾은 id인지, 진짜 경로가 폴더 안인지, 1MB까지의 글인지, 있던 `.lrc`가 링크가 아닌지 | 곡 옆에 같은 이름의 `.lrc`로 씀. 있던 가사는 처음 한 번 `.lrc.bak`으로 남김 |
+| `onUpdate(listener)` → 해제 함수 | `folder:update`(메인 → 화면) | - | 찾은 곡(`tracks`, 같은 이름의 `.lrc` 내용 포함)과 훑기 결과(`done`: 폴더·곡 순서·건너뛴 수) |
 
 음원과 그림은 `gaon-app://app/__folder/audio|art/<곡 id>`로 받습니다(Range 지원). 훑어서 찾은 id가 아니거나 폴더 밖이면 404입니다.
 

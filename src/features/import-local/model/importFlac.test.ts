@@ -2,18 +2,20 @@ import type { FlacInfo } from '@/shared/lib';
 
 import { useLibraryStore } from '@/entities/library';
 
-import { pickFlac, registerLocal, toLocalTrack, updateLocal } from './importFlac';
+import { pickFlac, registerLocal, toLocalTrack, updateLocal, upgradeLyrics } from './importFlac';
 import { fieldsOf } from './localFields';
 
 const mockPick = jest.fn();
 const mockSave = jest.fn(async (..._args: unknown[]) => undefined);
+// 이름 → 가사 파일의 내용입니다.
+const mockLyricFiles: Record<string, Uint8Array> = {};
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: (...args: unknown[]) => mockPick(...args) }));
 jest.mock('expo-file-system', () => ({ Directory: jest.fn(), File: jest.fn(), Paths: {} }));
 // 파일 저장소는 흉내 냅니다. 파일 이름이 bad로 시작하면 FLAC이 아닌 내용을, 아니면 최소한의 FLAC 머리를 돌려줍니다.
 jest.mock('@/entities/library', () => ({
   ...jest.requireActual('@/entities/library'),
-  readHeader: async (ref: { name: string }) => (ref.name.startsWith('bad') ? new Uint8Array([1, 2, 3, 4]) : mockFlacHeader()),
+  readHeader: async (ref: { name: string }) => mockLyricFiles[ref.name] ?? (ref.name.startsWith('bad') ? new Uint8Array([1, 2, 3, 4]) : mockFlacHeader()),
   saveLocalFile: (...args: unknown[]) => mockSave(...args),
   resolveArtUri: async (id: string) => `blob:art-${id}`,
 }));
@@ -96,5 +98,49 @@ describe('내 FLAC 등록과 수정', () => {
     await registerLocal(again, fieldsOf(again.track));
     expect(useLibraryStore.getState().localTracks).toHaveLength(1);
     expect(useLibraryStore.getState().localTracks[0]).toMatchObject({ title: '고친 제목', artists: ['유신'], genre: '재즈' });
+  });
+});
+
+describe('가사', () => {
+  const pickNames = (...names: string[]) => mockPick.mockResolvedValue({ canceled: false, assets: names.map((name) => ({ uri: name, name })) });
+  beforeEach(() => {
+    useLibraryStore.setState({ localTracks: [], localArt: {} });
+    mockLyricFiles['노래.LRC'] = new TextEncoder().encode('[00:01.50]지어낸 첫 줄\n[00:03.00]지어낸 둘째 줄');
+    mockLyricFiles['빈.lrc'] = new TextEncoder().encode('[ar:아무개]\n');
+  });
+
+  it('태그의 가사에 시각이 적혀 있으면 그대로 쓰고, 없으면 글만 둡니다', () => {
+    expect(toLocalTrack('a.flac', { ...info, tags: { lyrics: '글만\n\n두 줄', syncedlyrics: '[00:02.00]시각' } }).lyrics).toEqual([{ t: 2, text: '시각' }]);
+    expect(toLocalTrack('a.flac', { ...info, tags: { lyrics: '글만\n\n두 줄' } }).lyrics).toEqual([{ t: -1, text: '글만' }, { t: -1, text: '두 줄' }]);
+  });
+
+  it('함께 고른 .lrc를 이름이 같은 FLAC에 붙이고, 짝이 없는 가사는 따로 알립니다', async () => {
+    pickNames('노래.LRC', '노래.flac', '빈.flac', '빈.lrc', '외톨이.lrc');
+    mockLyricFiles['외톨이.lrc'] = new TextEncoder().encode('[00:01.00]짝 없음');
+    const picked = (await pickFlac())!;
+    expect(picked.drafts.map((d) => [d.track.title, d.track.lyrics])).toEqual([
+      ['노래', [{ t: 1.5, text: '지어낸 첫 줄' }, { t: 3, text: '지어낸 둘째 줄' }]],
+      ['빈', []],
+    ]);
+    expect(picked.rejected).toEqual([]);
+    expect(picked.unpaired).toEqual(['외톨이.lrc']);
+  });
+
+  it('맞춰 둔 가사는 같은 파일을 다시 골라도 남고, .lrc를 함께 고르면 그것으로 바뀝니다', async () => {
+    pickNames('노래.flac');
+    const draft = (await pickFlac())!.drafts[0];
+    await registerLocal(draft, fieldsOf(draft.track));
+    useLibraryStore.getState().updateLocalTrack(draft.track.id, { lyrics: [{ t: 9, text: '손으로 맞춘 줄' }] });
+    expect((await pickFlac())!.drafts[0].track.lyrics).toEqual([{ t: 9, text: '손으로 맞춘 줄' }]);
+    pickNames('노래.flac', '노래.LRC');
+    expect((await pickFlac())!.drafts[0].track.lyrics[0]).toEqual({ t: 1.5, text: '지어낸 첫 줄' });
+  });
+
+  it('예전 버전이 글로 저장한 시각을 앱을 켤 때 시각으로 바꾸고, 시각이 없는 가사는 그대로 둡니다', () => {
+    const track = toLocalTrack('a.flac', info);
+    const plain = { ...track, id: 'local-plain', lyrics: [{ t: -1, text: '글만' }] };
+    useLibraryStore.setState({ localTracks: [{ ...track, lyrics: [{ t: -1, text: '[ti:제목]' }, { t: -1, text: '[00:12.00]가사' }] }, plain] });
+    upgradeLyrics();
+    expect(useLibraryStore.getState().localTracks.map((t) => t.lyrics)).toEqual([[{ t: 12, text: '가사' }], plain.lyrics]);
   });
 });

@@ -12,8 +12,8 @@ import { useGenreOptions } from '../model/useGenreOptions';
 
 import { LocalTrackDialog } from './LocalTrackDialog';
 
-// 차례로 등록하는 중인 파일들입니다. at은 지금 창에 띄운 파일의 위치, added는 저장한 곡 수, rejected는 가져오지 못한 파일 이름입니다.
-type Session = { drafts: LocalDraft[]; at: number; added: number; rejected: string[] };
+// 차례로 등록하는 중인 파일들입니다. at은 지금 창에 띄운 파일의 위치, added는 저장한 곡 수, rejected는 가져오지 못한 파일, unpaired는 짝이 없는 가사 파일의 이름입니다.
+type Session = { drafts: LocalDraft[]; at: number; added: number; rejected: string[]; unpaired: string[] };
 
 export function ImportFlacButton() {
   // 파일을 읽거나 저장하는 중인지와, 끝난 뒤 보여 줄 안내입니다.
@@ -27,7 +27,8 @@ export function ImportFlacButton() {
     setSession(null);
     const rejected = done.rejected.length ? ` FLAC이 아니거나 읽을 수 없는 파일: ${done.rejected.join(', ')}` : '';
     const left = skipped ? ` ${skipped}곡은 가져오지 않았습니다.` : '';
-    setMessage({ text: `${done.added}곡을 가져왔습니다.${left}${rejected}`, isError: done.rejected.length > 0 });
+    const unpaired = done.unpaired.length ? ` 같은 이름의 FLAC을 함께 고르지 않아 쓰지 못한 가사: ${done.unpaired.join(', ')}` : '';
+    setMessage({ text: `${done.added}곡을 가져왔습니다.${left}${rejected}${unpaired}`, isError: done.rejected.length + done.unpaired.length > 0 });
   };
 
   // 파일을 고르고 메타데이터를 읽습니다. 읽는 중에는 다시 누르지 못하게 하고, 성공하든 실패하든(finally) 끝나면 풉니다.
@@ -38,7 +39,7 @@ export function ImportFlacButton() {
     try {
       const picked = await pickFlac();
       if (!picked) return;
-      const next = { drafts: picked.drafts, at: 0, added: 0, rejected: picked.rejected };
+      const next = { drafts: picked.drafts, at: 0, added: 0, rejected: picked.rejected, unpaired: picked.unpaired };
       // 읽을 수 있는 파일이 없으면 창을 띄우지 않고 바로 알립니다.
       if (picked.drafts.length) setSession(next);
       else finish(next);

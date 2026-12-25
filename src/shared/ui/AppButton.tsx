@@ -1,5 +1,6 @@
 // 글자가 있는 기본 버튼입니다. 채운 버튼(primary), 테두리 버튼(secondary), 명령줄 모양의 큰 버튼(command) 세 가지입니다.
 
+import type { ComponentRef, Ref } from 'react';
 import { Pressable, Text, View, type PressableProps } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
@@ -19,6 +20,8 @@ type Props = Omit<PressableProps, 'children'> & {
   variant?: 'primary' | 'secondary' | 'command';
   /** command 위에 작게 붙는 설명입니다. */
   hint?: string;
+  /** 코드로 초점을 줄 때 씁니다. */
+  ref?: Ref<ComponentRef<typeof View>>;
 };
 
 // `...rest`는 꺼내 쓰지 않은 나머지 속성을 한 객체로 모읍니다. 아래에서 Pressable에 그대로 넘깁니다.

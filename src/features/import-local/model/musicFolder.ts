@@ -3,15 +3,15 @@
 
 import { create } from 'zustand';
 
-import { folderUri, readStoredHead, useLibraryStore } from '@/entities/library';
-import type { Track } from '@/entities/music';
+import { folderUri, isFolderTrack, readStoredHead, useLibraryStore } from '@/entities/library';
+import { formatLrc, type LyricLine, type Track } from '@/entities/music';
 import { parseFlac } from '@/shared/lib';
 
-import { toLocalTrack } from './importFlac';
+import { lyricsFromFile, toLocalTrack } from './importFlac';
 import { applyFields, DEFAULT_ALBUM, dropInvalid, fieldsOf } from './localFields';
 
-/** 메인 프로세스가 찾은 곡 하나입니다. meta는 음질·태그 블록만 든 FLAC 머리, art는 그림이 있을 때의 판(파일이 바뀌면 달라짐)입니다. */
-export type FolderEntry = { id: string; path: string; meta: Uint8Array; art: string | null };
+/** 메인 프로세스가 찾은 곡 하나입니다. meta는 음질·태그 블록만 든 FLAC 머리, art는 그림이 있을 때의 판(파일이 바뀌면 달라짐), lrc는 같은 이름의 가사 파일(.lrc) 내용입니다. */
+export type FolderEntry = { id: string; path: string; meta: Uint8Array; art: string | null; lrc?: Uint8Array | null };
 type Skipped = { notFlac: number; broken: number };
 export type FolderUpdate =
   | { type: 'tracks'; tracks: FolderEntry[] }
@@ -24,6 +24,7 @@ export type FolderBridge = {
   reset: () => Promise<void>;
   open: () => Promise<void>;
   identify: (head: Uint8Array, size: number) => Promise<string>;
+  saveLyrics: (id: string, text: string) => Promise<void>;
   onUpdate: (listener: (update: FolderUpdate) => void) => () => void;
 };
 
@@ -39,7 +40,7 @@ export const useMusicFolder = create<FolderState>(() => ({ dir: null, isDefault:
 const HEAD_BYTES = 64 * 1024;
 
 /** 찾은 곡을 앱의 곡으로 바꿉니다. 태그가 없으면 `가수/앨범/03 - 제목.flac` 모양의 폴더·파일 이름으로 채웁니다. */
-export function toFolderTrack({ id, path, meta, art }: FolderEntry): Track {
+export function toFolderTrack({ id, path, meta, art, lrc }: FolderEntry): Track {
   const folders = path.split('/');
   const name = folders.pop() ?? path;
   const info = parseFlac(meta);
@@ -53,19 +54,45 @@ export function toFolderTrack({ id, path, meta, art }: FolderEntry): Track {
   tags.album ||= folders.at(-1) ?? DEFAULT_ALBUM;
   tags.artist ||= folders.at(-2);
   const track = toLocalTrack(name, info);
-  return { ...applyFields(track, dropInvalid(fieldsOf(track))), id, artUri: art ? folderUri('art', id, art) : undefined };
+  return { ...applyFields(track, dropInvalid(fieldsOf(track))), id, artUri: art ? folderUri('art', id, art) : undefined, lyrics: lyricsFromFile(lrc) ?? track.lyrics };
+}
+
+const found = new Map<string, Track>();
+/** 가져온 내 FLAC의 id → 폴더 곡으로 쳤을 때의 id입니다. */
+const registered = new Map<string, string>();
+/** 가사 파일(.lrc)이 있는 폴더 곡입니다. 같은 곡을 가져온 내 FLAC에도 이 가사를 씁니다. */
+const withLyricFile = new Set<string>();
+
+/**
+ * 맞춘 가사를 저장합니다. 음악 폴더에 있는 곡(가져온 내 FLAC과 같은 곡 포함)은 폴더에 .lrc로 쓰고, 그 밖에는 이 기기의 보관함에만 둡니다.
+ * FLAC 파일은 고치지 않습니다. 저장한 가사를 담은 곡을 돌려줍니다.
+ */
+export async function saveLyrics(track: Track, lyrics: LyricLine[]): Promise<Track> {
+  const folderId = found.has(track.id) ? track.id : registered.get(track.id);
+  const inFolder = folderId ? found.get(folderId) : undefined;
+  const bridge = getFolderBridge();
+  if (bridge && inFolder) {
+    await bridge.saveLyrics(inFolder.id, formatLrc(lyrics));
+    // 폴더를 다시 읽은 소식보다 먼저 보관함을 고쳐도 옛 가사로 덮이지 않게 기억해 둡니다.
+    found.set(inFolder.id, { ...inFolder, lyrics });
+    withLyricFile.add(inFolder.id);
+  }
+  // 폴더에서 막 빠진 곡은 쓸 자리가 없습니다. 저장된 것처럼 보이지 않게 오류로 알립니다.
+  else if (isFolderTrack(track.id)) throw new Error('not_found');
+  if (useLibraryStore.getState().localTracks.some((t) => t.id === track.id)) useLibraryStore.getState().updateLocalTrack(track.id, { lyrics });
+  return { ...track, lyrics };
 }
 
 /**
  * 폴더의 곡을 받기 시작합니다. 앱이 켜질 때 한 번 부르고, 구독을 끊는 함수를 돌려줍니다.
- * onRemoved는 폴더에서 사라진 곡을 알려 줍니다(재생 목록에서 빼는 데 씀).
+ * onRemoved는 폴더에서 사라진 곡을, onLyrics는 가사를 새로 읽은 곡을 알려 줍니다(재생 목록에 맞추는 데 씀).
  */
-export function startMusicFolder(onRemoved: (ids: string[]) => void): () => void {
+export function startMusicFolder(onRemoved: (ids: string[]) => void, onLyrics: (id: string, lyrics: LyricLine[]) => void = () => undefined): () => void {
   const bridge = getFolderBridge();
   if (!bridge) return () => undefined;
-  const found = new Map<string, Track>();
-  /** 가져온 내 FLAC의 id → 폴더 곡으로 쳤을 때의 id입니다. */
-  const registered = new Map<string, string>();
+  found.clear();
+  registered.clear();
+  withLyricFile.clear();
   let unreadable = new Set<string>();
 
   // 가져온 내 FLAC과 같은 곡은 빼고 올립니다(가져온 쪽에 좋아요와 고친 정보가 있음). 가져온 곡을 지우면 폴더의 곡이 다시 보입니다.
@@ -73,6 +100,14 @@ export function startMusicFolder(onRemoved: (ids: string[]) => void): () => void
     const own = new Set(useLibraryStore.getState().localTracks.map((t) => registered.get(t.id)));
     const tracks = [...found.values()].filter((t) => !own.has(t.id));
     useLibraryStore.getState().setFolderTracks(tracks);
+    // 폴더의 가사 파일은 같은 곡을 가져온 내 FLAC에도 씁니다. 같으면 고치지 않아 되풀이되지 않습니다.
+    for (const own of useLibraryStore.getState().localTracks) {
+      const folderId = registered.get(own.id);
+      const lyrics = folderId && withLyricFile.has(folderId) ? found.get(folderId)?.lyrics : undefined;
+      if (!lyrics || JSON.stringify(lyrics) === JSON.stringify(own.lyrics)) continue;
+      useLibraryStore.getState().updateLocalTrack(own.id, { lyrics });
+      onLyrics(own.id, lyrics);
+    }
     return tracks.length;
   };
 
@@ -94,7 +129,11 @@ export function startMusicFolder(onRemoved: (ids: string[]) => void): () => void
     if (update.type === 'tracks') {
       for (const entry of update.tracks) {
         try {
-          found.set(entry.id, toFolderTrack(entry));
+          const track = toFolderTrack(entry);
+          found.set(entry.id, track);
+          if (entry.lrc) withLyricFile.add(entry.id);
+          else withLyricFile.delete(entry.id);
+          onLyrics(entry.id, track.lyrics);
           unreadable.delete(entry.id);
         } catch {
           unreadable.add(entry.id);
