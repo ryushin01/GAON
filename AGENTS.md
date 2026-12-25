@@ -18,6 +18,7 @@
 - `ios/`·`android/`는 `expo prebuild`로 만드는 폴더라 커밋하지 않습니다. 네이티브 설정은 `app.json`에서 바꿉니다.
 - 재생 엔진은 `features/player/model/engine.ts`입니다. 큐를 바꾸는 작업은 `serial` 줄을 거치게 합니다.
 - PC 앱의 음악 폴더(기본 `음악/GAON`)는 `electron/music-folder.cjs`가 읽기만 하고 `features/import-local/model/musicFolder.ts`가 보관함에 올립니다. 원본을 옮기거나 고치지 않고, 화면에 경로를 여는 통로를 만들지 않습니다(`docs/DEVELOPMENT.md#음악-폴더-pc-앱`).
+- PC 앱이 밖에서 받는 재생 주소는 `electron/player-link.cjs`의 네 개뿐입니다(`docs/API.md`). 주소의 값을 화면으로 넘기지 않습니다.
 - 내 FLAC 등록은 `features/import-local`(파일 고르기 → `shared/lib/flac` 파서 → 곡 정보 창 → 기기 저장)이고, 어드민 곡 폼도 같은 파서를 씁니다(`docs/DEVELOPMENT.md#내-flac-등록`).
 
 ## 3. 설치·개발 명령

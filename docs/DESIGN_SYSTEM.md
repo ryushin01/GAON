@@ -46,6 +46,7 @@ PC 앱 창의 바탕색(`electron/main.cjs`의 `backgroundColor`)과 `public/ind
 
 - 푸른색을 쓰지 않습니다. 키보드로 옮길 때만 2px 외곽선을 보이고(앱은 `text`, 어드민은 `--couronne`), 마우스나 손가락으로 누르면 숨깁니다.
 - 브라우저는 입력 칸을 눌러도 `:focus-visible`로 보므로, 누르면 `<html>`에 `data-pointer`를 붙이고 키보드로 옮기면 뗍니다(앱·PC 앱 `public/index.html`, 어드민 `admin/src/app/main.tsx`). `e2e/focus.spec.ts`·`e2e/focus-admin.spec.ts`가 확인합니다.
+- 검색 칸은 안쪽 입력 칸이 아니라 감싼 상자(`role="search"`) 전체에 두릅니다.
 
 ### 간격·너비 구간
 

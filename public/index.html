@@ -80,6 +80,12 @@
       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { background: #09090B; color: #FAFAFA; } }
       /* 초점 표시는 본문 글자색(theme.ts의 text)입니다. 실행 중 테마를 바꾸면 Unistyles 변수를 따라가고, 그 전에는 body 글자색을 씁니다. */
       :focus-visible { outline: 2px solid var(--colors-text, currentcolor) !important; outline-offset: 2px; }
+      /* 검색 칸은 안쪽 입력 칸 대신 감싼 상자 전체에 초점 선을 두릅니다. :has를 모르는 브라우저에서는 입력 칸에 그대로 보입니다. */
+      @supports selector(:has(a)) {
+        [role="search"] input:focus-visible { outline: none !important; }
+        [role="search"]:has(input:focus-visible) { outline: 2px solid var(--colors-text, currentcolor); outline-offset: 2px; }
+        :root[data-pointer] [role="search"] { outline: none; }
+      }
       :root[data-pointer] :focus { outline: none !important; }
       .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 16px; background: #09090B; color: #fff; font: 600 16px system-ui, sans-serif; transform: translateY(-200%); }
       .skip-link:focus { transform: none; }

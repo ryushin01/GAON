@@ -120,6 +120,11 @@ export function CatalogPage() {
     setEditing(next);
   };
   const close = () => edit(null);
+  // 목록에 항목은 있는데 검색어나 보기에 맞는 것이 없을 때의 안내입니다. 빈 카탈로그는 ImportSeed가 따로 안내합니다.
+  let emptyNote = '';
+  if (draft.data && draft.data[tab].length > 0 && count === 0) {
+    emptyNote = deferredQuery.trim() ? '검색 결과가 없습니다. 검색어나 보기를 바꿔 보세요.' : `${show === 'hidden' ? '숨긴' : '공개한'} ${label}${tab === 'artists' ? '가' : '이'} 없습니다.`;
+  }
   // 편집 창의 제목입니다. 예: "곡 수정 — 빛 (The Light)", "앨범 추가". `'title' in 항목`으로 제목이 있는 종류인지 가립니다.
   const title =
     editing == null
@@ -332,6 +337,10 @@ export function CatalogPage() {
           </table>
         )}
       </div>
+      {/* 맞는 항목이 없을 때의 안내입니다. 상태 영역은 처음부터 두고 글만 바꿔야 화면 낭독기가 읽습니다. */}
+      <p className="body-text" role="status" style={{ margin: emptyNote ? '24px 0 0' : 0 }}>
+        {emptyNote}
+      </p>
       {/* 더 그릴 줄이 남아 있으면 "더 보기" 단추를 보여 줍니다. */}
       {count > limit ? (
         <div className="form-actions" style={{ justifyContent: 'center' }}>

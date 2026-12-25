@@ -37,7 +37,7 @@ export function TrackRow({ track, rank, active = false, onPress, leading, traili
   return (
     // 줄 전체는 누르는 요소가 아닙니다. 체크박스·재생·좋아요처럼 누르는 요소가 여러 개라 버튼 안에 버튼을 넣지 않습니다.
     <View role={listItem ? 'listitem' : undefined} style={[styles.row, active && styles.rowActive]}>
-      {leading}
+      {leading ? <View style={[styles.leading, rank != null && styles.leadingByRank]}>{leading}</View> : null}
       {/* `!= null`은 null과 undefined를 함께 거릅니다. 순위 0도 숫자로 통과합니다. */}
       {rank != null && (
         <View style={styles.rankBox}>
@@ -66,15 +66,21 @@ export function TrackRow({ track, rank, active = false, onPress, leading, traili
           <VisuallyHidden>재생</VisuallyHidden>
         </View>
       </Pressable>
-      {trailing}
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 72, marginHorizontal: theme.spacing.lg, gap: theme.spacing.xs, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
-  rowActive: { backgroundColor: theme.colors.primaryMuted },
-  rankBox: { width: { xs: 34, md: 44 }, alignItems: 'center' },
+  // 좁은 화면에서는 바탕을 좌우 8px 넓혀, 가장자리로 옮긴 체크박스와 더보기 아이콘이 바탕 끝에 붙어 보이지 않게 합니다.
+  rowActive: { backgroundColor: theme.colors.primaryMuted, marginHorizontal: { xs: theme.spacing.sm, sm: theme.spacing.lg }, paddingHorizontal: { xs: theme.spacing.sm, sm: 0 } },
+  // 좁은 화면에서 제목 칸을 넓힙니다. 44px 누르는 영역은 그대로 두고, 아이콘 둘레의 빈 자리만 화면 여백과 순위·제목 쪽으로 겹칩니다.
+  leading: { marginLeft: { xs: -theme.spacing.sm, sm: 0 } },
+  leadingByRank: { marginRight: { xs: -theme.spacing.sm, sm: 0 } },
+  trailing: { marginLeft: { xs: -theme.spacing.sm, sm: 0 }, marginRight: { xs: -theme.spacing.md, sm: 0 } },
+  // 순위는 누르는 요소가 아니라, 겹쳐 놓인 체크박스가 끝까지 눌리게 누름을 통과시킵니다.
+  rankBox: { width: { xs: 34, md: 44 }, alignItems: 'center', pointerEvents: 'none' },
   // 좁은 칸에서도 세 자리 순위가 넘치지 않게 합니다. tabular-nums는 숫자 너비를 똑같이 맞춥니다.
   rank: { textAlign: 'center', color: theme.colors.text, fontFamily: MONO_FONT, fontSize: { xs: 15, md: 17 }, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
   main: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: { xs: theme.spacing.sm, md: theme.spacing.md }, paddingVertical: theme.spacing.sm, paddingHorizontal: { xs: 0, md: theme.spacing.xs } },

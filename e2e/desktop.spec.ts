@@ -2,7 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { _electron, expect, test, type Page } from '@playwright/test';
+import { _electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 
 import { makeFlac } from './support/makeFlac';
 
@@ -390,5 +390,57 @@ test('음악 폴더에 넣어 둔 FLAC은 앱을 열면 등록 없이 바로 재
   expect(existsSync(join(dir, 'data', 'audio-cache'))).toBe(false);
   expect(readFileSync(moved).equals(original.data)).toBe(true);
   expect(statSync(moved).mtimeMs).toBe(original.time);
+  await app.close();
+});
+
+test('밖에서 온 gaon://player 주소로 지난 재생 목록을 듣고, 로그인하지 않았거나 다른 주소면 재생하지 않습니다', async () => {
+  test.setTimeout(240_000);
+  const dir = tempDir();
+  copyFileSync(join(process.cwd(), 'public-media', 'audio', 'glass-city-1.flac'), join(dir, 'music', '1.flac'));
+  copyFileSync(join(process.cwd(), 'public-media', 'audio', 'glass-city-2.flac'), join(dir, 'music', '2.flac'));
+  const args = [`--user-data-dir=${join(dir, 'data')}`];
+  const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
+  // 운영체제가 앱에 주소를 넘길 때와 같은 이벤트입니다(macOS).
+  const open = (app: ElectronApplication, url: string) => app.evaluate(({ app: main }, link) => void main.emit('open-url', { preventDefault: () => undefined }, link), url);
+  const state = (win: Page) => win.evaluate(() => ({ title: navigator.mediaSession?.metadata?.title ?? '', state: navigator.mediaSession?.playbackState ?? 'none' }));
+
+  let app = await _electron.launch({ executablePath: executablePath!, args, env });
+  let win = await app.firstWindow();
+  await expect(win.getByRole('button', { name: '내 음악 폴더 2곡 전체 재생' })).toBeVisible({ timeout: 30_000 });
+  // 로그인하지 않았으면 재생하지 않고 까닭을 알립니다.
+  await open(app, 'gaon://player/play');
+  await expect(win.getByRole('status').filter({ hasText: '로그인하지 않아 재생하지 않았습니다' })).toBeVisible();
+  await win.getByRole('link', { name: '설정', exact: true }).click();
+  await win.getByRole('button', { name: /카카오/ }).click();
+  await expect(win.getByText('데모 사용자').first()).toBeVisible();
+  await expect(win.getByText('로그인하지 않아 재생하지 않았습니다')).toHaveCount(0);
+  // 들을 곡이 없으면 앱만 열린 채 알립니다.
+  await open(app, 'gaon://player/play');
+  await expect(win.getByRole('status').filter({ hasText: '재생할 곡이 없습니다' })).toBeVisible();
+  // 비트 퍼펙트 재생기로 바꿔, 아래에서 폴더를 읽기 전에 온 요청도 그 재생기까지 이어지는지 함께 봅니다.
+  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await win.getByRole('link', { name: '홈', exact: true }).click();
+  await win.getByRole('button', { name: '내 음악 폴더 2곡 전체 재생' }).click();
+  await expect.poll(() => state(win), { timeout: 30_000 }).toEqual({ title: '네온 레인', state: 'playing' });
+  await open(app, 'gaon://player/pause');
+  await expect.poll(() => state(win)).toEqual({ title: '네온 레인', state: 'paused' });
+  await app.close();
+
+  // 앱을 켜게 한 요청은 화면이 준비된 뒤 한 번만 처리합니다.
+  app = await _electron.launch({ executablePath: executablePath!, args, env });
+  await open(app, 'gaon://player/play');
+  win = await app.firstWindow();
+  await expect.poll(() => state(win), { timeout: 30_000 }).toEqual({ title: '네온 레인', state: 'playing' });
+  await win.waitForTimeout(1500);
+  expect(await state(win)).toEqual({ title: '네온 레인', state: 'playing' });
+  await open(app, 'gaon://player/play');
+  await open(app, 'gaon://player/pause?x=1');
+  await open(app, 'gaon://player/stop');
+  await win.waitForTimeout(1000);
+  expect(await state(win)).toEqual({ title: '네온 레인', state: 'playing' });
+  await open(app, 'gaon://player/next');
+  await expect.poll(async () => (await state(win)).title).not.toBe('네온 레인');
+  await open(app, 'gaon://player/pause');
+  await expect.poll(async () => (await state(win)).state).toBe('paused');
   await app.close();
 });

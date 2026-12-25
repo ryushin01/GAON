@@ -10,6 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 const { setupMusicFolder } = require('./music-folder.cjs');
 const { setupNativeAudio } = require('./native-audio.cjs');
+const { createPlayerLink, playerCommand } = require('./player-link.cjs');
 
 // 앱 화면을 불러오는 전용 주소 체계입니다. `gaon-app://app/…`으로 dist의 파일을 읽습니다(file://보다 웹과 비슷하게 동작).
 const SCHEME = 'gaon-app';
@@ -32,6 +33,12 @@ function focusWindow() {
   win.focus();
 }
 
+// 밖에서 온 재생 요청을 정해 둔 낱말로 화면에 보냅니다. 창은 앞으로 가져오지 않습니다.
+const playerLink = createPlayerLink((command) => {
+  const [win] = BrowserWindow.getAllWindows();
+  if (win && !win.isDestroyed()) win.webContents.send('player:command', command);
+});
+
 // 앱으로 돌아온 로그인 주소를 기다리던 쪽에 넘깁니다. 우리 주소가 아니면 무시합니다.
 function handleAuthUrl(url) {
   if (typeof url !== 'string' || !url.startsWith(AUTH_CALLBACK)) return;
@@ -52,6 +59,11 @@ if (process.defaultApp && process.argv.length >= 2) {
 // macOS는 링크를 이 이벤트로 넘깁니다. 앱이 준비되기 전에 등록해야 합니다.
 app.on('open-url', (event, url) => {
   event.preventDefault();
+  if (playerLink.receive(url)) {
+    // 창을 모두 닫아 두었으면(macOS) 창을 열어 처리합니다. 앱이 켜지는 중이면 아래 whenReady가 엽니다.
+    if (app.isReady() && BrowserWindow.getAllWindows().length === 0) createWindow();
+    return;
+  }
   handleAuthUrl(url);
 });
 
@@ -109,7 +121,10 @@ function resolveFile(requestUrl) {
 
 // 앱 창을 만듭니다.
 function createWindow() {
+  // 재생 요청 때문에 열리는 창은 쓰던 앱을 가리지 않게, 초점을 가져오지 않고 보입니다.
+  const quiet = playerLink.isWaiting();
   const win = new BrowserWindow({
+    show: !quiet,
     width: 1200,
     height: 800,
     minWidth: 360,
@@ -134,6 +149,11 @@ function createWindow() {
       if (url.startsWith('https://')) void shell.openExternal(url);
     }
   });
+  if (quiet) win.once('ready-to-show', () => win.showInactive());
+  // 화면을 다시 읽거나 창을 닫으면, 화면이 다시 준비됐다고 알릴 때까지 재생 요청을 기억해 둡니다.
+  // did-start-loading은 앱 안에서 화면만 옮겨도 나므로, 새 문서를 읽을 때만 나는 did-navigate를 봅니다.
+  win.webContents.on('did-navigate', playerLink.lost);
+  win.on('closed', playerLink.lost);
   void win.loadURL(`${ORIGIN}/`);
   return win;
 }
@@ -144,6 +164,11 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   // Windows는 링크를 새 실행 인자로 넘깁니다. 먼저 떠 있던 앱이 이 이벤트로 받습니다.
   app.on('second-instance', (_event, argv) => {
+    const command = argv.find((arg) => playerCommand(arg));
+    if (command) {
+      playerLink.receive(command);
+      return;
+    }
     focusWindow();
     handleAuthUrl(argv.find((arg) => arg.startsWith(AUTH_CALLBACK)));
   });
@@ -172,6 +197,10 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
+  ipcMain.on('player:ready', playerLink.ready);
+  // Windows에서 재생 주소로 앱이 켜지면 주소가 첫 실행 인자로 옵니다.
+  process.argv.forEach((arg) => playerLink.receive(arg));
+
   // Electron이 준비되면 전용 주소의 처리기를 달고 창을 띄웁니다.
   app.whenReady().then(() => {
     const csp = contentSecurityPolicy();
@@ -191,7 +220,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     // Windows에서는 메뉴 막대를 없앱니다(macOS는 메뉴 막대가 있어야 복사·붙여넣기 단축키가 동작합니다).
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
-    setupNativeAudio(() => BrowserWindow.getAllWindows()[0], folder.resolvePath);
+    setupNativeAudio(() => BrowserWindow.getAllWindows()[0], folder);
     createWindow();
     // macOS: 창을 모두 닫아도 앱은 남아 있고, 독 아이콘을 누르면 창을 다시 만듭니다.
     app.on('activate', () => {

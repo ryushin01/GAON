@@ -35,7 +35,7 @@ export function PlaylistPage() {
   if (!playlist) {
     return (
       <Screen>
-        <ScreenHeader title="플레이리스트" back />
+        <ScreenHeader eyebrow="GAON / PLAYLIST" title="플레이리스트" back />
         <StateView title="플레이리스트를 찾을 수 없습니다" />
       </Screen>
     );
@@ -61,6 +61,7 @@ export function PlaylistPage() {
         header={
           <View>
             <ScreenHeader
+              eyebrow="GAON / PLAYLIST"
               title={playlist.name}
               back
               trailing={

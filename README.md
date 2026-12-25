@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.15.0-0A0A0A)
+![version](https://img.shields.io/badge/version-1.16.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -112,6 +112,8 @@
 - 웹은 브라우저가 폴더를 스스로 열 수 없어 PC 앱을 안내하고, 휴대폰 앱은 아래의 등록 방식을 씁니다.
 
 ![PC 앱 홈의 「내 음악 폴더」 구역에 폴더에 넣어 둔 곡들이 제목·가수·음질과 함께 나온 화면](docs/images/desktop-music-folder.jpg)
+
+**밖에서 재생하기 (PC 앱):** 다른 앱이나 터미널에서 `gaon://player/play`·`pause`·`next`·`previous`를 열면 지난 재생 목록을 이어 듣고, 멈추고, 곡을 넘깁니다(macOS 예: `open -g gaon://player/play`). 로그인(데모 로그인 포함)하고 곡을 한 번이라도 재생해 두어야 합니다. 자세한 규칙은 [API](docs/API.md#windowgaonplayer-밖에서-온-재생-요청)에 있습니다.
 
 **내 FLAC 등록:** 보관함 → `내 FLAC` → `기기에서 FLAC 가져오기`로 `.flac` 파일을 하나 이상 고릅니다. 파일마다 곡 정보 창이 떠 FLAC에서 읽은 제목·가수·앨범·장르·발매 연도·트랙 번호를 확인하고 고친 뒤 `저장`합니다(여러 곡이면 `남은 N곡 그대로 저장`). 등록한 곡은 목록·검색·재생 목록에서 다른 곡과 똑같이 쓰고, 곡의 더보기에서 `곡 정보 수정`·`보관함에서 삭제`를 합니다. 파일은 이 기기에만 두고 서버로 올리지 않습니다.
 

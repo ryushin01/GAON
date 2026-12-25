@@ -358,6 +358,8 @@ test('좋아요한 곡을 오프라인 저장하면 인터넷 없이도 보관�
   // 끝났다는 알림은 화면 낭독기에만 들려주고, 화면에는 요약을 보여 줍니다.
   await expect(page.getByRole('status').filter({ hasText: '1곡을 모두 오프라인으로 저장했습니다.' })).toBeAttached({ timeout: 20_000 });
   await expect(page.getByText(/^1곡 모두 오프라인 저장됨/)).toBeVisible();
+  // 화면이 나타나는 동안(반투명)에는 대비가 낮게 재어지므로 끝난 뒤 잽니다.
+  await page.waitForTimeout(1000);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 
@@ -722,6 +724,8 @@ test('가사로도 찾고 맞은 글자를 강조하며, 고른 검색어를 최
   // 제목·가수에는 없고 가사에만 있는 말이라 「가사」 구역에 맞은 줄과 함께 나옵니다.
   await expect(page.getByRole('heading', { name: /^가사 \d+곡$/ })).toBeVisible();
   await expect(page.getByText('닫힌 창틈으로 새어 든 아침')).toBeVisible();
+  // 화면이 나타나는 동안(반투명)에는 대비가 낮게 재어지므로 끝난 뒤 잽니다.
+  await page.waitForTimeout(1000);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
   // 맞은 글자는 굵게 그려집니다(색만이 아니라 굵기·밑줄로 강조).

@@ -304,10 +304,20 @@ export function togglePlay() {
     if (!pendingStarts && usePlayerStore.getState().queue.length) void startRestored();
     return;
   }
-  if (playlist.playing) {
-    awaitingLoad = false;
-    playlist.pause();
-  } else resume();
+  if (playlist.playing) pause();
+  else resume();
+}
+
+/** 재생 중이 아니면 재생합니다. 이미 재생 중이면 그대로 둡니다(밖에서 온 「재생」 요청이 멈춤으로 뒤집히지 않게). */
+export function play() {
+  if (!playlist?.playing) resume();
+}
+
+/** 재생 중이면 멈춥니다. 이미 멈췄으면 그대로 둡니다. */
+export function pause() {
+  if (!playlist?.playing) return;
+  awaitingLoad = false;
+  playlist.pause();
 }
 
 /** 다시 재생합니다. 앞서 난 오류는 지우고, 또 실패하면 재생기가 다시 알립니다. */

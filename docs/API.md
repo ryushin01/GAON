@@ -117,7 +117,7 @@ GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연
 
 ## 3. PC 앱 IPC (preload 브리지)
 
-PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js에 닿지 못하고, `electron/preload.cjs`가 내준 세 객체로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 모두 검사합니다.
+PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js에 닿지 못하고, `electron/preload.cjs`가 내준 네 객체로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 모두 검사합니다.
 
 ### `window.gaonAudio` (재생기 실행 파일이 있을 때만)
 
@@ -149,6 +149,21 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 | `onUpdate(listener)` → 해제 함수 | `folder:update`(메인 → 화면) | - | 찾은 곡(`tracks`)과 훑기 결과(`done`: 폴더·곡 순서·건너뛴 수) |
 
 음원과 그림은 `gaon-app://app/__folder/audio|art/<곡 id>`로 받습니다(Range 지원). 훑어서 찾은 id가 아니거나 폴더 밖이면 404입니다.
+
+### `window.gaonPlayer` (밖에서 온 재생 요청)
+
+다른 앱이 아래 네 주소로 재생을 조작합니다(예: AI 제로의 "가온 틀어 줘"). macOS는 `open -g gaon://player/play`처럼 부르면 쓰던 앱을 가리지 않습니다.
+
+| 주소 | 하는 일 |
+| --- | --- |
+| `gaon://player/play` | 지난 재생 목록을 듣던 곡부터 재생. 이미 재생 중이면 그대로 |
+| `gaon://player/pause` | 멈춤 |
+| `gaon://player/next` · `gaon://player/previous` | 화면의 다음 곡·이전 곡 단추와 같음 |
+
+- 메인 프로세스(`electron/player-link.cjs`)는 네 주소와 글자까지 똑같을 때만 받습니다. 쿼리나 다른 경로가 붙으면 통째로 버리고, 화면에는 정해 둔 낱말만 `player:command`로 보냅니다.
+- 화면은 로그인 상태·보관함·재생 목록을 다 읽으면 `onCommand(listener)`로 듣기 시작하고, 이때 `player:ready`를 보냅니다. 그 전에 온 요청은 마지막 하나만 기억했다가 한 번 처리합니다.
+- 로그인하지 않았거나 재생 목록이 비었으면 재생하지 않고 화면 위에 까닭을 알립니다(`role="status"`). 멈춤은 언제나 됩니다.
+- 창을 앞으로 가져오지 않습니다.
 
 채널을 더하거나 검사를 바꿀 때는 `pnpm test:desktop`(설치본 실행 검사)과 [보안 정책](../SECURITY.md)의 PC 앱 절을 함께 봅니다.
 

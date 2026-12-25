@@ -67,8 +67,8 @@ function pruneCache(dir, keep) {
   }
 }
 
-// 재생기와의 연결을 준비합니다. getWindow는 이벤트를 보낼 창을, folderPath는 음악 폴더 곡 id의 진짜 경로(없으면 null)를 돌려주는 함수입니다.
-function setupNativeAudio(getWindow, folderPath) {
+// 재생기와의 연결을 준비합니다. getWindow는 이벤트를 보낼 창을, folder는 음악 폴더(music-folder.cjs)입니다.
+function setupNativeAudio(getWindow, folder) {
   // 재생기 프로세스와, 아직 한 줄이 다 오지 않은 출력 조각입니다.
   let child = null;
   let buffer = '';
@@ -129,7 +129,7 @@ function setupNativeAudio(getWindow, folderPath) {
   const playablePath = (name) => {
     if (typeof name !== 'string') return null;
     if (CACHE_NAME.test(name)) return path.join(cacheDir(), name);
-    const file = FOLDER_NAME.test(name) ? folderPath(name) : null;
+    const file = FOLDER_NAME.test(name) ? folder.resolvePath(name) : null;
     return file && !/[\r\n]/.test(file) ? file : null;
   };
 
@@ -174,9 +174,11 @@ function setupNativeAudio(getWindow, folderPath) {
     event.returnValue = existsSync(helperPath());
   });
   // 파일을 준비하고 이름만 돌려줍니다. 곡을 빨리 넘길 때 화면이 마지막 곡만 재생하도록 load는 따로 부릅니다.
-  ipcMain.handle('audio:prepareUrl', (_event, url) => {
+  ipcMain.handle('audio:prepareUrl', async (_event, url) => {
     const folderId = typeof url === 'string' ? FOLDER_URL.exec(url)?.[1] : undefined;
     if (folderId) {
+      // 앱을 켜자마자 재생하면 폴더를 다 읽을 때까지 기다립니다.
+      await folder.find(folderId);
       if (!playablePath(folderId)) throw new Error('missing_file');
       return folderId;
     }

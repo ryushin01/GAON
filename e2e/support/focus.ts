@@ -3,8 +3,12 @@ import { expect, type Page } from '@playwright/test';
 /** 지금 초점을 가진 요소의 외곽선·테두리·그림자입니다. 초점이 본문(body)에 있으면 null입니다. */
 export function focusStyle(page: Page) {
   return page.evaluate(() => {
-    const el = document.activeElement;
-    if (!el || el === document.body) return null;
+    const active = document.activeElement;
+    if (!active || active === document.body) return null;
+    // 화면을 열 때 코드로 초점을 옮긴 본문(main)은 Tab으로 닿는 자리가 아니라 재지 않습니다.
+    if (active.matches('main, [role="main"]')) return null;
+    // 검색 칸은 입력 칸 대신 감싼 상자(role=search)에 초점 선을 그립니다.
+    const el = (active.matches('input') && active.closest('[role="search"]')) || active;
     const style = getComputedStyle(el);
     // 색 표기(rgb·oklch 등)와 상관없이 RGB 값으로 비교하도록 캔버스에 칠해 읽습니다.
     const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
