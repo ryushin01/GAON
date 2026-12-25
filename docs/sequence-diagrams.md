@@ -251,3 +251,41 @@ sequenceDiagram
         end
     end
 ```
+
+## 8. 내 FLAC 등록
+
+기기의 FLAC을 골라 곡 정보를 정해 등록하는 흐름입니다. 파일은 기기 밖으로 나가지 않습니다.
+
+```mermaid
+sequenceDiagram
+    actor 사용자
+    participant 버튼 as ImportFlacButton<br/>(features/import-local)
+    participant 파서 as parseFlac<br/>(shared/lib/flac)
+    participant 창 as LocalTrackDialog
+    participant 저장소 as 기기 저장소<br/>(IndexedDB · 문서 폴더)
+    participant 보관함 as useLibraryStore
+
+    사용자->>버튼: 기기에서 FLAC 가져오기
+    버튼->>사용자: 파일 고르기 창(.flac 여러 개)
+    사용자-->>버튼: 고른 파일
+    loop 파일마다
+        버튼->>파서: 파일 앞 8MB
+        alt FLAC이 아님·음질 정보 없음
+            파서-->>버튼: NotFlacError(이름을 모아 둠)
+        else 읽음
+            파서-->>버튼: 태그·음질·길이·앨범 아트
+        end
+    end
+    loop 읽은 파일마다
+        버튼->>창: 미리 채운 곡 정보(1 / N)
+        사용자->>창: 제목·가수·앨범·장르 등 수정 후 저장
+        alt 검사에 걸림
+            창-->>사용자: 오류 문구, 첫 오류 칸으로 초점
+        else 통과
+            창->>저장소: 파일·앨범 아트 저장
+            창->>보관함: 곡 정보 추가(localTracks)
+        end
+    end
+    버튼-->>사용자: 「N곡을 가져왔습니다」(거른 파일 이름은 alert)
+    Note over 사용자,보관함: 등록한 뒤: 더보기 → 곡 정보 수정(updateLocalTrack, 재생 목록은 updateTrackInfo) · 보관함에서 삭제
+```

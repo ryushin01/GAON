@@ -188,3 +188,39 @@ test('화면을 옮기면 View Transition으로 바뀌고, 폼 검사에 걸려�
   await expect(dialog.getByLabel('곡 ID')).toBeFocused();
   await expect(dialog.getByLabel('곡 제목')).toHaveValue('남아 있어야 하는 제목');
 });
+
+test('곡 추가에서 FLAC 파일을 고르면 메타데이터로 칸을 채우고, 장르를 고쳐 카탈로그에 등록합니다', async ({ page }) => {
+  await enter(page);
+  await go(page, '카탈로그');
+  await page.getByRole('button', { name: '곡 추가' }).click();
+  const dialog = page.getByRole('dialog', { name: '곡 추가' });
+  const picker = dialog.getByLabel('FLAC 파일에서 읽기');
+
+  // FLAC이 아닌 파일은 칸을 건드리지 않고 파일 칸에 오류를 이어 알립니다.
+  await picker.setInputFiles('e2e/fixtures/not-flac.flac');
+  await expect(dialog.getByText('FLAC 파일이 아니거나 읽을 수 없습니다. .flac 파일을 골라 주세요.')).toBeVisible();
+  await expect(picker).toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('곡 제목')).toHaveValue('');
+
+  // 픽스처: 96kHz/24bit 스테레오 6초, TITLE=새벽 산책·ARTIST=유신·GENRE=재즈·TRACKNUMBER=3
+  await picker.setInputFiles('e2e/fixtures/local-tagged.flac');
+  await expect(dialog.getByLabel('곡 제목')).toHaveValue('새벽 산책');
+  await expect(picker).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(dialog.getByLabel('곡 ID')).toHaveValue('local-tagged');
+  await expect(dialog.getByLabel('가수')).toHaveValue('유신');
+  await expect(dialog.getByLabel('장르')).toHaveValue('재즈');
+  await expect(dialog.getByLabel('트랙 번호')).toHaveValue('3');
+  await expect(dialog.getByLabel('음원 경로')).toHaveValue('audio/local-tagged.flac');
+  await expect(dialog.getByLabel('길이(초)')).toHaveValue('6');
+  await expect(dialog.getByLabel('샘플레이트')).toHaveValue('96000');
+  await expect(dialog.getByLabel('비트 깊이')).toHaveValue('24');
+  await axe(page);
+
+  await dialog.getByLabel('장르').fill('뉴에이지');
+  await dialog.getByLabel('앨범', { exact: true }).selectOption({ index: 1 });
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(page.getByText('「새벽 산책」 곡을 저장했습니다.').first()).toBeAttached();
+  await expect(dialog).toBeHidden();
+  // 데모는 이 브라우저에 저장합니다. 새로 열어도 남아 있습니다.
+  await expect.poll(() => page.evaluate(() => Object.values({ ...localStorage }).some((value) => value.includes('"local-tagged"') && value.includes('뉴에이지')))).toBe(true);
+});

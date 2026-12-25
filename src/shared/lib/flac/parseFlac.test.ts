@@ -73,6 +73,30 @@ describe('parseFlac', () => {
     expect(info.sampleRate).toBe(88200);
   });
 
+  it('장르·발매일·트랙 번호 태그를 이름의 대소문자와 상관없이 읽습니다', () => {
+    const info = parseFlac(file(block(0, streamInfo(96000, 2, 24, 96000)), block(4, comments(['Genre=시티팝', 'DATE=2026-12-25', 'tracknumber=3', 'ALBUM=새벽']), true)));
+    expect(info.tags).toEqual({ genre: '시티팝', date: '2026-12-25', tracknumber: '3', album: '새벽' });
+  });
+
+  it('태그가 없으면 빈 태그와 음질만 돌려줍니다', () => {
+    const info = parseFlac(file(block(0, streamInfo(44100, 1, 16, 44100 * 2), true)));
+    expect(info).toMatchObject({ sampleRate: 44100, channels: 1, bitDepth: 16, durationSec: 2, tags: {} });
+    expect(info.picture).toBeUndefined();
+  });
+
+  it('태그 블록이 깨져 있어도(개수·길이가 실제보다 큼) 멈추지 않고 읽을 수 있는 데까지만 읽습니다', () => {
+    const broken = [...le32(4), ...enc.encode('test'), ...le32(9999), ...le32(7), ...enc.encode('TITLE=a'), ...le32(500000), 1, 2];
+    const info = parseFlac(file(block(0, streamInfo(96000, 2, 24, 96000)), block(4, broken, true)));
+    expect(info.sampleRate).toBe(96000);
+    expect(info.tags.title).toBe('a');
+  });
+
+  it('음질 정보(STREAMINFO)가 없거나 잘린 파일은 FLAC으로 받지 않습니다', () => {
+    expect(() => parseFlac(file(block(4, comments(['TITLE=a']), true)))).toThrow(NotFlacError);
+    expect(() => parseFlac(file(block(0, streamInfo(96000, 2, 24, 96000), true)).subarray(0, 20))).toThrow(NotFlacError);
+    expect(() => parseFlac(enc.encode('fLaC'))).toThrow(NotFlacError);
+  });
+
   it('FLAC이 아니면 오류를 냅니다', () => {
     expect(() => parseFlac(enc.encode('ID3 not flac file'))).toThrow(NotFlacError);
     expect(() => parseFlac(new Uint8Array(0))).toThrow(NotFlacError);

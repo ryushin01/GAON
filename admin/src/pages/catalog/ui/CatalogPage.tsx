@@ -102,6 +102,11 @@ export function CatalogPage() {
   const albumsPerArtist = useMemo(() => countBy(draft.data?.albums ?? [], (a) => [...new Set(a.item.artists)]), [draft.data]);
   const count = filtered[tab].length;
   const albums = useMemo(() => draft.data?.albums.map((a) => a.item) ?? [], [draft.data]);
+  // 곡 폼의 장르 칸에서 골라 넣을 수 있는 기존 장르입니다(앨범과 곡의 장르를 겹치지 않게 모아 가나다순).
+  const genres = useMemo(
+    () => [...new Set([...(draft.data?.albums ?? []), ...(draft.data?.tracks ?? [])].map((entry) => entry.item.genre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ko')),
+    [draft.data],
+  );
   const label = TABS.find((t) => t.id === tab)?.label ?? '';
   const close = () => setEditing(null);
   // 편집 창의 제목입니다. 예: "곡 수정 — 빛 (The Light)", "앨범 추가". `'title' in 항목`으로 제목이 있는 종류인지 가립니다.
@@ -324,7 +329,7 @@ export function CatalogPage() {
       {/* 편집 창입니다. 종류에 맞는 폼을 안에 그리고, 저장하거나 취소하면 닫습니다. */}
       <Sheet open={editing != null} title={title} onClose={close}>
         {editing?.kind === 'track' && draft.data ? (
-          <TrackForm track={editing.item} albums={albums} existingIds={draft.data.tracks.map((t) => t.item.id)} onDone={close} />
+          <TrackForm track={editing.item} albums={albums} genres={genres} existingIds={draft.data.tracks.map((t) => t.item.id)} onDone={close} />
         ) : null}
         {editing?.kind === 'album' && draft.data ? (
           <AlbumForm album={editing.item} existingIds={albums.map((a) => a.id)} artPaths={[...new Set(albums.map((a) => a.artPath))]} onDone={close} />

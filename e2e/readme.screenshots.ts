@@ -117,6 +117,13 @@ test.describe('모바일', () => {
     await page.goto('/library');
     await page.getByRole('button', { name: /내 FLAC/ }).click({ timeout: 5000 }).catch(() => {});
     await shoot(page, 'mobile-library');
+
+    // 내 FLAC 등록: 작은 FLAC 픽스처를 골라 메타데이터로 채워진 곡 정보 창을 찍습니다.
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: '기기에서 FLAC 가져오기' }).click();
+    await (await chooser).setFiles('e2e/fixtures/local-tagged.flac');
+    await expect(page.getByRole('dialog', { name: '곡 정보 입력' })).toBeVisible();
+    await shoot(page, 'mobile-flac-register');
   });
 });
 
@@ -151,6 +158,13 @@ test.describe('운영 어드민', () => {
     await page.goto(`${ADMIN}catalog/`);
     await expect(page.getByRole('table')).toBeVisible();
     await shootAdmin(page, 'admin-catalog');
+
+    // 곡 추가 창에서 FLAC 픽스처를 골라 메타데이터로 칸이 채워진 모습을 찍습니다.
+    await page.getByRole('button', { name: '곡 추가' }).click();
+    const trackForm = page.getByRole('dialog', { name: '곡 추가' });
+    await trackForm.getByLabel('FLAC 파일에서 읽기').setInputFiles('e2e/fixtures/local-tagged.flac');
+    await expect(trackForm.getByLabel('곡 제목')).toHaveValue('새벽 산책');
+    await shootAdmin(page, 'admin-track-flac');
 
     await page.goto(`${ADMIN}chart/`);
     await expect(page.getByRole('list', { name: 'TOP 100 순위' })).toBeVisible();

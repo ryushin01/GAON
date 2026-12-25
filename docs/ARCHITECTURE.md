@@ -25,6 +25,7 @@
 - 화면은 엔진의 함수(`playTracks`, `next`, `toggleShuffle` 등)만 부르고, 상태는 `usePlayerStore`에서 필요한 값만 골라 구독합니다. 재생 위치처럼 자주 바뀌는 값이 화면 전체를 다시 그리지 않게 합니다.
 - 엔진은 재생기를 `PlaylistLike`라는 같은 모양으로 다룹니다. 웹·모바일은 expo-audio의 재생 목록, PC 앱의 독점 출력은 `createNativePlaylist`(`nativePlaylist.ts`)가 C 재생기를 같은 모양으로 감쌉니다.
 - 큐를 바꾸는 작업(새 큐, 셔플, 더하기·빼기, 순서 바꾸기, 바로 다음에 끼워 넣기 `playNext`)은 한 줄(`serial`)로 세워 하나씩 실행하고, 번호표(`request`·`stops`·`loads`)로 늦게 끝난 옛 작업을 버립니다. 그림은 [시퀀스 다이어그램 4](sequence-diagrams.md#4-곡-고르기와-재생-큐)에 있습니다.
+- 내 FLAC은 `features/import-local`이 파일을 고르고 `shared/lib/flac`의 파서로 메타데이터를 읽어, 곡 정보 창에서 확인·수정한 뒤 기기 저장소(`entities/library`)에 등록합니다. 파일은 기기 밖으로 나가지 않습니다([개발 가이드](DEVELOPMENT.md#내-flac-등록), [시퀀스 다이어그램 8](sequence-diagrams.md#8-내-flac-등록)).
 - PC 앱의 화면과 재생기 사이는 `electron/preload.cjs`가 내준 통로만 씁니다([API 3절](API.md#3-pc-앱-ipc-preload-브리지)).
 
 ## 상태와 저장
