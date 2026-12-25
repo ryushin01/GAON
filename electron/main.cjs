@@ -151,7 +151,8 @@ function createWindow() {
   });
   if (quiet) win.once('ready-to-show', () => win.showInactive());
   // 화면을 다시 읽거나 창을 닫으면, 화면이 다시 준비됐다고 알릴 때까지 재생 요청을 기억해 둡니다.
-  win.webContents.on('did-start-loading', playerLink.lost);
+  // did-start-loading은 앱 안에서 화면만 옮겨도 나므로, 새 문서를 읽을 때만 나는 did-navigate를 봅니다.
+  win.webContents.on('did-navigate', playerLink.lost);
   win.on('closed', playerLink.lost);
   void win.loadURL(`${ORIGIN}/`);
   return win;

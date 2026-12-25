@@ -144,7 +144,12 @@ describe('밖에서 온 주소(gaon://)', () => {
   });
 
   it('화면을 다시 읽는 동안 온 요청은 준비된 뒤에 보냅니다', () => {
+    // 앱 안에서 화면만 옮길 때도 did-start-loading이 나지만, 문서는 그대로라 바로 보냅니다.
     mockWindows[0].page('did-start-loading');
+    openUrl('gaon://player/next');
+    expect(commands()).toEqual([['player:command', 'next']]);
+    mockWindows[0].sent.length = 0;
+    mockWindows[0].page('did-navigate');
     openUrl('gaon://player/pause');
     expect(commands()).toEqual([]);
     screenReady();
