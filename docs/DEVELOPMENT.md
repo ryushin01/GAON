@@ -186,7 +186,7 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 - **수정·삭제:** 곡의 더보기 → `곡 정보 수정`(`EditLocalTrackDialog` → `updateLocalTrack`)은 파일과 id를 그대로 두고 곡 정보만 바꿉니다. 재생 목록에 든 같은 곡은 `updateTrackInfo`(엔진의 `serial` 줄)로 맞춥니다. `보관함에서 삭제`는 확인 창을 거쳐 앱 안의 사본만 지웁니다.
 - **저장 위치:** 웹·PC 앱은 IndexedDB `gaon-local-library`(`audio:<id>`, `art:<id>`), iOS·Android는 문서 폴더 `local-library/<id>.flac`. 곡 정보는 보관함 저장소(`localTracks`)에 둡니다. id는 파일 이름·길이·샘플레이트로 만들어 같은 파일을 다시 가져오면 덮어씁니다.
 - **PC 앱 비트 퍼펙트:** 재생기는 공개 미디어 주소만 직접 받으므로, 내 FLAC은 화면이 blob 주소의 내용을 읽어 `prepareBytes`로 넘깁니다(`features/player/model/nativePlaylist.ts`). 파일 경로를 재생기에 직접 주지 않습니다.
-- **검사:** 단위(`parseFlac.test.ts`, `localFields.test.ts`, `importFlac.test.ts`, `LocalTrackDialog.test.tsx`), 웹 E2E(`e2e/local-flac.spec.ts`, 픽스처 `e2e/fixtures/local-tagged.flac`). iOS·Android 실기기의 파일 고르기는 자동 검사에 없습니다.
+- **검사:** 단위(`parseFlac.test.ts`, `localFields.test.ts`, `importFlac.test.ts`, `LocalTrackDialog.test.tsx`), 웹 E2E(`e2e/local-flac.spec.ts`, 픽스처 `e2e/fixtures/local-tagged.flac`), PC 설치본 실행 검사(`e2e/desktop.spec.ts`: 곡 정보 창을 거쳐 등록하고 독점 출력 재생기로 재생, 태그의 `desktop.yml`에서만 돎). iOS·Android 실기기의 파일 고르기는 자동 검사에 없습니다.
 
 ## 오프라인 저장
 

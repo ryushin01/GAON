@@ -36,6 +36,10 @@ test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합�
   await win.getByRole('button', { name: '내 FLAC' }).click();
   const [chooser] = await Promise.all([win.waitForEvent('filechooser'), win.getByRole('button', { name: /기기에서 FLAC/ }).click()]);
   await chooser.setFiles([realFile, fake]);
+  // 고른 FLAC의 메타데이터로 채운 곡 정보 창이 뜹니다. 읽은 정보 그대로 저장합니다.
+  const info = win.getByRole('dialog', { name: '곡 정보 입력' });
+  await expect(info.getByLabel('제목', { exact: true })).not.toHaveValue('');
+  await info.getByRole('button', { name: '저장', exact: true }).click();
   const imported = win.getByRole('alert').filter({ hasText: '1곡을 가져왔습니다' });
   await expect(imported).toContainText('fake.flac');
   // 앱이 쓰는 스크립트·이미지·음원·글꼴은 콘텐츠 보안 정책 안에 있습니다.
@@ -190,6 +194,8 @@ test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생
   await win.getByRole('button', { name: '내 FLAC' }).click();
   const [chooser] = await Promise.all([win.waitForEvent('filechooser'), win.getByRole('button', { name: /기기에서 FLAC/ }).click()]);
   await chooser.setFiles([realFile]);
+  // 곡 정보 창에서 읽은 정보 그대로 저장합니다.
+  await win.getByRole('dialog', { name: '곡 정보 입력' }).getByRole('button', { name: '저장', exact: true }).click();
   await expect(win.getByRole('status').filter({ hasText: '1곡을 가져왔습니다' })).toBeVisible();
   await win.getByRole('button', { name: /재생$/ }).last().click();
   await win.getByRole('button', { name: /플레이어 열기/ }).click();
