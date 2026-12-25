@@ -7,7 +7,7 @@
       PC 앱의 CSP(electron/main.cjs)와 같은 기준이고, 메타로는 효과가 없는 frame-ancestors만 뺐습니다.
       script-src의 해시는 아래 테마 스크립트의 SHA-256입니다. 그 스크립트를 고치면 해시도 바꿔야 합니다(src/_app/security-meta.test.ts가 확인).
     -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zW9JcAo4zUps9TrkaQU8WiDHUolWycVTNv5ftNPTioM='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https: http://localhost:8787; media-src 'self' blob: https: http://localhost:8787; font-src 'self' data:; connect-src 'self' blob: https: http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'none'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Xabbg+toZEfiskcDmerFkuRe4Dvf0/Nuwr0RZCZkwaA='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https: http://localhost:8787; media-src 'self' blob: https: http://localhost:8787; font-src 'self' data:; connect-src 'self' blob: https: http://localhost:8787; object-src 'none'; base-uri 'self'; form-action 'none'" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -60,6 +60,12 @@
         var preference = JSON.parse(localStorage.getItem('gaon-theme')).state.preference;
         if (preference === 'light' || preference === 'dark') document.documentElement.dataset.theme = preference;
       } catch (error) {}
+      // 마우스나 손가락으로 누르면 초점 표시를 숨기고, 키보드로 옮기면 다시 보입니다. 브라우저는 입력 칸을 눌러도 :focus-visible로 봅니다.
+      addEventListener('pointerdown', function () { document.documentElement.dataset.pointer = ''; }, true);
+      addEventListener('keydown', function (event) {
+        // 입력 칸에 글자를 치는 것은 옮기는 것이 아니라 Tab만 셉니다.
+        if (event.key === 'Tab' || !/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) delete document.documentElement.dataset.pointer;
+      }, true);
     </script>
     <style id="expo-reset">
       html, body { height: 100%; }
@@ -68,7 +74,9 @@
       .boot { margin: auto; font: 700 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 3px; }
       :root[data-theme="dark"] body { background: #09090B; color: #FAFAFA; }
       @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body { background: #09090B; color: #FAFAFA; } }
-      :focus-visible { outline: 3px solid #2F7BFF !important; outline-offset: 2px; }
+      /* 초점 표시는 본문 글자색(theme.ts의 text)입니다. 실행 중 테마를 바꾸면 Unistyles 변수를 따라가고, 그 전에는 body 글자색을 씁니다. */
+      :focus-visible { outline: 2px solid var(--colors-text, currentcolor) !important; outline-offset: 2px; }
+      :root[data-pointer] :focus { outline: none !important; }
       .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1000; padding: 12px 16px; background: #09090B; color: #fff; font: 600 16px system-ui, sans-serif; transform: translateY(-200%); }
       .skip-link:focus { transform: none; }
     </style>
