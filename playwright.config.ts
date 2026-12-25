@@ -46,9 +46,9 @@ export default defineConfig({
     launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
-    { name: 'phone', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
-    { name: 'wide', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
-    { name: 'dark', testIgnore: /desktop\.spec|offline\.spec|admin\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } },
+    { name: 'phone', testIgnore: /desktop\.spec|offline\.spec|admin(-local)?\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
+    { name: 'wide', testIgnore: /desktop\.spec|offline\.spec|admin(-local)?\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
+    { name: 'dark', testIgnore: /desktop\.spec|offline\.spec|admin(-local)?\.spec|visual\.spec|storybook\.spec|readme\.screenshots/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, colorScheme: 'dark' } },
     // 외부 요청을 모두 막고 앱에 든 데모 카탈로그로 화면이 뜨는지 봅니다(pnpm test:offline).
     { name: 'offline', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } } },
     { name: 'offline-phone', testMatch: /offline\.spec/, use: { ...devices['Desktop Chrome'], viewport: { width: 360, height: 740 } } },
@@ -57,6 +57,8 @@ export default defineConfig({
     ...(ADMIN
       ? [
           { name: 'admin', testMatch: /admin\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8094/GAON/admin/', viewport: { width: 1280, height: 800 } } },
+          // 음원을 이 기기에 저장하는 어드민(pnpm admin:local)입니다. 공개 데모 빌드는 저장하지 않아 따로 띄웁니다.
+          { name: 'admin-local', testMatch: /admin-local\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8095/', viewport: { width: 1280, height: 800 } } },
           { name: 'admin-phone', testMatch: /admin\.spec/, use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:8094/GAON/admin/', viewport: { width: 390, height: 844 } } },
         ]
       : []),
@@ -79,6 +81,7 @@ export default defineConfig({
     // 하위 경로 검사(PAGES_E2E=1)는 dist-pages만 띄웁니다.
     ...(ONLY_STATIC ? [] : [{ command: `node scripts/serve-web.mjs dist ${WEB_PORT}`, url: `http://localhost:${WEB_PORT}`, reuseExistingServer: REUSE }]),
     { command: `node scripts/serve-media.mjs public-media ${MEDIA_PORT}`, url: `http://localhost:${MEDIA_PORT}/catalog.json`, reuseExistingServer: REUSE },
+    ...(ADMIN ? [{ command: 'ADMIN_PORT=8095 pnpm admin:local', url: 'http://localhost:8095/', reuseExistingServer: false }] : []),
     ...(PAGES ? [{ command: 'node scripts/serve-web.mjs dist-pages 8082 /GAON', url: 'http://localhost:8082/GAON/', reuseExistingServer: true }] : []),
     ...(VISUAL ? [{ command: 'node scripts/serve-web.mjs storybook-static 6007', url: 'http://localhost:6007/iframe.html', reuseExistingServer: true }] : []),
     ...(ADMIN || VISUAL || SCREENSHOTS ? [{ command: `node scripts/serve-web.mjs dist-admin ${ADMIN_PORT} /GAON/admin`, url: `http://localhost:${ADMIN_PORT}/GAON/admin/`, reuseExistingServer: REUSE }] : []),

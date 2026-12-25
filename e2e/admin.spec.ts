@@ -194,7 +194,7 @@ test('곡 추가에서 FLAC 파일을 고르면 메타데이터로 칸을 채우
   await go(page, '카탈로그');
   await page.getByRole('button', { name: '곡 추가' }).click();
   const dialog = page.getByRole('dialog', { name: '곡 추가' });
-  const picker = dialog.getByLabel('FLAC 파일에서 읽기');
+  const picker = dialog.getByLabel('음원 파일(FLAC)');
 
   // FLAC이 아닌 파일은 칸을 건드리지 않고 파일 칸에 오류를 이어 알립니다.
   await picker.setInputFiles('e2e/fixtures/not-flac.flac');
@@ -214,6 +214,7 @@ test('곡 추가에서 FLAC 파일을 고르면 메타데이터로 칸을 채우
   await expect(dialog.getByLabel('길이(초)')).toHaveValue('6');
   await expect(dialog.getByLabel('샘플레이트')).toHaveValue('96000');
   await expect(dialog.getByLabel('비트 깊이')).toHaveValue('24');
+  await expect(dialog.getByRole('status')).toContainText('데모에서는 파일을 저장하지 않습니다.');
   await axe(page);
 
   await dialog.getByLabel('장르').fill('뉴에이지');
@@ -223,4 +224,7 @@ test('곡 추가에서 FLAC 파일을 고르면 메타데이터로 칸을 채우
   await expect(dialog).toBeHidden();
   // 데모는 이 브라우저에 저장합니다. 새로 열어도 남아 있습니다.
   await expect.poll(() => page.evaluate(() => Object.values({ ...localStorage }).some((value) => value.includes('"local-tagged"') && value.includes('뉴에이지')))).toBe(true);
+  // 음원은 흉내만 냅니다. 목록에 들을 것이 없고, 브라우저 저장소(IndexedDB)를 만들지도 않습니다.
+  await expect(page.getByRole('button', { name: /^듣기/ })).toHaveCount(0);
+  expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
 });

@@ -122,6 +122,12 @@ export function releaseAudioUris(keep: string[]): void {
   }
 }
 
+/** 음원이 저장된 곡의 id 목록입니다. 웹 전용이라 앱의 공개 API에는 없고, 운영 어드민(admin/src/shared/lib/localAudio.ts)이 씁니다. */
+export async function listAudioIds(): Promise<string[]> {
+  const keys = await withStore('readonly', (s) => s.getAllKeys());
+  return keys.flatMap((key) => (typeof key === 'string' && key.startsWith('audio:') ? [key.slice('audio:'.length)] : []));
+}
+
 /** 저장한 곡의 앞부분과 전체 크기입니다. 음악 폴더의 같은 곡을 알아보는 데 씁니다. 없으면 null입니다. */
 export async function readStoredHead(id: string, bytes: number): Promise<{ head: Uint8Array; size: number } | null> {
   const blob = await withStore<Blob | undefined>('readonly', (s) => s.get(`audio:${id}`));

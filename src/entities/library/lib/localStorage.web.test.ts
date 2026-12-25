@@ -5,6 +5,7 @@ import {
   downloadArt,
   downloadAudio,
   keepStoredFiles,
+  listAudioIds,
   readHeader,
   readStoredHead,
   releaseAudioUris,
@@ -111,6 +112,13 @@ describe('웹·PC 앱의 저장 파일(IndexedDB)', () => {
     releaseAudioUris([]);
     expect(revoked).toContain(audio);
     await expect(resolveAudioUri('q')).rejects.toThrow('저장된 파일을 찾을 수 없습니다.');
+  });
+
+  it('음원이 저장된 곡의 id만 알려 주고, 지운 곡과 앨범 아트는 세지 않습니다', async () => {
+    await saveLocalFile('listed', { uri: 'blob:l', name: 'l.flac', file: flacFile() }, { mime: 'image/png', data: new Uint8Array([1]) });
+    expect((await listAudioIds()).filter((id) => id === 'listed')).toEqual(['listed']);
+    await deleteLocalFile('listed');
+    expect(await listAudioIds()).not.toContain('listed');
   });
 
   it('음악 폴더의 같은 곡을 알아보도록, 저장한 곡의 앞부분과 크기를 알려 줍니다', async () => {

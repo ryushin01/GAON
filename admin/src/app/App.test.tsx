@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 
 import { createDemoRepository, setRepository } from '@admin/shared/api';
 
+import { flacBytes } from '../../testing/flacBytes';
+
 import { App } from './App';
 
 describe('어드민 데모 흐름', () => {
@@ -54,7 +56,7 @@ describe('어드민 데모 흐름', () => {
     render(<App />);
     await user.click(await screen.findByRole('button', { name: '곡 추가' }));
     const dialog = await screen.findByRole('dialog', { name: '곡 추가' });
-    const picker = within(dialog).getByLabelText('FLAC 파일에서 읽기');
+    const picker = within(dialog).getByLabelText('음원 파일(FLAC)');
 
     // FLAC이 아닌 파일은 칸을 건드리지 않고 오류를 파일 칸에 이어 알립니다.
     await user.upload(picker, new File(['not a flac'], 'memo.flac', { type: 'audio/flac' }));
@@ -75,15 +77,22 @@ describe('어드민 데모 흐름', () => {
     expect(within(dialog).getByLabelText('비트 깊이')).toHaveValue('24');
     expect(screen.getAllByText(/Night-Drive-1\.flac」에서 곡 정보를 읽어 칸을 채웠습니다/).length).toBeGreaterThan(0);
 
+    // 공개 데모는 흉내만 냅니다. 저장하지 않는다고 알리고, 고른 파일을 물리면 초점이 파일 칸으로 돌아갑니다.
+    expect(picker).toHaveAccessibleDescription(/데모에서는 파일을 저장하지 않습니다.*공개 음원은 생기지 않습니다/);
+    expect(within(dialog).getByRole('status')).toHaveTextContent(/고른 파일: Night-Drive-1\.flac .*데모에서는 파일을 저장하지 않습니다/);
+    expect(within(dialog).getByRole('button', { name: '듣기 Night-Drive-1.flac' })).toBeInTheDocument();
+
     // 운영자가 장르를 고치고 앨범을 골라 저장하면 카탈로그에 들어갑니다.
     await user.clear(within(dialog).getByLabelText('장르'));
     await user.type(within(dialog).getByLabelText('장르'), '신스웨이브');
     const album = within(dialog).getByLabelText('앨범');
     await user.selectOptions(album, within(album).getAllByRole('option')[1]);
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
-    expect((await screen.findAllByText('「밤의 드라이브」 곡을 저장했습니다.')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('「밤의 드라이브」 곡을 저장했습니다. 데모에서는 파일을 저장하지 않습니다.')).length).toBeGreaterThan(0);
     const saved = (await createDemoRepository(localStorage).getCatalog()).tracks.find((t) => t.item.id === 'night-drive-1');
     expect(saved?.item).toMatchObject({ title: '밤의 드라이브', genre: '신스웨이브', artists: ['유신', '윤슬'], sampleRate: 192000, bitDepth: 24, channels: 2, durationSec: 90, audioPath: 'audio/night-drive-1.flac' });
+    // 목록에는 들을 음원이 없고, 저장 창구(IndexedDB)를 열지 않았습니다(jsdom에는 없어, 열었으면 저장 실패 알림이 떴음).
+    expect(screen.queryByRole('button', { name: /^듣기/ })).not.toBeInTheDocument();
   });
 
   it('곡을 숨기면 공개 상태가 숨김으로 바뀌고 안내합니다', async () => {
@@ -99,23 +108,3 @@ describe('어드민 데모 흐름', () => {
     expect(screen.getAllByText(/빛 \(The Light\)을\(를\) 숨겼습니다/).length).toBeGreaterThan(0);
   });
 });
-
-// 시험용 FLAC 머리입니다: fLaC + STREAMINFO(192kHz, 2채널, 24bit, 90초) + 태그(Vorbis comment).
-function flacBytes() {
-  const enc = new TextEncoder();
-  const be32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
-  const le32 = (n: number) => be32(n).reverse();
-  const block = (type: number, body: number[], last = false) => [(last ? 0x80 : 0) | type, (body.length >> 16) & 255, (body.length >> 8) & 255, body.length & 255, ...body];
-  const rate = 192000;
-  const samples = rate * 90;
-  const info = new Array<number>(34).fill(0);
-  info[10] = (rate >> 12) & 255;
-  info[11] = (rate >> 4) & 255;
-  info[12] = ((rate & 15) << 4) | (1 << 1) | 1;
-  info[13] = (23 & 15) << 4;
-  be32(samples).forEach((v, i) => (info[14 + i] = v));
-  const vendor = [...enc.encode('test')];
-  const entries = ['TITLE=밤의 드라이브', 'ARTIST=유신; 윤슬', 'GENRE=시티팝', 'TRACKNUMBER=4'];
-  const comments = [...le32(vendor.length), ...vendor, ...le32(entries.length), ...entries.flatMap((entry) => [...le32(enc.encode(entry).length), ...enc.encode(entry)])];
-  return new Uint8Array([...enc.encode('fLaC'), ...block(0, info), ...block(4, comments, true)]);
-}

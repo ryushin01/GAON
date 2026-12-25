@@ -3,13 +3,15 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useDeferredValue, useMemo, useState } from 'react';
 
-import { AlbumArt, useCatalogDraft } from '@admin/entities/catalog';
+import { AlbumArt, useCatalogDraft, useLocalAudio } from '@admin/entities/catalog';
 import { AlbumForm } from './AlbumForm';
 import { ArtistForm } from './ArtistForm';
 import { HideToggle } from './HideToggle';
+import { ListenButton } from './ListenButton';
 import { TrackForm } from './TrackForm';
+import { useListen } from '../model/useListen';
 import { getRepository, type Album, type Artist, type CatalogDraft, type Track } from '@admin/shared/api';
-import { formatBytes, formatDuration, formatNumber, formatRate } from '@admin/shared/lib';
+import { formatBytes, formatDuration, formatNumber, formatRate, trackAudioUrl } from '@admin/shared/lib';
 import { Sheet, announce } from '@admin/shared/ui';
 import { PageHero } from '@admin/widgets/page-hero';
 
@@ -88,6 +90,10 @@ function ImportSeed() {
 /** 음악 카탈로그: 곡·앨범·가수 목록, 검색, 추가, 수정, 숨김. */
 export function CatalogPage() {
   const draft = useCatalogDraft();
+  // 이 기기에 음원을 저장한 곡과, 목록·곡 창이 나눠 쓰는 재생기입니다.
+  const localAudio = useLocalAudio();
+  const audioIds = useMemo(() => new Set(localAudio.data ?? []), [localAudio.data]);
+  const listen = useListen();
   // 화면의 상태입니다: 지금 탭, 검색어, 보기, 그릴 줄 수, 편집 중인 항목.
   const [tab, setTab] = useState<Tab>('tracks');
   const [query, setQuery] = useState('');
@@ -113,7 +119,12 @@ export function CatalogPage() {
   if (draft.data && draft.data[tab].length > 0 && count === 0) {
     emptyNote = deferredQuery.trim() ? '검색 결과가 없습니다. 검색어나 보기를 바꿔 보세요.' : `${show === 'hidden' ? '숨긴' : '공개한'} ${label}${tab === 'artists' ? '가' : '이'} 없습니다.`;
   }
-  const close = () => setEditing(null);
+  // 창을 열고 닫을 때 듣던 소리를 멈춥니다. 창에서 음원을 바꾸거나 빼면 듣던 주소가 사라지기 때문입니다.
+  const edit = (next: Editing) => {
+    listen.stop();
+    setEditing(next);
+  };
+  const close = () => edit(null);
   // 편집 창의 제목입니다. 예: "곡 수정 — 빛 (The Light)", "앨범 추가". `'title' in 항목`으로 제목이 있는 종류인지 가립니다.
   const title =
     editing == null
@@ -165,7 +176,7 @@ export function CatalogPage() {
               <option value="hidden">숨김만</option>
             </select>
           </div>
-          <button type="button" className="solid-button" onClick={() => setEditing({ kind: tab === 'tracks' ? 'track' : tab === 'albums' ? 'album' : 'artist' })}>
+          <button type="button" className="solid-button" onClick={() => edit({ kind: tab === 'tracks' ? 'track' : tab === 'albums' ? 'album' : 'artist' })}>
             {label} 추가
           </button>
         </div>
@@ -214,6 +225,8 @@ export function CatalogPage() {
                     </td>
                     <td className="num-cell">
                       {t.bitDepth}bit/{formatRate(t.sampleRate)} · {formatDuration(t.durationSec)} · {formatBytes(t.fileSize)}
+                      {/* 음원이 이 브라우저에만 있는 곡입니다. */}
+                      {audioIds.has(t.id) ? ' · 이 기기에 음원 있음' : ''}
                     </td>
                     <td className="num-cell">{formatNumber(t.likes)}</td>
                     <td>
@@ -221,7 +234,8 @@ export function CatalogPage() {
                     </td>
                     <td>
                       <div className="row-actions" style={ROW_ACTIONS}>
-                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'track', item: t })}>
+                        {audioIds.has(t.id) ? <ListenButton listen={listen} id={t.id} name={t.title} load={() => trackAudioUrl(t.id)} /> : null}
+                        <button type="button" className="ghost-button" onClick={() => edit({ kind: 'track', item: t })}>
                           {/* 줄마다 같은 "수정" 단추가 있어, 숨긴 글자로 이름에 제목을 붙입니다("수정 빛"). */}
                           수정<span className="visually-hidden"> {t.title}</span>
                         </button>
@@ -272,7 +286,7 @@ export function CatalogPage() {
                     </td>
                     <td>
                       <div className="row-actions" style={ROW_ACTIONS}>
-                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'album', item: a })}>
+                        <button type="button" className="ghost-button" onClick={() => edit({ kind: 'album', item: a })}>
                           수정<span className="visually-hidden"> {a.title}</span>
                         </button>
                         <HideToggle kind="album" id={a.id} name={a.title} hidden={entry.hidden} />
@@ -310,7 +324,7 @@ export function CatalogPage() {
                     </td>
                     <td>
                       <div className="row-actions" style={ROW_ACTIONS}>
-                        <button type="button" className="ghost-button" onClick={() => setEditing({ kind: 'artist', item: a })}>
+                        <button type="button" className="ghost-button" onClick={() => edit({ kind: 'artist', item: a })}>
                           수정<span className="visually-hidden"> {a.name}</span>
                         </button>
                         <HideToggle kind="artist" id={a.name} name={a.name} hidden={entry.hidden} />
@@ -338,7 +352,7 @@ export function CatalogPage() {
       {/* 편집 창입니다. 종류에 맞는 폼을 안에 그리고, 저장하거나 취소하면 닫습니다. */}
       <Sheet open={editing != null} title={title} onClose={close}>
         {editing?.kind === 'track' && draft.data ? (
-          <TrackForm track={editing.item} albums={albums} genres={genres} existingIds={draft.data.tracks.map((t) => t.item.id)} onDone={close} />
+          <TrackForm track={editing.item} albums={albums} genres={genres} existingIds={draft.data.tracks.map((t) => t.item.id)} hasAudio={editing.item != null && audioIds.has(editing.item.id)} listen={listen} onDone={close} />
         ) : null}
         {editing?.kind === 'album' && draft.data ? (
           <AlbumForm album={editing.item} existingIds={albums.map((a) => a.id)} artPaths={[...new Set(albums.map((a) => a.artPath))]} onDone={close} />
