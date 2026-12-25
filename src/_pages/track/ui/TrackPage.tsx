@@ -30,7 +30,7 @@ export function TrackPage() {
   if (!track) {
     return (
       <Screen>
-        <ScreenHeader title="곡 정보" back />
+        <ScreenHeader eyebrow="GAON / TRACK" title="곡 정보" back />
         {isPending ? <StateView loading /> : <StateView title="곡을 찾을 수 없습니다" />}
       </Screen>
     );

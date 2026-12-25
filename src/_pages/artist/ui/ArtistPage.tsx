@@ -29,7 +29,7 @@ export function ArtistPage() {
   if (!artist) {
     return (
       <Screen>
-        <ScreenHeader title="가수" back />
+        <ScreenHeader eyebrow="GAON / ARTIST" title="가수" back />
         <StateView title="가수를 찾을 수 없습니다" />
       </Screen>
     );

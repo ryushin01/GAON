@@ -104,3 +104,19 @@ test('스크롤한 뒤 연 휴대폰 메뉴가 화면을 끝까지 덮습니다'
   const box = await page.getByRole('navigation', { name: '어드민 메뉴' }).boundingBox();
   expect(box!.y + box!.height).toBeGreaterThanOrEqual(page.viewportSize()!.height - 1);
 });
+
+test('목록에 맞는 항목이 없으면 상태 영역에 안내가 나오고, 다시 찾으면 사라집니다', async ({ page }) => {
+  await enter(page);
+  await page.goto('./catalog/');
+  const search = page.getByRole('searchbox');
+  const status = page.getByRole('status');
+  for (const tab of [/^곡/, /^앨범/, /^가수/]) {
+    await page.locator('.tabs').getByRole('button', { name: tab }).click();
+    await search.fill('없는검색어');
+    await expect(status.filter({ hasText: '검색 결과가 없습니다. 검색어나 보기를 바꿔 보세요.' })).toBeVisible();
+    await search.fill('');
+    await expect(page.getByText('검색 결과가 없습니다', { exact: false })).toHaveCount(0);
+  }
+  await page.getByLabel('보기').selectOption('hidden');
+  await expect(status.filter({ hasText: '숨긴 가수가 없습니다.' })).toBeVisible();
+});
