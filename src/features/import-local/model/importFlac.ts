@@ -60,6 +60,14 @@ export function toLocalTrack(name: string, info: ReturnType<typeof parseFlac>): 
   };
 }
 
+// 이미 등록한 파일을 다시 고르면, 고쳐 둔 곡 정보가 태그 값으로 되돌아가지 않게 저장된 값으로 폼을 채웁니다.
+function withSavedInfo(track: Track): Track {
+  const saved = useLibraryStore.getState().localTracks.find((t) => t.id === track.id);
+  if (!saved) return track;
+  const { title, artists, albumTitle, genre, released, trackNumber } = saved;
+  return { ...track, title, artists, albumTitle, genre, released, trackNumber };
+}
+
 // 고른 파일의 앞부분만 읽어 메타데이터를 꺼냅니다. 하나가 실패해도 나머지는 계속 읽습니다.
 async function readDrafts(refs: LocalFileRef[]): Promise<PickResult> {
   const result: PickResult = { drafts: [], rejected: [] };
@@ -67,7 +75,7 @@ async function readDrafts(refs: LocalFileRef[]): Promise<PickResult> {
     try {
       // FLAC이 아니면 여기서 NotFlacError가 납니다.
       const info = parseFlac(await readHeader(ref));
-      result.drafts.push({ ref, track: toLocalTrack(ref.name, info), picture: info.picture });
+      result.drafts.push({ ref, track: withSavedInfo(toLocalTrack(ref.name, info)), picture: info.picture });
     } catch (error) {
       // FLAC이 아닌 것은 흔한 일이라 조용히 거르고, 그 밖의 실패만 콘솔에 남깁니다.
       if (!(error instanceof NotFlacError)) console.warn('FLAC 읽기 실패', error);

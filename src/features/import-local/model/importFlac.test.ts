@@ -85,4 +85,16 @@ describe('내 FLAC 등록과 수정', () => {
     expect(useLibraryStore.getState().localTracks).toHaveLength(1);
     expect(useLibraryStore.getState().localTracks[0]).toMatchObject({ id: saved.id, title: '고친 제목', genre: '재즈', artists: ['유신'] });
   });
+
+  it('같은 파일을 다시 고르면 고쳐 둔 곡 정보로 폼을 채웁니다', async () => {
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: 'a', name: '첫 곡.flac' }] });
+    const draft = (await pickFlac())!.drafts[0];
+    await registerLocal(draft, { ...fieldsOf(draft.track), title: '고친 제목', artists: '유신', genre: '재즈' });
+
+    const again = (await pickFlac())!.drafts[0];
+    expect(again.track).toMatchObject({ id: draft.track.id, title: '고친 제목', artists: ['유신'], genre: '재즈' });
+    await registerLocal(again, fieldsOf(again.track));
+    expect(useLibraryStore.getState().localTracks).toHaveLength(1);
+    expect(useLibraryStore.getState().localTracks[0]).toMatchObject({ title: '고친 제목', artists: ['유신'], genre: '재즈' });
+  });
 });

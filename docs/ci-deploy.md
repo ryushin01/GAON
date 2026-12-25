@@ -17,7 +17,7 @@
 - 실행 요약(`$GITHUB_STEP_SUMMARY`)에 단계별 시간, 커버리지 표, Lighthouse 점수가 남습니다. 실패했을 때만 Playwright 리포트·차이 이미지·Lighthouse 결과를 아티팩트(`check-report-*`, 7일 보관)로 올립니다.
 - 캐시: pnpm 저장소(setup-node), pip, 미디어 생성물(`public-media`, 생성 스크립트 해시가 열쇠라 바뀌지 않으면 약 5분 걸리는 생성을 건너뜀, `deploy-media.yml`·`desktop.yml`도 같은 방식), Metro·Expo·Vite·Jest 캐시(실행마다 새로 저장, 가장 가까운 것을 받음), Playwright 브라우저, electron-builder·Electron(`desktop.yml`). 원격 빌드 캐시(EAS 등)는 쓰지 않습니다.
 - 같은 PR에 새로 푸시하면 이전 실행을 멈춥니다(`concurrency`). `main` 푸시는 문서(`**.md`, `docs/**`, `LICENSE`)만 바뀌면 CI를 건너뜁니다(`paths-ignore`). PR은 늘 돌되, 문서만 바뀌었으면 `changes` 작업이 `check`·`native-windows`를 건너뛰게 합니다.
-- `verify` 작업은 `check`와 `native-windows`(Windows 재생기 검사)의 결과를 모읍니다. 둘 중 하나라도 실패·취소면 실패하고, 문서만 바뀌어 건너뛴 경우는 성공입니다. `main` 필수 검사로 걸 때 이 작업 하나만 걸면 문서만 바꾼 PR도 막히지 않게 만든 것입니다. 2026-12-25에 확인한 `main` 보호 규칙에는 필수 검사가 걸려 있지 않습니다(강제 푸시·삭제만 막음).
+- `verify` 작업은 `check`와 `native-windows`(Windows 재생기 검사)의 결과를 모읍니다. 둘 중 하나라도 실패·취소면 실패하고, 문서만 바뀌어 건너뛴 경우는 성공입니다. `main`은 규칙 모음(ruleset) 「main 필수 검사」가 이 작업 하나만 필수로 걸어 두어, 통과하지 못한 PR은 병합되지 않고 문서만 바꾼 PR은 막히지 않습니다. 규칙 모음은 옛 방식인 브랜치 보호 조회에 나오지 않으므로 `gh api repos/ryushin01/GAON/rules/branches/main`으로 확인합니다.
 - 웹 빌드(`dist`)는 한 번 만들어 E2E·오프라인·Lighthouse·번들 크기·시각 회귀가 함께 씁니다.
 
 ### 시각 회귀

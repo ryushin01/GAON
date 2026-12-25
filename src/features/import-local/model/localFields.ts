@@ -18,6 +18,11 @@ export function splitArtists(value: string): string[] {
   return value.split(/\s*[,;]\s*/).map((name) => name.trim()).filter(Boolean);
 }
 
+/** 태그의 날짜(20190304, 2019.03.04, 2019-03-04T00:00:00Z)를 폼이 받는 2019-03-04로 바꿉니다. 다른 모양은 그대로 둡니다. */
+function normalizeReleased(value: string) {
+  return value.trim().replace(/^(\d{4})([-./]?)(\d{2})\2(\d{2})(?:[T ].*)?$/, '$1-$3-$4');
+}
+
 /** 곡 정보를 폼의 첫 값으로 바꿉니다. */
 export function fieldsOf(track: Track): LocalFields {
   const artists = track.artists.join(', ');
@@ -26,7 +31,7 @@ export function fieldsOf(track: Track): LocalFields {
     artists: artists === UNKNOWN_ARTIST ? '' : artists,
     albumTitle: track.albumTitle === DEFAULT_ALBUM ? '' : track.albumTitle,
     genre: track.genre ?? '',
-    released: track.released ?? '',
+    released: normalizeReleased(track.released ?? ''),
     trackNumber: track.trackNumber ? String(track.trackNumber) : '',
   };
 }
@@ -40,6 +45,12 @@ export function validateFields(fields: LocalFields): LocalFieldErrors {
   const trackNumber = fields.trackNumber.trim();
   if (trackNumber && !/^[1-9]\d{0,3}$/.test(trackNumber)) errors.trackNumber = '트랙 번호는 1 이상의 숫자로 적어 주세요.';
   return errors;
+}
+
+/** 검사에 걸리는 칸만 비웁니다. 확인 창 없이 저장할 때, 나중에 고칠 수 없는 값이 남지 않게 합니다. */
+export function dropInvalid(fields: LocalFields): LocalFields {
+  const emptied = Object.fromEntries(Object.keys(validateFields(fields)).map((key) => [key, '']));
+  return { ...fields, ...emptied };
 }
 
 /** 폼의 값을 곡에 넣습니다. 비워 둔 가수·앨범은 기본 글자로, 비워 둔 장르·발매일·트랙 번호는 없는 값으로 둡니다. */
