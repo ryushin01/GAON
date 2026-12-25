@@ -8,8 +8,8 @@ import { StyleSheet } from 'react-native-unistyles';
 import { deleteLocalFile, useLibraryStore, useLocalTracks } from '@/entities/library';
 import { totalFileSize, useCatalog, type Track } from '@/entities/music';
 import { usePlaylistNameField } from '@/features/create-playlist';
-import { ImportFlacButton } from '@/features/import-local';
-import { forgetTrack } from '@/features/player';
+import { EditLocalTrackDialog, ImportFlacButton } from '@/features/import-local';
+import { forgetTrack, updateTrackInfo } from '@/features/player';
 import { removeOffline, SaveOfflineButton } from '@/features/save-offline';
 import { formatFileSize } from '@/shared/lib';
 import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
@@ -91,6 +91,8 @@ export function LibraryPage() {
   const refresh = useRefresh(useCatalog().refetch);
   // 확인 창에 쓰는 상태입니다. 지우려는 곡(없으면 null)과 "모두 삭제" 확인 창이 열렸는지입니다.
   const [deleting, setDeleting] = useState<Track | null>(null);
+  // 곡 정보를 고치려는 내 FLAC입니다(없으면 null).
+  const [editing, setEditing] = useState<Track | null>(null);
   const [clearingOffline, setClearingOffline] = useState(false);
 
   // 탭에 맞는 곡 목록입니다. 보관함은 id만 갖고 있어 resolve로 곡 정보를 찾습니다.
@@ -119,7 +121,7 @@ export function LibraryPage() {
       {tab === 'local' && (
         <View style={styles.pane}>
           <ImportFlacButton />
-          <AppText variant="caption" tone="muted">가져온 곡은 앱 안에 저장되어 인터넷 없이도 재생할 수 있습니다.</AppText>
+          <AppText variant="caption" tone="muted">가져온 곡은 앱 안에 저장되어 인터넷 없이도 재생할 수 있습니다. 가져올 때 제목·가수·앨범·장르를 정하고, 곡의 더보기에서 다시 고칠 수 있습니다.</AppText>
         </View>
       )}
       {tab === 'liked' && <SaveOfflineButton tracks={tracks} style={styles.pane} />}
@@ -155,11 +157,13 @@ export function LibraryPage() {
           tracks={tracks}
           header={tabs}
           refresh={refresh}
-          // 내 FLAC 탭에서만 더보기 메뉴에 "보관함에서 삭제"를 더합니다.
-          extraActions={tab === 'local' ? (t) => [{ label: '보관함에서 삭제', onPress: () => setDeleting(t) }] : undefined}
+          // 내 FLAC 탭에서만 더보기 메뉴에 "곡 정보 수정"과 "보관함에서 삭제"를 더합니다.
+          extraActions={tab === 'local' ? (t) => [{ label: '곡 정보 수정', onPress: () => setEditing(t) }, { label: '보관함에서 삭제', onPress: () => setDeleting(t) }] : undefined}
           empty={<StateView {...EMPTY[tab]} />}
         />
       )}
+      {/* 고친 정보는 재생 목록에 든 같은 곡에도 반영합니다. */}
+      <EditLocalTrackDialog track={editing} onClose={() => setEditing(null)} onSaved={(track) => void updateTrackInfo(track)} />
       {/* 되돌릴 수 없는 삭제는 한 번 더 묻습니다(WCAG 3.3.4). */}
       <ConfirmDialog
         visible={deleting != null}

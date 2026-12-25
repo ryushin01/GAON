@@ -62,6 +62,8 @@ type LibraryState = {
   addToPlaylist: (id: string, trackIds: string[]) => void;
   removeFromPlaylist: (id: string, trackId: string) => void;
   addLocalTracks: (tracks: Track[]) => void;
+  /** 내 FLAC의 곡 정보(제목·가수·앨범·장르 등)를 고칩니다. 파일과 id는 그대로입니다. */
+  updateLocalTrack: (id: string, patch: Partial<Omit<Track, 'id' | 'source'>>) => void;
   removeLocalTrack: (id: string) => void;
   setLocalArt: (art: Record<string, string>) => void;
   addOfflineTrack: (track: Track) => void;
@@ -184,6 +186,8 @@ export const useLibraryStore = create<LibraryState>()(
           const ids = new Set(tracks.map((t) => t.id));
           return { localTracks: [...tracks, ...s.localTracks.filter((t) => !ids.has(t.id))] };
         }),
+      // 내 FLAC의 곡 정보를 고칩니다. 그 곡만 새 객체로 갈아 끼웁니다.
+      updateLocalTrack: (id, patch) => set((s) => ({ localTracks: s.localTracks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
       // 내 FLAC은 이 기기의 파일이라, 지워도 다른 기기의 좋아요·플레이리스트에 삭제 기록을 남기지 않습니다.
       removeLocalTrack: (id) =>
         set((s) => {

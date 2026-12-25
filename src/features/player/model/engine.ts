@@ -548,6 +548,23 @@ export function forgetTrack(trackId: string): Promise<void> {
   return serial(() => removeNow(trackId));
 }
 
+/**
+ * 큐에 든 곡의 정보(제목·가수·장르 등)를 고친 것으로 갈아 끼웁니다. 재생 주소·순서·재생 위치는 그대로입니다.
+ * 내 FLAC의 정보를 고쳤을 때 미니 플레이어와 재생 목록이 옛 정보를 보여 주지 않게 합니다.
+ */
+export function updateTrackInfo(track: Track): Promise<void> {
+  // 큐를 바꾸는 다른 작업과 겹치지 않게 serial 줄을 거칩니다.
+  return serial(() => {
+    const { queue, index } = usePlayerStore.getState();
+    if (!queue.some((t) => t.id === track.id)) return;
+    const swap = (t: Track) => (t.id === track.id ? { ...t, ...track, uri: t.uri } : t);
+    baseQueue = baseQueue.map(swap);
+    const nextQueue = queue.map(swap);
+    usePlayerStore.setState({ queue: nextQueue });
+    if (queue[index]?.id === track.id) syncLockScreen(nextQueue[index]);
+  });
+}
+
 /** 곡을 지금 큐에서 뺍니다. 마지막 곡을 빼면 큐를 비웁니다. */
 function removeNow(trackId: string) {
   const { queue, index } = usePlayerStore.getState();

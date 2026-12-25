@@ -1,7 +1,7 @@
 import { useLibraryStore } from '@/entities/library';
 import type { Track } from '@/entities/music';
 
-import { addToQueue, forgetTrack, playTracks, removeFromQueue, setExclusiveOutput, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, forgetTrack, playTracks, removeFromQueue, setExclusiveOutput, togglePlay, toggleShuffle, updateTrackInfo } from './engine';
 import { usePlayerStore } from './playerStore';
 
 /** 내 FLAC 주소를 테스트가 정한 때에 돌려주거나 실패시킵니다. */
@@ -80,6 +80,22 @@ describe('오프라인 저장한 곡', () => {
 });
 
 describe('내 FLAC 재생 요청', () => {
+  it('곡 정보를 고치면 재생 목록의 같은 곡도 고친 정보로 바뀌고, 재생 주소와 순서는 그대로입니다', async () => {
+    const playing = playTracks([track('x', 'local'), track('t')]);
+    await settle();
+    mockPending.get('x')?.resolve('blob:x');
+    await playing;
+    const before = usePlayerStore.getState().queue[0];
+    await updateTrackInfo({ ...track('x', 'local'), title: '고친 제목', genre: '재즈', uri: '' });
+    const queue = usePlayerStore.getState().queue;
+    expect(queue.map((t) => t.id)).toEqual(['x', 't']);
+    expect(queue[0]).toMatchObject({ title: '고친 제목', genre: '재즈', uri: before.uri });
+    expect(mockList.items).toEqual(['blob:x', 'https://m/t.flac']);
+    // 큐에 없는 곡이면 아무것도 바꾸지 않습니다.
+    await updateTrackInfo({ ...track('none', 'local'), title: '없는 곡' });
+    expect(usePlayerStore.getState().queue).toBe(queue);
+  });
+
   it('낡은 요청이 끝나도 아직 주소를 구하는 새 요청의 주소는 놓지 않습니다', async () => {
     const first = playTracks([track('x', 'local')]);
     const second = playTracks([track('y', 'local')]);

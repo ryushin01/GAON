@@ -1,14 +1,18 @@
-// 기기의 FLAC 파일을 골라 보관함에 넣는 흐름입니다. 파일 고르기 → 메타데이터 읽기 → 저장 → 스토어에 더하기.
+// 기기의 FLAC 파일을 골라 보관함에 넣는 흐름입니다. 파일 고르기 → 메타데이터 읽기 → (폼에서 곡 정보 확인·수정) → 저장 → 스토어에 더하기.
 
 import * as DocumentPicker from 'expo-document-picker';
 import { Platform } from 'react-native';
 
 import { LOCAL_ID_PREFIX, readHeader, resolveArtUri, saveLocalFile, useLibraryStore, type LocalFileRef } from '@/entities/library';
 import type { Track } from '@/entities/music';
-import { NotFlacError, parseFlac } from '@/shared/lib';
+import { NotFlacError, parseFlac, type FlacInfo } from '@/shared/lib';
 
-// 가져온 곡 수와, FLAC이 아니거나 읽지 못해 거른 파일 이름입니다.
-export type ImportResult = { added: number; rejected: string[] };
+import { applyFields, DEFAULT_ALBUM, splitArtists, UNKNOWN_ARTIST, type LocalFields } from './localFields';
+
+/** 고른 파일 하나입니다. 메타데이터로 미리 채운 곡 정보(track)를 폼에서 고친 뒤 저장합니다. */
+export type LocalDraft = { ref: LocalFileRef; track: Track; picture?: FlacInfo['picture'] };
+// 읽어 낸 파일들과, FLAC이 아니거나 읽지 못해 거른 파일 이름입니다.
+export type PickResult = { drafts: LocalDraft[]; rejected: string[] };
 
 // 파일 고르기 창에서 보여 줄 파일 종류입니다. 플랫폼마다 적는 방법이 다릅니다(iOS는 UTI, Android는 MIME, 웹은 확장자).
 const PICKER_TYPES = Platform.select<string[]>({
@@ -38,10 +42,9 @@ export function toLocalTrack(name: string, info: ReturnType<typeof parseFlac>): 
     id: localId(name, info.durationSec, info.sampleRate),
     source: 'local',
     title: tags.title || baseName(name),
-    // 가수가 여럿이면 쉼표나 세미콜론으로 적혀 있어 나눕니다.
-    artists: tags.artist ? tags.artist.split(/\s*[,;]\s*/) : ['알 수 없는 가수'],
+    artists: tags.artist && splitArtists(tags.artist).length ? splitArtists(tags.artist) : [UNKNOWN_ARTIST],
     featuring: [],
-    albumTitle: tags.album || '내 FLAC',
+    albumTitle: tags.album || DEFAULT_ALBUM,
     genre: tags.genre,
     released: tags.date,
     trackNumber: tags.tracknumber ? Number.parseInt(tags.tracknumber, 10) || undefined : undefined,
@@ -57,40 +60,46 @@ export function toLocalTrack(name: string, info: ReturnType<typeof parseFlac>): 
   };
 }
 
-// 고른 파일을 하나씩 처리합니다. 하나가 실패해도 나머지는 계속 가져옵니다.
-async function importRefs(refs: LocalFileRef[]): Promise<ImportResult> {
-  const result: ImportResult = { added: 0, rejected: [] };
-  const tracks: Track[] = [];
-  const art: Record<string, string> = {};
-
+// 고른 파일의 앞부분만 읽어 메타데이터를 꺼냅니다. 하나가 실패해도 나머지는 계속 읽습니다.
+async function readDrafts(refs: LocalFileRef[]): Promise<PickResult> {
+  const result: PickResult = { drafts: [], rejected: [] };
   for (const ref of refs) {
     try {
-      // 파일 앞부분만 읽어 메타데이터를 꺼냅니다. FLAC이 아니면 여기서 NotFlacError가 납니다.
+      // FLAC이 아니면 여기서 NotFlacError가 납니다.
       const info = parseFlac(await readHeader(ref));
-      const track = toLocalTrack(ref.name, info);
-      await saveLocalFile(track.id, ref, info.picture);
-      const artUri = await resolveArtUri(track.id);
-      if (artUri) art[track.id] = artUri;
-      tracks.push(track);
-      result.added += 1;
+      result.drafts.push({ ref, track: toLocalTrack(ref.name, info), picture: info.picture });
     } catch (error) {
       // FLAC이 아닌 것은 흔한 일이라 조용히 거르고, 그 밖의 실패만 콘솔에 남깁니다.
-      if (!(error instanceof NotFlacError)) console.warn('FLAC 가져오기 실패', error);
+      if (!(error instanceof NotFlacError)) console.warn('FLAC 읽기 실패', error);
       result.rejected.push(ref.name);
     }
   }
-  // 스토어에는 다 모은 뒤 한 번에 넣어, 화면이 곡마다 다시 그려지지 않게 합니다.
-  const store = useLibraryStore.getState();
-  if (tracks.length) store.addLocalTracks(tracks);
-  if (Object.keys(art).length) store.setLocalArt(art);
   return result;
 }
 
-/** 파일 선택 창을 띄웁니다. 취소하면 null을 돌려줍니다. */
-export async function pickAndImportFlac(): Promise<ImportResult | null> {
+/** 파일 선택 창을 띄우고 고른 파일의 메타데이터를 읽습니다. 아직 저장하지 않습니다. 취소하면 null을 돌려줍니다. */
+export async function pickFlac(): Promise<PickResult | null> {
   const picked = await DocumentPicker.getDocumentAsync({ type: PICKER_TYPES, multiple: true, copyToCacheDirectory: true });
   if (picked.canceled) return null;
-  return importRefs(picked.assets.map((a) => ({ uri: a.uri, name: a.name, file: a.file })));
+  return readDrafts(picked.assets.map((a) => ({ uri: a.uri, name: a.name, file: a.file })));
+}
+
+/** 폼에서 확인한 곡 정보로 파일을 앱 안에 저장하고 보관함에 더합니다. 파일은 이 기기에만 두고 서버로 올리지 않습니다. */
+export async function registerLocal(draft: LocalDraft, fields: LocalFields): Promise<void> {
+  const track = applyFields(draft.track, fields);
+  await saveLocalFile(track.id, draft.ref, draft.picture);
+  const artUri = await resolveArtUri(track.id);
+  const store = useLibraryStore.getState();
+  store.addLocalTracks([track]);
+  if (artUri) store.setLocalArt({ [track.id]: artUri });
+}
+
+/** 등록한 곡의 정보를 고칩니다. 고친 곡을 돌려줘 재생 목록에도 반영할 수 있게 합니다. */
+export function updateLocal(track: Track, fields: LocalFields): Track {
+  const next = applyFields(track, fields);
+  const { title, artists, albumTitle, genre, released, trackNumber } = next;
+  useLibraryStore.getState().updateLocalTrack(track.id, { title, artists, albumTitle, genre, released, trackNumber });
+  return next;
 }
 
 /** 저장된 곡의 앨범 아트 주소를 앱을 켤 때 다시 구합니다(웹의 blob 주소는 앱을 끄면 사라집니다). */

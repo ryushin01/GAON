@@ -69,6 +69,13 @@ pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, �
 
 화면 코드는 `shared/api/repository.ts`의 같은 창구만 쓰고, 데모(`demoRepository.ts`)와 Supabase(`supabaseRepository.ts`, 데모가 아닐 때만 따로 받는 묶음) 구현이 갈아 끼워집니다. 바깥에서 온 값(localStorage, DB 응답, 폼)은 모두 zod로 검사합니다. 인터넷이 없어도 글꼴(Cormorant·Jost·고운바탕·함렛)과 앨범 아트가 어드민 빌드에 들어 있어 내용과 함께 뜹니다.
 
+### 곡 폼의 FLAC 읽기
+
+카탈로그의 `곡 추가`·`수정` 창 맨 위 「FLAC 파일에서 읽기」에서 `.flac`을 고르면, 앱과 같은 파서(`admin/src/shared/lib/flac.ts`가 `src/shared/lib/flac`을 다시 내보냄)로 메타데이터를 읽어 곡 ID(추가할 때만, 파일 이름에서)·제목·가수·장르·트랙 번호·앨범(같은 이름이 있을 때)·음원 경로·길이·샘플레이트·비트 깊이·채널·파일 크기를 채웁니다(`pages/catalog/model/flacFields.ts`). 운영자가 확인하고 장르 등을 고친 뒤 저장합니다. 장르 칸은 기존 장르를 `datalist`로 보여 줍니다.
+
+- FLAC이 아니거나 카탈로그가 받지 않는 음질(16·24bit, 44.1~192kHz 밖)이면 칸을 건드리지 않고 파일 칸에 오류를 이어 알립니다.
+- 파일 자체는 어디에도 올리지 않습니다. 음원은 아래 구조대로 공개 미디어에 있어야 반영되므로, 어드민에서 음원까지 올리려면 저장소(Supabase Storage 등)와 배포 흐름을 새로 정해야 합니다(대표 결정 필요, 미구현).
+
 ### 카탈로그 반영 구조
 
 앱은 지금처럼 공개 미디어의 정적 `catalog.json`만 읽습니다(오프라인 데모 대체도 그대로). 어드민은 그 파일을 만드는 쪽입니다.
@@ -166,6 +173,18 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 - 오디오 모드(`setAudioModeAsync`: 무음 모드에서 재생, 백그라운드 재생, 다른 앱 소리와 섞지 않기)는 처음 재생할 때 한 번만 설정합니다. 설정에 실패하면 기억하지 않아 다음 재생에서 다시 시도합니다(`shared/lib`의 `onceAsync`).
 - 기본 출력(expo-audio)은 운영체제·브라우저의 재생기가 다음 곡을 미리 받아 이어 재생합니다. 곡 사이 무간격은 그 재생기에 달려 있습니다.
 - 웹·PC 앱에서 내 FLAC은 IndexedDB의 파일을 blob 주소로 재생합니다. 큐에서 빠진 곡의 주소는 놓아 파일 데이터가 메모리에 남지 않게 합니다.
+
+## 내 FLAC 등록
+
+보관함의 `내 FLAC` 탭에서 기기의 `.flac` 파일을 골라 등록합니다(`features/import-local`). 파일은 이 기기에만 두고 서버로 올리지 않으며, 동기화 대상도 아닙니다.
+
+- **흐름:** 파일 고르기(`pickFlac`, `expo-document-picker`. 웹·PC 앱은 `<input type="file">`, iOS는 UTI `org.xiph.flac`, Android는 `audio/*`로 넓게 받고 내용으로 확인) → 파일 앞 8MB만 읽어 메타데이터 해석(`shared/lib/flac`의 `parseFlac`) → 곡 정보 창(`LocalTrackDialog`)에 미리 채움 → `저장`하면 파일 저장(`saveLocalFile`)과 보관함 추가(`registerLocal`). 저장하기 전에는 파일도 보관함도 건드리지 않습니다.
+- **메타데이터:** STREAMINFO(샘플레이트·비트 깊이·채널·길이), Vorbis comment(TITLE·ARTIST·ALBUM·GENRE·DATE·TRACKNUMBER·LYRICS), PICTURE(앞표지 우선). `fLaC` 표식이나 STREAMINFO가 없으면 `NotFlacError`로 거르고(파일 이름을 모아 알림), 태그가 없으면 파일 이름을 제목으로, 깨진 태그 블록은 읽을 수 있는 데까지만 읽습니다.
+- **곡 정보 창:** 제목(필수)·가수(쉼표로 여럿)·앨범·장르·발매 연도(`2026`, `2026-12`, `2026-12-25`)·트랙 번호. 장르는 카탈로그와 내 FLAC의 장르(`useGenreOptions`)를 칩으로 고르거나 직접 적습니다. 값 변환·검사는 순수 함수(`model/localFields.ts`)입니다. 여러 파일은 차례로 묻고, `남은 N곡 그대로 저장`은 읽은 정보 그대로 저장하며, `취소`는 이미 저장한 곡만 남깁니다.
+- **수정·삭제:** 곡의 더보기 → `곡 정보 수정`(`EditLocalTrackDialog` → `updateLocalTrack`)은 파일과 id를 그대로 두고 곡 정보만 바꿉니다. 재생 목록에 든 같은 곡은 `updateTrackInfo`(엔진의 `serial` 줄)로 맞춥니다. `보관함에서 삭제`는 확인 창을 거쳐 앱 안의 사본만 지웁니다.
+- **저장 위치:** 웹·PC 앱은 IndexedDB `gaon-local-library`(`audio:<id>`, `art:<id>`), iOS·Android는 문서 폴더 `local-library/<id>.flac`. 곡 정보는 보관함 저장소(`localTracks`)에 둡니다. id는 파일 이름·길이·샘플레이트로 만들어 같은 파일을 다시 가져오면 덮어씁니다.
+- **PC 앱 비트 퍼펙트:** 재생기는 공개 미디어 주소만 직접 받으므로, 내 FLAC은 화면이 blob 주소의 내용을 읽어 `prepareBytes`로 넘깁니다(`features/player/model/nativePlaylist.ts`). 파일 경로를 재생기에 직접 주지 않습니다.
+- **검사:** 단위(`parseFlac.test.ts`, `localFields.test.ts`, `importFlac.test.ts`, `LocalTrackDialog.test.tsx`), 웹 E2E(`e2e/local-flac.spec.ts`, 픽스처 `e2e/fixtures/local-tagged.flac`). iOS·Android 실기기의 파일 고르기는 자동 검사에 없습니다.
 
 ## 오프라인 저장
 

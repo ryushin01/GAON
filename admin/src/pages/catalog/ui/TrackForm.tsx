@@ -1,13 +1,17 @@
-// 곡 추가·수정 폼입니다. 칸이 가장 많고, 가사와 FLAC 파일 정보까지 다룹니다.
+// 곡 추가·수정 폼입니다. 칸이 가장 많고, 가사와 FLAC 파일 정보까지 다룹니다. FLAC 파일을 고르면 메타데이터로 칸을 미리 채웁니다.
 
+import { useId, useState } from 'react';
 import { z } from 'zod';
 
 import { BIT_DEPTHS, SAMPLE_RATES, getRepository, trackSchema, type Album, type Track } from '@admin/shared/api';
-import { errorsOf, formatRate, splitList, text } from '@admin/shared/lib';
-import { SelectField, TextArea, TextField, useFormAction } from '@admin/shared/ui';
+import { errorsOf, formatRate, parseFlac, splitList, text } from '@admin/shared/lib';
+import { SelectField, TextArea, TextField, announce, useFormAction } from '@admin/shared/ui';
 
+import { flacToFields, unsupportedQuality } from '../model/flacFields';
 import { useSave } from '../model/useSave';
 
+// 메타데이터를 읽으려고 파일 앞에서 읽는 최대 크기(8MB)입니다. 큰 앨범 아트가 들어 있어도 넉넉합니다(앱과 같은 값).
+const HEADER_BYTES = 8 * 1024 * 1024;
 // 곡 id에 쓸 수 있는 글자입니다(영문 소문자·숫자·붙임표).
 const SLUG = /^[a-z0-9-]+$/;
 
@@ -26,10 +30,14 @@ export function parseLyrics(value: string) {
 // 저장된 가사를 입력 칸에 보여 줄 글자로 되돌립니다(parseLyrics의 반대).
 export const lyricsText = (lyrics: Track['lyrics']) => lyrics.map((line) => `${line.t}|${line.text}`).join('\n');
 
-type Props = { track?: Track; albums: Album[]; existingIds: string[]; onDone: () => void };
+/** genres는 장르 칸에서 골라 넣을 수 있는 기존 장르입니다(직접 적어도 됩니다). */
+type Props = { track?: Track; albums: Album[]; genres?: string[]; existingIds: string[]; onDone: () => void };
 
 /** 곡 추가·수정 폼입니다. 앨범 이름·발매일·그림은 고른 앨범을 따릅니다. */
-export function TrackForm({ track, albums, existingIds, onDone }: Props) {
+export function TrackForm({ track, albums, genres = [], existingIds, onDone }: Props) {
+  // 장르 칸과 장르 목록(datalist)을 잇는 id, FLAC 파일을 읽지 못했을 때의 오류 문구입니다.
+  const genreListId = useId();
+  const [flacError, setFlacError] = useState('');
   const save = useSave(async (value: Track) => (await getRepository()).saveTrack(value), (value) => `「${value.title}」 곡을 저장했습니다.`);
 
   // 폼을 보내면 도는 액션입니다. 훅이 폼의 값을 FormData로 꺼내 넘겨 주고, 여기서 돌려준 오류를 칸에 보여 준 뒤 첫 오류 칸으로 초점을 옮깁니다.
@@ -100,9 +108,44 @@ export function TrackForm({ track, albums, existingIds, onDone }: Props) {
     }
   });
 
+  /**
+   * 고른 FLAC의 메타데이터(태그, 음질, 길이, 크기)로 칸을 미리 채웁니다. 파일은 이 브라우저에서만 읽고 어디에도 올리지 않습니다.
+   * 폼의 칸은 React가 값을 쥐지 않는 방식(defaultValue)이라 DOM의 값을 직접 바꿉니다. 운영자가 확인·수정한 뒤 저장합니다.
+   */
+  const readFlac = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const info = parseFlac(new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer()));
+      const unsupported = unsupportedQuality(info);
+      if (unsupported) {
+        setFlacError(unsupported);
+        return;
+      }
+      for (const [name, value] of Object.entries(flacToFields(file, info, albums, !track))) {
+        const field = form.current?.elements.namedItem(name);
+        if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = value;
+      }
+      setFlacError('');
+      announce(`「${file.name}」에서 곡 정보를 읽어 칸을 채웠습니다. 확인하고 저장해 주세요.`);
+    } catch {
+      // FLAC이 아니거나(NotFlacError) 읽다가 실패한 파일입니다. 칸은 건드리지 않습니다.
+      setFlacError('FLAC 파일이 아니거나 읽을 수 없습니다. .flac 파일을 골라 주세요.');
+    }
+  };
+
   return (
     <form ref={form} onSubmit={onSubmit} noValidate>
       <div className="form-grid">
+        {/* name이 없어 저장할 값(FormData)에는 들어가지 않습니다. 메타데이터만 읽습니다. */}
+        <TextField
+          label="FLAC 파일에서 읽기"
+          type="file"
+          accept=".flac,audio/flac,audio/x-flac"
+          className="wide"
+          hint="파일의 태그(제목·가수·앨범·장르·트랙 번호)와 음질·길이·크기로 아래 칸을 채웁니다. 파일은 올리지 않습니다."
+          error={flacError}
+          onChange={(event) => void readFlac(event.currentTarget.files?.[0])}
+        />
         {track ? null : <TextField label="곡 ID" name="id" required hint="주소와 파일 이름에 쓰는 이름입니다. 만든 뒤에는 바꿀 수 없습니다." error={errors.id} />}
         <TextField label="곡 제목" name="title" required defaultValue={track?.title} error={errors.title} className={track ? 'wide' : ''} />
         {/* 앨범은 목록에서 고릅니다. */}
@@ -117,7 +160,13 @@ export function TrackForm({ track, albums, existingIds, onDone }: Props) {
         <TextField label="트랙 번호" name="trackNumber" inputMode="numeric" required defaultValue={track?.trackNumber ?? 1} error={errors.trackNumber} />
         <TextField label="가수" name="artists" required hint="여럿이면 쉼표로 나눕니다." defaultValue={track?.artists.join(', ')} error={errors.artists} />
         <TextField label="피처링" name="featuring" hint="없으면 비워 둡니다." defaultValue={track?.featuring.join(', ')} error={errors.featuring} />
-        <TextField label="장르" name="genre" hint="비우면 앨범 장르를 씁니다." defaultValue={track?.genre} />
+        <TextField label="장르" name="genre" hint="기존 장르에서 고르거나 직접 적습니다. 비우면 앨범 장르를 씁니다." list={genreListId} defaultValue={track?.genre} />
+        {/* 장르 칸에 글자를 치면 브라우저가 기존 장르를 골라 넣을 수 있게 보여 줍니다. */}
+        <datalist id={genreListId}>
+          {genres.map((genre) => (
+            <option key={genre} value={genre} />
+          ))}
+        </datalist>
         <div className="field">
           {/* 다른 칸과 줄을 맞추려고 둔 보이는 레이블입니다. 체크박스의 이름은 아래 label의 글자에서 나오므로 숨깁니다. */}
           <span className="label" aria-hidden="true">
