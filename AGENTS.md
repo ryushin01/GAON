@@ -110,7 +110,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 - **웹 데모와 공개 미디어:** `main`에 앱·미디어 관련 파일(`src/**`, `app/**`, `public/**`, `app.json`, 미디어 스크립트)이 들어가면 `deploy-media.yml`이 GitHub Pages(`/GAON`)에 배포합니다. 즉 병합이 곧 배포입니다. 사용자가 배포일을 정해 두면 그 전에는 병합하지 않고 PR만 올려 둡니다. 감시 경로 밖만 바꿨으면 워크플로를 직접 실행합니다. Pages 동기화가 시간 초과로 실패하면 Re-run보다 새로 실행합니다.
 - **데모 모드:** Supabase 키가 없는 빌드(지금 공개 데모)는 데모 로그인으로 이 기기에만 저장합니다.
 - **PC 설치본·릴리스:** 버전을 올려 `main`에 병합한 뒤 `git tag vX.Y.Z && git push origin vX.Y.Z`. `desktop.yml`이 Windows·macOS 설치본을 만들어 실행 검사 후 GitHub Release(제목 `GAON X.Y.Z`, 본문은 CHANGELOG 해당 절 + `.github/release-notes.md`)를 공개합니다. 태그·`package.json`·`app.json` 버전이 다르거나 기록이 없으면 멈춥니다. 공개된 Release는 덮어쓰지 않습니다. 설치본은 코드 서명이 없습니다.
-- 릴리스 뒤 백업 `bash ~/Documents/Archive/Backup/backup.sh`(DONE 확인), 보관함 계획 문서 `~/Documents/Obsidian Vault/GAON v1.0.0 고도화 계획.md`에 날짜와 진행 기록. 소개가 크게 바뀌면 프로필 저장소 `ryushin01/ryushin01` README 표를 고칩니다.
+- 릴리스 뒤 백업 `bash ~/Documents/Archive/Backup/backup.sh`(DONE 확인), 보관함 계획 문서 `~/Documents/Obsidian Vault/01_Projects/GAON/GAON v1.0.0 고도화 계획.md`에 날짜와 진행 기록. 소개가 크게 바뀌면 프로필 저장소 `ryushin01/ryushin01` README 표를 고칩니다.
 
 ## 8. 보안·주의사항
 
