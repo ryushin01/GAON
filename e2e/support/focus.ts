@@ -5,6 +5,8 @@ export function focusStyle(page: Page) {
   return page.evaluate(() => {
     const active = document.activeElement;
     if (!active || active === document.body) return null;
+    // 화면을 열 때 코드로 초점을 옮긴 본문(main)은 Tab으로 닿는 자리가 아니라 재지 않습니다.
+    if (active.matches('main, [role="main"]')) return null;
     // 검색 칸은 입력 칸 대신 감싼 상자(role=search)에 초점 선을 그립니다.
     const el = (active.matches('input') && active.closest('[role="search"]')) || active;
     const style = getComputedStyle(el);
