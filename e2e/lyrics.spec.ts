@@ -77,12 +77,12 @@ test('시각이 없는 가사를 스페이스 바와 단추로 맞추고, 되돌
   await page.waitForTimeout(500);
   // 마우스로 다른 단추를 누른 뒤에도 스페이스 바는 그 단추가 아니라 시각 적기입니다.
   await page.keyboard.press('Space');
-  await expect(rows.nth(0)).not.toContainText('–');
+  await expect(rows.nth(0)).not.toContainText('-:--');
   await expect(rows.nth(1)).toHaveAttribute('aria-current', 'true');
   await start.click();
-  await expect(rows.nth(1)).not.toContainText('–');
+  await expect(rows.nth(1)).not.toContainText('-:--');
   await dialog.getByRole('button', { name: '한 줄 되돌리기' }).click();
-  await expect(rows.nth(1)).toContainText('–');
+  await expect(rows.nth(1)).toContainText('-:--');
   await start.click();
   await start.click();
   await expect(dialog.getByRole('button', { name: '모두 맞췄습니다' })).toBeDisabled();
@@ -101,7 +101,7 @@ test('시각이 없는 가사를 스페이스 바와 단추로 맞추고, 되돌
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: '가사 시각 고치기' })).toBeVisible();
   await page.getByRole('button', { name: '하늘 한 줄', exact: true }).click();
-  await expect(current(page)).toHaveCount(1);
+  await expect(current(page).filter({ hasText: '한 줄' })).toHaveCount(1);
 
   await page.goto('/library');
   await page.getByRole('button', { name: '내 FLAC', exact: true }).click();

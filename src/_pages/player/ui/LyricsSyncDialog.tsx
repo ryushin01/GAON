@@ -19,7 +19,7 @@ const LINE_TOP_MARGIN = 96;
 
 /** `1:02.5`처럼 분:초.십분의 일로 적습니다. 시각을 모르면 줄표입니다. */
 export function timeLabel(t: number): string {
-  if (t < 0) return '–:––.–';
+  if (t < 0) return '-:--.-';
   const tenths = Math.round(t * 10);
   return `${Math.floor(tenths / 600)}:${String(Math.floor(tenths / 10) % 60).padStart(2, '0')}.${tenths % 10}`;
 }
