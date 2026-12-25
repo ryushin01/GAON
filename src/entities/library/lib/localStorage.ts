@@ -109,6 +109,11 @@ export function releaseAudioUris(keep: string[]): void {
   }
 }
 
+/** 음악 폴더는 PC 앱에만 있어 견줄 일이 없습니다. 웹과 모양을 맞추려고 둡니다. */
+export async function readStoredHead(_id: string, _bytes: number): Promise<{ head: Uint8Array; size: number } | null> {
+  return null;
+}
+
 /** 저장한 앨범 아트의 주소입니다. 확장자를 차례로 찾아보고 없으면 undefined입니다. */
 export async function resolveArtUri(id: string): Promise<string | undefined> {
   for (const ext of ART_EXTS) {

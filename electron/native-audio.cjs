@@ -18,6 +18,9 @@ const ALLOWED_MEDIA = ['https://ryushin01.github.io/GAON/media/', 'http://localh
 const CACHE_LIMIT_BYTES = 2 * 1024 * 1024 * 1024;
 const COMMANDS = new Set(['play', 'pause', 'stop']);
 const CACHE_NAME = /^[0-9a-f]{64}\.flac$/;
+/** 음악 폴더 곡의 주소입니다. 원본을 캐시로 복사하지 않고 재생기가 바로 읽습니다. */
+const FOLDER_URL = /^gaon-app:\/\/app\/__folder\/audio\/(local-folder-[0-9a-f]{32})$/;
+const FOLDER_NAME = /^local-folder-[0-9a-f]{32}$/;
 
 // 재생기 실행 파일의 경로입니다. 설치본에서는 자원 폴더에, 개발 중에는 native/build에 있습니다.
 function helperPath() {
@@ -64,11 +67,13 @@ function pruneCache(dir, keep) {
   }
 }
 
-// 재생기와의 연결을 준비합니다. getWindow는 이벤트를 보낼 창을 돌려주는 함수입니다.
-function setupNativeAudio(getWindow) {
+// 재생기와의 연결을 준비합니다. getWindow는 이벤트를 보낼 창을, folderPath는 음악 폴더 곡 id의 진짜 경로(없으면 null)를 돌려주는 함수입니다.
+function setupNativeAudio(getWindow, folderPath) {
   // 재생기 프로세스와, 아직 한 줄이 다 오지 않은 출력 조각입니다.
   let child = null;
   let buffer = '';
+  /** 다음 곡으로 알린 음악 폴더 곡의 파일 이름 → 곡 id입니다. 재생기는 파일 이름만 알려 주므로 화면이 아는 이름으로 되돌립니다. */
+  let nextNames = new Map();
   // 캐시 폴더입니다(사용자 데이터 폴더 아래). 없으면 만듭니다.
   const cacheDir = () => {
     const dir = path.join(app.getPath('userData'), 'audio-cache');
@@ -78,6 +83,7 @@ function setupNativeAudio(getWindow) {
   // 재생기의 이벤트를 화면으로 보냅니다.
   const send = (event) => {
     const win = getWindow();
+    if (event.event === 'advanced' && nextNames.has(event.file)) event.file = nextNames.get(event.file);
     if (win && !win.isDestroyed()) win.webContents.send('audio:event', event);
   };
 
@@ -117,6 +123,15 @@ function setupNativeAudio(getWindow) {
   };
   // 재생기에 명령 한 줄을 보냅니다.
   const command = (line) => ensureChild().stdin.write(`${line}\n`);
+
+  // 화면이 넘긴 이름을 재생기가 열 경로로 바꿉니다. 캐시 파일 이름이나 폴더 곡 id의 모양이 아니면 null입니다.
+  // 명령은 한 줄에 하나라, 줄바꿈이 든 경로는 다른 명령으로 읽힐 수 있어 받지 않습니다.
+  const playablePath = (name) => {
+    if (typeof name !== 'string') return null;
+    if (CACHE_NAME.test(name)) return path.join(cacheDir(), name);
+    const file = FOLDER_NAME.test(name) ? folderPath(name) : null;
+    return file && !/[\r\n]/.test(file) ? file : null;
+  };
 
   // 같은 곡을 연달아 눌러도 한 번만 내려받습니다. 받다 만 파일이 캐시에 남지 않게 다 받은 뒤 이름을 바꿉니다.
   const inflight = new Map();
@@ -160,6 +175,11 @@ function setupNativeAudio(getWindow) {
   });
   // 파일을 준비하고 이름만 돌려줍니다. 곡을 빨리 넘길 때 화면이 마지막 곡만 재생하도록 load는 따로 부릅니다.
   ipcMain.handle('audio:prepareUrl', (_event, url) => {
+    const folderId = typeof url === 'string' ? FOLDER_URL.exec(url)?.[1] : undefined;
+    if (folderId) {
+      if (!playablePath(folderId)) throw new Error('missing_file');
+      return folderId;
+    }
     if (typeof url !== 'string' || !ALLOWED_MEDIA.some((base) => url.startsWith(base))) throw new Error('blocked_url');
     return cached(url, async (part) => {
       const response = await fetch(url);
@@ -173,15 +193,23 @@ function setupNativeAudio(getWindow) {
     const data = Buffer.from(bytes);
     return cached(createHash('sha256').update(data).digest('hex'), async (part) => writeFileSync(part, data));
   });
-  // 화면이 넘긴 이름이 캐시 파일 이름의 모양일 때만 받습니다. 경로를 화면이 정하지 못하게 합니다.
+  // 화면이 넘긴 이름이 캐시 파일 이름이나 폴더 곡 id의 모양일 때만 받습니다. 경로를 화면이 정하지 못하게 합니다.
   ipcMain.on('audio:load', (_event, name) => {
-    if (typeof name !== 'string' || !CACHE_NAME.test(name)) return;
-    command(`load ${path.join(cacheDir(), name)}`);
+    const file = playablePath(name);
+    if (file) command(`load ${file}`);
   });
   // 지금 곡 다음에 이어 재생할 곡입니다. 같은 형식이면 재생기가 끊김 없이 이어 붙입니다. null이면 지웁니다.
   ipcMain.on('audio:next', (_event, name) => {
-    if (name === null) command('next');
-    else if (typeof name === 'string' && CACHE_NAME.test(name)) command(`next ${path.join(cacheDir(), name)}`);
+    if (name === null) {
+      command('next');
+      return;
+    }
+    const file = playablePath(name);
+    if (!file) return;
+    // 재생기는 JSON에 넣을 수 없는 글자를 빼고 255바이트까지만 알립니다(native/gaon-audio의 remember_next_name).
+    const told = Buffer.from(path.basename(file).replace(/["\\\p{Cc}]/gu, '')).subarray(0, 255).toString('utf8');
+    nextNames = new Map([[told, name]]);
+    command(`next ${file}`);
   });
   // 정해 둔 명령(play·pause·stop)과 숫자인 위치만 재생기로 넘깁니다.
   ipcMain.on('audio:command', (_event, name) => {

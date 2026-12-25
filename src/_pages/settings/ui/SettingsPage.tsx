@@ -5,8 +5,10 @@ import { Linking, Platform, Pressable, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { ThemeSelector } from '@/features/change-theme';
+import { MusicFolderPanel } from '@/features/import-local';
 import { OutputModeSelector, useShortcutHelp } from '@/features/player';
 import { forgetSync, SyncStatus } from '@/features/sync-library';
+import { isDesktopApp } from '@/shared/api';
 import { AppText, Screen, ScreenHeader, Section } from '@/shared/ui';
 
 import { useUpdateNotice } from '../model/updateNotice';
@@ -42,6 +44,14 @@ export function SettingsPage() {
           <OutputModeSelector />
         </View>
       </Section>
+      {/* 폴더를 스스로 읽을 수 있는 PC 앱에서만 보여 줍니다. */}
+      {isDesktopApp() && (
+        <Section eyebrow="PC / FOLDER" title="음악 폴더">
+          <View style={styles.body}>
+            <MusicFolderPanel />
+          </View>
+        </Section>
+      )}
       {/* 보관함 백업: 로그인하지 않아도 보관함을 파일로 옮길 수 있습니다. */}
       <Section eyebrow="04 / BACKUP" title="보관함 백업">
         <BackupSection />

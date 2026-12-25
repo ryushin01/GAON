@@ -1,6 +1,7 @@
 // 기기에 저장하는 파일을 다루는 곳입니다(웹·PC 앱용). 브라우저에는 파일 폴더가 없어 IndexedDB에 넣습니다.
 // IndexedDB는 브라우저 안의 데이터베이스로, 큰 파일(Blob)도 넣을 수 있고 앱을 다시 켜도 남습니다.
 
+import { folderUri, isFolderTrack } from './localId';
 import type { LocalFileRef } from './types';
 
 // 데이터베이스 이름과 그 안의 저장 칸(object store) 이름입니다. 키는 `audio:곡id`, `art:곡id`입니다.
@@ -102,6 +103,8 @@ export async function keepStoredFiles(): Promise<void> {
 
 /** 저장한 곡의 재생 주소입니다. 없으면 오류를 던져 엔진이 스트리밍으로 넘어가게 합니다. */
 export async function resolveAudioUri(id: string): Promise<string> {
+  // 음악 폴더의 곡은 저장소에 복사하지 않고 원본 파일의 주소로 재생합니다.
+  if (isFolderTrack(id)) return folderUri('audio', id);
   const url = await blobUrl(`audio:${id}`);
   if (!url) throw new Error('저장된 파일을 찾을 수 없습니다.');
   return url;
@@ -123,6 +126,12 @@ export function releaseAudioUris(keep: string[]): void {
 export async function listAudioIds(): Promise<string[]> {
   const keys = await withStore('readonly', (s) => s.getAllKeys());
   return keys.flatMap((key) => (typeof key === 'string' && key.startsWith('audio:') ? [key.slice('audio:'.length)] : []));
+}
+
+/** 저장한 곡의 앞부분과 전체 크기입니다. 음악 폴더의 같은 곡을 알아보는 데 씁니다. 없으면 null입니다. */
+export async function readStoredHead(id: string, bytes: number): Promise<{ head: Uint8Array; size: number } | null> {
+  const blob = await withStore<Blob | undefined>('readonly', (s) => s.get(`audio:${id}`));
+  return blob ? { head: new Uint8Array(await blob.slice(0, bytes).arrayBuffer()), size: blob.size } : null;
 }
 
 /** 저장한 앨범 아트의 주소입니다. 없으면 undefined입니다. */

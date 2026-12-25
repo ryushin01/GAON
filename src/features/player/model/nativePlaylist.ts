@@ -3,6 +3,8 @@
 
 import type { AudioPlaylistLoopMode, AudioPlaylistStatus } from 'expo-audio';
 
+import { isFolderUri } from '@/entities/library';
+
 // 재생기가 알려 주는 실제 출력 상태입니다. 파일의 형식과 장치가 실제로 받은 형식을 함께 알려 줍니다.
 export type OutputInfo = {
   bitPerfect: boolean;
@@ -164,7 +166,8 @@ export function createNativePlaylist(
   // 곡을 재생기가 열 수 있게 준비하고, 재생기가 쓸 파일 이름을 돌려받습니다.
   const prepare = async (uri: string) => {
     // 내 FLAC(blob)과 앱에 든 데모 곡(같은 출처)은 화면이 읽어 넘깁니다. 재생기는 공개 미디어 주소만 직접 받습니다.
-    if (uri.startsWith('blob:') || isBundled(uri)) {
+    // 음악 폴더의 곡도 같은 출처지만, 원본 파일을 재생기가 바로 읽으므로 넘기지 않습니다.
+    if (uri.startsWith('blob:') || (isBundled(uri) && !isFolderUri(uri))) {
       // 기기 안의 파일이라 다시 받거나 시간을 재지 않습니다(긴 고해상도 곡도 끝까지 읽음). 오류 응답은 HTTPError로 실패합니다.
       // ky는 이 경우(PC 앱의 비트 퍼펙트 재생)에만 쓰므로 첫 묶음에 넣지 않고 처음 쓸 때 받습니다.
       const { default: ky } = await import('ky');

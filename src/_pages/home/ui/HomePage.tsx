@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
+import { isFolderTrack, useLocalTracks } from '@/entities/library';
 import { AlbumCard, chartTracks, latestAlbums, TrackRow, useCatalog } from '@/entities/music';
 import { playTracks, useCurrentTrack, usePlayerStore } from '@/features/player';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
@@ -41,6 +42,9 @@ export function HomePage() {
   const top = useMemo(() => (catalog ? chartTracks(catalog) : []), [catalog]);
   const stageTracks = useMemo(() => top.slice(0, STAGE_TRACKS), [top]);
   const albums = useMemo(() => (catalog ? latestAlbums(catalog).slice(0, 12) : []), [catalog]);
+  // 음악 폴더(PC 앱)의 곡입니다. 앱을 열면 홈에서 바로 듣게 맨 위 구역에 둡니다. 웹과 휴대폰 앱에서는 비어 있습니다.
+  const local = useLocalTracks();
+  const folderTracks = useMemo(() => local.filter((t) => isFolderTrack(t.id)), [local]);
   const wide = width >= WIDE_LAYOUT_MIN_WIDTH;
   // 아래 구역의 이미지는 첫 디스크를 먼저 받은 뒤에 받습니다.
   const firstImageReady = useFirstImage(FIRST_IMAGE_WAIT_MS);
@@ -150,6 +154,27 @@ export function HomePage() {
 
             {/* "건너뛰기"가 초점을 옮길 대상입니다. onLayout으로 실제 위치를 기억합니다. */}
             <View ref={moreRef} tabIndex={-1} style={styles.rest} onLayout={(event) => (moreY.current = event.nativeEvent.layout.y)}>
+              {folderTracks.length > 0 && (
+                <Section eyebrow="PC / FOLDER" title="내 음악 폴더" actionLabel="전체 보기" actionHint="내 음악 폴더 전체 보기" onAction={() => router.navigate({ pathname: '/library', params: { tab: 'local' } })}>
+                  <View role="list">
+                    {folderTracks.slice(0, 5).map((track) => (
+                      <TrackRow
+                        artReady={firstImageReady}
+                        key={track.id}
+                        track={track}
+                        listItem
+                        active={current?.id === track.id}
+                        onPress={() => void playTracks(folderTracks, track.id)}
+                        trailing={<TrackActions track={track} />}
+                      />
+                    ))}
+                  </View>
+                  <View style={styles.playAll}>
+                    <AppButton variant="command" hint="Command Input" label={`내 음악 폴더 ${folderTracks.length}곡 전체 재생`} onPress={() => void playTracks(folderTracks)} />
+                  </View>
+                </Section>
+              )}
+
               <Section eyebrow="01 / LATEST" title="최신 앨범">
                 <Rail>
                   {albums.map((album) => (

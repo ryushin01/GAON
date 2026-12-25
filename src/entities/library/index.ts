@@ -7,12 +7,13 @@ export {
   downloadAudio,
   keepStoredFiles,
   readHeader,
+  readStoredHead,
   releaseAudioUris,
   resolveArtUri,
   resolveAudioUri,
   saveLocalFile,
 } from './lib/localStorage';
-export { LOCAL_ID_PREFIX } from './lib/localId';
+export { folderUri, isFolderTrack, isFolderUri, LOCAL_ID_PREFIX } from './lib/localId';
 export { hasStamp, pruneStamps } from './lib/stamps';
 export type { Stamps } from './lib/stamps';
 export type { LocalFileRef } from './lib/types';
