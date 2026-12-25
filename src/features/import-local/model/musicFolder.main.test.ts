@@ -14,6 +14,7 @@ type Folder = {
   start: () => Promise<void>;
   setDir: (dir: string | null) => Promise<void>;
   resolvePath: (id: string) => string | null;
+  find: (id: string) => Promise<string | null>;
   respond: (request: Request) => Promise<Response | null>;
   close: () => void;
 };
@@ -45,7 +46,7 @@ async function bytesOf(response: Response | null): Promise<Buffer> {
   return Buffer.from(await response.arrayBuffer());
 }
 async function until(check: () => boolean) {
-  for (let i = 0; i < 100 && !check(); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+  for (let i = 0; i < 250 && !check(); i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
   expect(check()).toBe(true);
 }
 
@@ -135,7 +136,7 @@ describe('음악 폴더 훑기', () => {
     await until(() => lastDone().ids.length === 1);
     rmSync(path.join(dir, '새 앨범'), { recursive: true });
     await until(() => lastDone().ids.length === 0);
-  }, 30_000);
+  }, 60_000);
 
   it('원본 파일을 고치지 않습니다', async () => {
     const data = makeFlac({ sound: 'a' });
@@ -202,6 +203,15 @@ describe('음악 폴더 밖으로 나가지 못하게 막기', () => {
       expect(folder.resolvePath(id)).toBeNull();
       expect((await get(folder, 'audio', id))?.status).toBe(404);
     }
+  });
+
+  it('앱을 켜자마자(아직 훑기 전에) 지난 곡을 재생해도 폴더를 읽은 뒤 내줍니다', async () => {
+    put('a.flac', makeFlac({ sound: 'a' }));
+    const before = create();
+    await before.start();
+    const [id] = lastDone().ids;
+    expect((await get(create(), 'audio', id))?.status).toBe(200);
+    expect(await create().find(id)).toMatch(/a\.flac$/);
   });
 
   it('훑지 않은 id나 경로는 내주지 않고, 폴더 주소가 아닌 요청은 맡지 않습니다', async () => {

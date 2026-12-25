@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
-import { addToQueue, cycleRepeat, moveInQueue, next, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, cycleRepeat, moveInQueue, next, pause, play, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 
 const mockList = {
@@ -299,5 +299,24 @@ describe('재생 오류와 멈춤', () => {
     await Promise.all([picking, removing]);
     // 빼기를 누른 때는 새 큐(a~d)가 아직 올라오기 전이었지만, 빼기는 새 큐가 올라온 뒤 차례가 와서 버립니다.
     expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+});
+
+describe('켜기·멈추기를 따로 부르기(밖에서 온 요청)', () => {
+  it('재생 중에 또 재생을 부르면 멈추지 않고 그대로 두고, 멈춘 뒤 또 멈춰도 다시 재생하지 않습니다', async () => {
+    await playTracks(tracks, 'a');
+    mockList.playing = true;
+    mockList.play.mockClear();
+    play();
+    expect(mockList.play).not.toHaveBeenCalled();
+    expect(mockList.pause).not.toHaveBeenCalled();
+    pause();
+    expect(mockList.pause).toHaveBeenCalledTimes(1);
+    mockList.playing = false;
+    pause();
+    expect(mockList.pause).toHaveBeenCalledTimes(1);
+    expect(mockList.play).not.toHaveBeenCalled();
+    play();
+    expect(mockList.play).toHaveBeenCalledTimes(1);
   });
 });

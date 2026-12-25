@@ -279,6 +279,12 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
     }
   };
 
+  /** 곡의 경로를 찾습니다. 앱을 켜자마자 지난 재생 목록을 재생하면 아직 훑기 전이거나 훑는 중일 수 있어, 끝나기를 기다립니다. */
+  const find = async (id) => {
+    if (!files.has(id) && (running || !root)) await (running ?? scan());
+    return resolvePath(id);
+  };
+
   return {
     scan,
     /** 화면이 (새로) 떴을 때 부릅니다. 보낸 기록을 비워 모든 곡을 다시 보냅니다. */
@@ -300,14 +306,13 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
     },
     currentDir: () => dir,
     resolvePath,
+    find,
     /** 폴더 곡의 주소면 응답을, 아니면 null을 돌려줍니다. 재생 위치를 옮길 수 있게 파일의 일부(Range)도 보냅니다. */
     respond: async (request) => {
       const match = URL_PATH.exec(new URL(request.url).pathname);
       if (!match) return null;
       const [, kind, id] = match;
-      // 앱을 켜자마자 지난 재생 목록을 누르면 아직 훑는 중일 수 있어, 끝나기를 기다립니다.
-      if (!files.has(id) && running) await running;
-      const real = resolvePath(id);
+      const real = await find(id);
       const art = files.get(id)?.art;
       if (!real || (kind === 'art' && !art)) return new Response(null, { status: 404 });
       const handle = await open(real, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)).catch(() => null);

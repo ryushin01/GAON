@@ -5,6 +5,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { SnapshotNotice } from '@/entities/music';
+import { PlayerLinkNotice } from '@/features/player';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { useLiveReducedMotion } from '@/shared/ui';
 
@@ -23,6 +24,7 @@ export function TabsLayout() {
       {width >= WIDE_LAYOUT_MIN_WIDTH && <TopNav />}
       {/* 오프라인 데모 안내는 어느 화면에서든 같은 자리에 보입니다. */}
       <SnapshotNotice />
+      <PlayerLinkNotice />
       <View style={styles.main}>
         {/* 이 자리에 주소에 맞는 화면이 그려집니다. 화면 사이는 부드럽게 겹쳐 바뀌고(fade), 동작 줄이기에서는 바로 바뀝니다. */}
         <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'none' : 'fade', contentStyle: { backgroundColor: theme.colors.bg } }} />

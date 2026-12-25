@@ -13,7 +13,7 @@ import { useLibraryStore } from '@/entities/library';
 import { startSession } from '@/entities/session';
 import { useThemeStore } from '@/features/change-theme';
 import { restoreLocalArt, startMusicFolder } from '@/features/import-local';
-import { forgetTrack, ShortcutsDialog, usePlayerStore } from '@/features/player';
+import { forgetTrack, ShortcutsDialog, startPlayerLink, usePlayerStore } from '@/features/player';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
 import { webAssetPath } from '@/shared/config';
@@ -140,6 +140,9 @@ export function RootLayout() {
       stop?.();
     };
   }, []);
+
+  // PC 앱: 밖에서 온 재생 요청(gaon://player/…)을 받습니다. 웹과 휴대폰 앱에서는 아무 일도 하지 않습니다.
+  useEffect(startPlayerLink, []);
 
   // 저장한 테마를 읽기 전에는 아무것도 그리지 않습니다. 훅은 모두 이 줄보다 위에서 불러야 합니다(훅의 규칙).
   if (!themeReady) return null;

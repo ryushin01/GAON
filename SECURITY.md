@@ -19,7 +19,8 @@
 ## PC 앱
 
 - 화면 문서에 CSP를 붙이고(`electron/main.cjs`) Electron fuses(`electron-builder.json`)로 `ELECTRON_RUN_AS_NODE`·`NODE_OPTIONS`를 무시하고 `app.asar`에서만 앱 코드를 읽습니다. 느슨하게 바꾸지 않으며 `pnpm test:desktop`이 정책 위반을 검사합니다.
-- 화면은 격리되어(`contextIsolation`, `sandbox`, `nodeIntegration: false`) preload가 내준 `window.gaonAudio`·`window.gaonAuth`·`window.gaonFolder`로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 검사합니다(허용한 미디어 주소, 캐시 파일 이름 모양, `https://` 로그인 주소). 채널 목록은 `docs/API.md`에 있습니다.
+- 화면은 격리되어(`contextIsolation`, `sandbox`, `nodeIntegration: false`) preload가 내준 `window.gaonAudio`·`window.gaonAuth`·`window.gaonFolder`·`window.gaonPlayer`로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 검사합니다(허용한 미디어 주소, 캐시 파일 이름 모양, `https://` 로그인 주소). 채널 목록은 `docs/API.md`에 있습니다.
+- 밖에서 부르는 `gaon://` 주소는 로그인에서 돌아오는 주소와 재생 주소 네 개(`gaon://player/play`·`pause`·`next`·`previous`)만 받습니다. 재생 주소는 글자까지 똑같아야 하고, 주소의 값을 화면이나 스크립트로 넘기지 않습니다(`electron/player-link.cjs`).
 - 음악 폴더는 읽기만 하고, 화면은 경로가 아니라 메인 프로세스가 찾은 곡 id로만 파일을 받습니다. 심볼릭 링크를 따라가지 않고, 열 때마다 진짜 경로가 폴더 안인지 확인합니다(`electron/music-folder.cjs`).
 - 설치본은 코드 서명이 없어 자동 업데이트를 두지 않고, 설정 화면이 새 Release 링크만 보여 줍니다.
 

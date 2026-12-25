@@ -43,3 +43,16 @@ contextBridge.exposeInMainWorld('gaonFolder', {
     return () => ipcRenderer.removeListener('folder:update', handler);
   },
 });
+
+// 밖에서 온 재생 요청입니다. 정해 둔 네 낱말만 넘깁니다. 화면이 듣기 시작하면 메인 프로세스에 준비됐다고 알립니다.
+const PLAYER_COMMANDS = new Set(['play', 'pause', 'next', 'previous']);
+contextBridge.exposeInMainWorld('gaonPlayer', {
+  onCommand: (listener) => {
+    const handler = (_event, command) => {
+      if (PLAYER_COMMANDS.has(command)) listener(command);
+    };
+    ipcRenderer.on('player:command', handler);
+    ipcRenderer.send('player:ready');
+    return () => ipcRenderer.removeListener('player:command', handler);
+  },
+});
