@@ -39,6 +39,17 @@ describe('비트 퍼펙트 재생 목록', () => {
     expect(bridge.play).toHaveBeenCalledTimes(1);
   });
 
+  it('음악 폴더의 곡은 화면이 읽어 넘기지 않고 주소만 넘겨, 재생기가 원본을 바로 읽게 합니다', async () => {
+    const { bridge, list } = setup();
+    const uri = `${window.location?.origin ?? 'gaon-app://app'}/__folder/audio/local-folder-0`;
+    list.clear();
+    list.add({ uri });
+    list.play();
+    await settle();
+    expect(bridge.prepareUrl).toHaveBeenCalledWith(uri);
+    expect(bridge.prepareBytes).not.toHaveBeenCalled();
+  });
+
   it('곡이 끝나면 다음 곡으로 넘어가고, 마지막 곡에서는 멈춥니다', async () => {
     const { bridge, list, tracks, emit } = setup();
     list.skipTo(1);

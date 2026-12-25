@@ -117,16 +117,16 @@ GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연
 
 ## 3. PC 앱 IPC (preload 브리지)
 
-PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js에 닿지 못하고, `electron/preload.cjs`가 내준 두 객체로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 모두 검사합니다.
+PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js에 닿지 못하고, `electron/preload.cjs`가 내준 세 객체로만 메인 프로세스와 이야기합니다. 메인 프로세스는 화면이 넘긴 값을 믿지 않고 모두 검사합니다.
 
 ### `window.gaonAudio` (재생기 실행 파일이 있을 때만)
 
 | 화면이 부르는 함수 | IPC 채널 | 검사 | 하는 일 |
 | --- | --- | --- | --- |
-| `prepareUrl(url)` → 파일 이름 | `audio:prepareUrl`(invoke) | 허용한 미디어 주소로 시작하는지 | 캐시에 받고 `<sha256>.flac` 이름을 돌려줌 |
+| `prepareUrl(url)` → 파일 이름 | `audio:prepareUrl`(invoke) | 허용한 미디어 주소로 시작하는지, 음악 폴더 곡이면 폴더 안의 파일인지 | 캐시에 받고 `<sha256>.flac` 이름을 돌려줌. 음악 폴더 곡은 받지 않고 곡 id를 돌려줌 |
 | `prepareBytes(bytes)` → 파일 이름 | `audio:prepareBytes`(invoke) | 받은 내용이 FLAC인지 | 내 FLAC·앱에 든 데모 곡을 캐시에 넣음 |
-| `load(name)` | `audio:load` | 캐시 파일 이름 모양인지 | 재생기에 `load <경로>` |
-| `next(name \| null)` | `audio:next` | 캐시 파일 이름 모양인지 | 이어 재생할 다음 곡을 알림(갭리스), null이면 지움 |
+| `load(name)` | `audio:load` | 캐시 파일 이름이나 폴더 곡 id 모양인지 | 재생기에 `load <경로>` |
+| `next(name \| null)` | `audio:next` | 캐시 파일 이름이나 폴더 곡 id 모양인지 | 이어 재생할 다음 곡을 알림(갭리스), null이면 지움 |
 | `play()` · `pause()` · `stop()` | `audio:command` | 세 명령 중 하나인지 | 재생기에 명령 |
 | `seek(seconds)` | `audio:seek` | 유한한 숫자인지 | 위치 이동 |
 | `onEvent(listener)` → 해제 함수 | `audio:event`(메인 → 화면) | - | 재생기 이벤트를 받음 |
@@ -138,6 +138,17 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 | 화면이 부르는 함수 | IPC 채널 | 검사 | 하는 일 |
 | --- | --- | --- | --- |
 | `signIn(url)` → 돌아온 주소 | `auth:signIn`(invoke) | `https://`로 시작하는지 | 시스템 브라우저에서 로그인하고 `gaon://auth-callback?...`으로 돌아온 주소를 돌려줌(5분 제한) |
+
+### `window.gaonFolder` (음악 폴더)
+
+| 화면이 부르는 함수 | IPC 채널 | 검사 | 하는 일 |
+| --- | --- | --- | --- |
+| `start()` | `folder:start` | - | 폴더를 훑어 모든 곡을 보냄 |
+| `choose()` · `reset()` · `open()` | `folder:choose`·`folder:reset`·`folder:open`(invoke) | 경로를 받지 않음 | 운영체제 창으로 폴더 고르기 · 기본 폴더로 · 탐색기에서 열기 |
+| `identify(head, size)` → 곡 id | `folder:identify`(invoke) | 64KB까지의 바이트와 정수인지 | 가져온 내 FLAC이 폴더의 곡과 같은지 견줄 id |
+| `onUpdate(listener)` → 해제 함수 | `folder:update`(메인 → 화면) | - | 찾은 곡(`tracks`)과 훑기 결과(`done`: 폴더·곡 순서·건너뛴 수) |
+
+음원과 그림은 `gaon-app://app/__folder/audio|art/<곡 id>`로 받습니다(Range 지원). 훑어서 찾은 id가 아니거나 폴더 밖이면 404입니다.
 
 채널을 더하거나 검사를 바꿀 때는 `pnpm test:desktop`(설치본 실행 검사)과 [보안 정책](../SECURITY.md)의 PC 앱 절을 함께 봅니다.
 

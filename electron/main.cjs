@@ -8,6 +8,7 @@ const { existsSync, readFileSync, statSync } = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
+const { setupMusicFolder } = require('./music-folder.cjs');
 const { setupNativeAudio } = require('./native-audio.cjs');
 
 // 앱 화면을 불러오는 전용 주소 체계입니다. `gaon-app://app/…`으로 dist의 파일을 읽습니다(file://보다 웹과 비슷하게 동작).
@@ -174,8 +175,12 @@ if (!app.requestSingleInstanceLock()) {
   // Electron이 준비되면 전용 주소의 처리기를 달고 창을 띄웁니다.
   app.whenReady().then(() => {
     const csp = contentSecurityPolicy();
+    const folder = setupMusicFolder(() => BrowserWindow.getAllWindows()[0]);
     // `gaon-app://` 요청이 오면 dist의 파일을 읽어 돌려줍니다.
     protocol.handle(SCHEME, async (request) => {
+      // 음악 폴더의 곡이면 그 파일을, 아니면 아래에서 화면 파일을 돌려줍니다.
+      const track = await folder.respond(request);
+      if (track) return track;
       const file = resolveFile(request.url);
       const response = await net.fetch(pathToFileURL(file).toString());
       // 화면 문서에만 보안 정책 머리말을 붙입니다.
@@ -186,7 +191,7 @@ if (!app.requestSingleInstanceLock()) {
     });
     // Windows에서는 메뉴 막대를 없앱니다(macOS는 메뉴 막대가 있어야 복사·붙여넣기 단축키가 동작합니다).
     if (process.platform !== 'darwin') Menu.setApplicationMenu(null);
-    setupNativeAudio(() => BrowserWindow.getAllWindows()[0]);
+    setupNativeAudio(() => BrowserWindow.getAllWindows()[0], folder.resolvePath);
     createWindow();
     // macOS: 창을 모두 닫아도 앱은 남아 있고, 독 아이콘을 누르면 창을 다시 만듭니다.
     app.on('activate', () => {

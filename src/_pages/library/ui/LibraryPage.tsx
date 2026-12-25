@@ -1,14 +1,14 @@
 // 보관함 화면입니다. 좋아요·최근 재생·플레이리스트·내 FLAC·오프라인 다섯 탭이 있습니다.
 
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { deleteLocalFile, useLibraryStore, useLocalTracks } from '@/entities/library';
+import { deleteLocalFile, isFolderTrack, useLibraryStore, useLocalTracks } from '@/entities/library';
 import { totalFileSize, useCatalog, type Track } from '@/entities/music';
 import { usePlaylistNameField } from '@/features/create-playlist';
-import { EditLocalTrackDialog, ImportFlacButton } from '@/features/import-local';
+import { EditLocalTrackDialog, ImportFlacButton, MusicFolderPanel } from '@/features/import-local';
 import { forgetTrack, updateTrackInfo } from '@/features/player';
 import { removeOffline, SaveOfflineButton } from '@/features/save-offline';
 import { formatFileSize } from '@/shared/lib';
@@ -78,7 +78,14 @@ function deleteLocal(track: Track) {
 
 export function LibraryPage() {
   // 지금 탭입니다.
-  const [tab, setTab] = useState<Tab>('liked');
+  // 홈의 「내 음악 폴더 전체 보기」는 /library?tab=local로 와서 그 탭을 엽니다.
+  const { tab: asked } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(asked === 'local' ? 'local' : 'liked');
+  const [seen, setSeen] = useState(asked);
+  if (asked !== seen) {
+    setSeen(asked);
+    if (asked === 'local') setTab('local');
+  }
   // 보관함에서 필요한 조각만 따로 구독합니다. 다른 조각이 바뀌어도 이 화면은 다시 그리지 않습니다.
   const likedIds = useLibraryStore((s) => s.likedIds);
   const recentIds = useLibraryStore((s) => s.recentIds);
@@ -120,6 +127,7 @@ export function LibraryPage() {
       </View>
       {tab === 'local' && (
         <View style={styles.pane}>
+          <MusicFolderPanel />
           <ImportFlacButton />
           <AppText variant="caption" tone="muted">가져온 곡은 앱 안에 저장되어 인터넷 없이도 재생할 수 있습니다. 가져올 때 제목·가수·앨범·장르를 정하고, 곡의 더보기에서 다시 고칠 수 있습니다.</AppText>
         </View>
@@ -157,8 +165,12 @@ export function LibraryPage() {
           tracks={tracks}
           header={tabs}
           refresh={refresh}
-          // 내 FLAC 탭에서만 더보기 메뉴에 "곡 정보 수정"과 "보관함에서 삭제"를 더합니다.
-          extraActions={tab === 'local' ? (t) => [{ label: '곡 정보 수정', onPress: () => setEditing(t) }, { label: '보관함에서 삭제', onPress: () => setDeleting(t) }] : undefined}
+          // 내 FLAC 탭에서만 더보기 메뉴에 "곡 정보 수정"과 "보관함에서 삭제"를 더합니다. 음악 폴더의 곡은 원본이라 지우지 않습니다(폴더에서 빼면 사라짐).
+          extraActions={
+            tab === 'local'
+              ? (t) => [{ label: '곡 정보 수정', onPress: () => setEditing(t) }, ...(isFolderTrack(t.id) ? [] : [{ label: '보관함에서 삭제', onPress: () => setDeleting(t) }])]
+              : undefined
+          }
           empty={<StateView {...EMPTY[tab]} />}
         />
       )}

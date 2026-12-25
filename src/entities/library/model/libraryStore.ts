@@ -9,6 +9,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 // 엔티티끼리는 서로 가져올 수 없는 것이 FSD 규칙입니다. 꼭 필요한 타입만 `@x`(교차 가져오기 전용 통로)로 받습니다.
 import type { Track } from '@/entities/music/@x/library';
 
+import { isFolderTrack } from '../lib/localId';
 import { pruneStamps, stamp, unstamp, type Stamps } from '../lib/stamps';
 
 // 최근 재생은 이 개수까지만 기억합니다.
@@ -45,6 +46,10 @@ type LibraryState = {
   deletedPlaylistAt: Stamps;
   /** 내 FLAC입니다. 메타데이터만 저장합니다. 실제 파일 주소는 재생 직전에 구합니다. */
   localTracks: Track[];
+  /** 음악 폴더(PC 앱)에서 찾은 곡입니다. 앱을 켤 때마다 폴더를 다시 읽으므로 저장하지 않습니다. */
+  folderTracks: Track[];
+  /** 음악 폴더 곡의 고친 정보입니다(곡 id → 고친 값). 원본 파일은 고치지 않고 이 기기의 앱에만 둡니다. */
+  folderEdits: Record<string, Partial<Track>>;
   /** 인터넷 없이 듣도록 기기에 저장한 스트리밍 곡입니다(오프라인 저장). 곡 정보만 두고, 파일은 내 FLAC과 같은 저장소에 둡니다. */
   offlineTracks: Track[];
   /**
@@ -65,6 +70,7 @@ type LibraryState = {
   /** 내 FLAC의 곡 정보(제목·가수·앨범·장르 등)를 고칩니다. 파일과 id는 그대로입니다. */
   updateLocalTrack: (id: string, patch: Partial<Omit<Track, 'id' | 'source'>>) => void;
   removeLocalTrack: (id: string) => void;
+  setFolderTracks: (tracks: Track[]) => void;
   setLocalArt: (art: Record<string, string>) => void;
   addOfflineTrack: (track: Track) => void;
   /** 곡 정보를 빼고 파일은 지울 목록에 넣습니다. */
@@ -96,6 +102,8 @@ export const useLibraryStore = create<LibraryState>()(
       playlists: [],
       deletedPlaylistAt: {},
       localTracks: [],
+      folderTracks: [],
+      folderEdits: {},
       offlineTracks: [],
       fileTrash: [],
       localArt: {},
@@ -187,7 +195,13 @@ export const useLibraryStore = create<LibraryState>()(
           return { localTracks: [...tracks, ...s.localTracks.filter((t) => !ids.has(t.id))] };
         }),
       // 내 FLAC의 곡 정보를 고칩니다. 그 곡만 새 객체로 갈아 끼웁니다.
-      updateLocalTrack: (id, patch) => set((s) => ({ localTracks: s.localTracks.map((t) => (t.id === id ? { ...t, ...patch } : t)) })),
+      updateLocalTrack: (id, patch) =>
+        set((s) =>
+          isFolderTrack(id)
+            ? { folderEdits: { ...s.folderEdits, [id]: { ...s.folderEdits[id], ...patch } } }
+            : { localTracks: s.localTracks.map((t) => (t.id === id ? { ...t, ...patch } : t)) },
+        ),
+      setFolderTracks: (folderTracks) => set({ folderTracks }),
       // 내 FLAC은 이 기기의 파일이라, 지워도 다른 기기의 좋아요·플레이리스트에 삭제 기록을 남기지 않습니다.
       removeLocalTrack: (id) =>
         set((s) => {
@@ -239,7 +253,7 @@ export const useLibraryStore = create<LibraryState>()(
       // 앱은 AsyncStorage, 웹은 localStorage에 JSON으로 저장합니다.
       storage: createJSONStorage(() => AsyncStorage),
       // 저장할 것만 고릅니다. 앨범 아트 주소(localArt)는 앱을 켤 때마다 새로 만드는 값이라 저장하지 않습니다.
-      partialize: ({ likedIds, likedAt, unlikedAt, recentIds, playCounts, playlists, deletedPlaylistAt, localTracks, offlineTracks, fileTrash }) => ({
+      partialize: ({ likedIds, likedAt, unlikedAt, recentIds, playCounts, playlists, deletedPlaylistAt, localTracks, folderEdits, offlineTracks, fileTrash }) => ({
         likedIds,
         likedAt,
         unlikedAt,
@@ -248,6 +262,7 @@ export const useLibraryStore = create<LibraryState>()(
         playlists,
         deletedPlaylistAt,
         localTracks,
+        folderEdits,
         offlineTracks,
         fileTrash,
       }),
@@ -255,11 +270,13 @@ export const useLibraryStore = create<LibraryState>()(
   ),
 );
 
-/** 저장된 로컬 곡에 앨범 아트 주소를 붙여 돌려줍니다. useMemo로 재료가 바뀔 때만 새 배열을 만듭니다. */
+/** 가져온 내 FLAC에 앨범 아트 주소를, 음악 폴더의 곡에 고친 정보를 붙여 함께 돌려줍니다. useMemo로 재료가 바뀔 때만 새 배열을 만듭니다. */
 export function useLocalTracks(): Track[] {
   const tracks = useLibraryStore((s) => s.localTracks);
   const art = useLibraryStore((s) => s.localArt);
-  return useMemo(() => tracks.map((t) => ({ ...t, artUri: art[t.id] })), [tracks, art]);
+  const folder = useLibraryStore((s) => s.folderTracks);
+  const edits = useLibraryStore((s) => s.folderEdits);
+  return useMemo(() => [...tracks.map((t) => ({ ...t, artUri: art[t.id] })), ...folder.map((t) => ({ ...t, ...edits[t.id] }))], [tracks, art, folder, edits]);
 }
 
 /**
