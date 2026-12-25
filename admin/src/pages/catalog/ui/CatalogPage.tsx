@@ -125,7 +125,6 @@ export function CatalogPage() {
   if (draft.data && draft.data[tab].length > 0 && count === 0) {
     emptyNote = deferredQuery.trim() ? '검색 결과가 없습니다. 검색어나 보기를 바꿔 보세요.' : `${show === 'hidden' ? '숨긴' : '공개한'} ${label}${tab === 'artists' ? '가' : '이'} 없습니다.`;
   }
-  const close = () => setEditing(null);
   // 편집 창의 제목입니다. 예: "곡 수정 — 빛 (The Light)", "앨범 추가". `'title' in 항목`으로 제목이 있는 종류인지 가립니다.
   const title =
     editing == null
