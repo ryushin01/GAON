@@ -4,7 +4,7 @@ import type { Track } from '@/entities/music';
 import { makeFlac } from '../../../../e2e/support/makeFlac';
 
 import { updateLocal } from './importFlac';
-import { startMusicFolder, useMusicFolder, type FolderBridge, type FolderEntry, type FolderUpdate } from './musicFolder';
+import { saveLyrics, startMusicFolder, useMusicFolder, type FolderBridge, type FolderEntry, type FolderUpdate } from './musicFolder';
 
 const mockHead = jest.fn(async (_id: string, _bytes: number): Promise<{ head: Uint8Array; size: number } | null> => null);
 jest.mock('@/entities/library', () => ({
@@ -24,6 +24,7 @@ const bridge = {
   reset: jest.fn(),
   open: jest.fn(),
   identify: jest.fn(async (_head: Uint8Array, _size: number) => ''),
+  saveLyrics: jest.fn(async (_id: string, _text: string) => undefined),
   onUpdate: (listener: (update: FolderUpdate) => void) => {
     send = listener;
     return () => undefined;
@@ -111,5 +112,49 @@ describe('음악 폴더의 곡을 보관함에 올리기', () => {
     Reflect.deleteProperty(globalThis, 'gaonFolder');
     stop = startMusicFolder(removed);
     expect(bridge.start).not.toHaveBeenCalled();
+  });
+});
+
+describe('음악 폴더의 가사', () => {
+  const lrc = (text: string) => new TextEncoder().encode(text);
+  const onLyrics = jest.fn();
+
+  it('같은 이름의 .lrc를 태그 가사보다 먼저 쓰고, 바뀌면 알려 줍니다', async () => {
+    stop = startMusicFolder(removed, onLyrics);
+    await flush();
+    const tagged = { ...entry('a', '가'), meta: makeFlac({ sound: 'a', tags: { TITLE: '가', LYRICS: '[00:09.00]태그 가사' } }) };
+    send({ type: 'tracks', tracks: [tagged] });
+    expect(useLibraryStore.getState().folderTracks[0].lyrics).toEqual([{ t: 9, text: '태그 가사' }]);
+    send({ type: 'tracks', tracks: [{ ...tagged, lrc: lrc('[00:01.00]파일 가사') }] });
+    expect(useLibraryStore.getState().folderTracks[0].lyrics).toEqual([{ t: 1, text: '파일 가사' }]);
+    expect(onLyrics).toHaveBeenLastCalledWith(idOf('a'), [{ t: 1, text: '파일 가사' }]);
+  });
+
+  it('가져온 내 FLAC이 폴더의 곡과 같으면 폴더의 .lrc를 그 곡에도 쓰고, 맞춘 가사도 폴더에 저장합니다', async () => {
+    const own = { id: 'local-own', title: '가져온 가', source: 'local', lyrics: [{ t: -1, text: '글' }] } as unknown as Track;
+    useLibraryStore.setState({ localTracks: [own] });
+    mockHead.mockResolvedValue({ head: new Uint8Array([1]), size: 9 });
+    bridge.identify.mockResolvedValue(idOf('a'));
+    stop = startMusicFolder(removed, onLyrics);
+    await flush();
+    send({ type: 'tracks', tracks: [{ ...entry('a', '가'), lrc: lrc('[00:01.00]파일 가사') }] });
+    expect(useLibraryStore.getState().localTracks[0].lyrics).toEqual([{ t: 1, text: '파일 가사' }]);
+    expect(onLyrics).toHaveBeenCalledWith('local-own', [{ t: 1, text: '파일 가사' }]);
+
+    await saveLyrics(own, [{ t: 2.5, text: '고친 가사' }]);
+    expect(bridge.saveLyrics).toHaveBeenCalledWith(idOf('a'), '[00:02.50]고친 가사\n');
+    expect(useLibraryStore.getState().localTracks[0].lyrics).toEqual([{ t: 2.5, text: '고친 가사' }]);
+  });
+
+  it('폴더에 없는 내 FLAC은 보관함에만 저장하고, 폴더에서 빠진 곡은 저장하지 못했다고 알립니다', async () => {
+    const own = { id: 'local-own', title: '가져온 가', source: 'local', lyrics: [] } as unknown as Track;
+    useLibraryStore.setState({ localTracks: [own] });
+    mockHead.mockResolvedValue(null);
+    stop = startMusicFolder(removed, onLyrics);
+    await flush();
+    await saveLyrics(own, [{ t: 1, text: '줄' }]);
+    expect(bridge.saveLyrics).not.toHaveBeenCalled();
+    expect(useLibraryStore.getState().localTracks[0].lyrics).toEqual([{ t: 1, text: '줄' }]);
+    await expect(saveLyrics({ ...own, id: idOf('z') }, [{ t: 1, text: '줄' }])).rejects.toThrow('not_found');
   });
 });

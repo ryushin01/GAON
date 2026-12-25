@@ -1,10 +1,10 @@
 // 음악 폴더(기본 `음악/GAON`)의 FLAC을 읽어 화면에 알려 주는 곳입니다. 폴더에 넣어 두기만 하면 등록하지 않아도 앱에서 재생됩니다.
-// 원본은 읽기만 합니다(옮기기·복사·고치기·지우기 없음). 화면에는 경로로 파일을 여는 통로를 주지 않고, 훑어서 찾은 곡의 id로만 내줍니다.
+// 음원은 읽기만 합니다(옮기기·복사·고치기·지우기 없음). 쓰는 파일은 앱에서 맞춘 가사(곡과 같은 이름의 .lrc) 하나뿐입니다. 화면에는 경로로 파일을 여는 통로를 주지 않고, 훑어서 찾은 곡의 id로만 내줍니다.
 
 const { Buffer } = require('node:buffer');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const { constants, lstatSync, readFileSync, realpathSync, watch, writeFileSync } = require('node:fs');
-const { mkdir, open, readdir, realpath, stat } = require('node:fs/promises');
+const { copyFile, lstat, mkdir, open, readdir, realpath, rename, rm, stat, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 
@@ -14,6 +14,8 @@ const ID_PREFIX = 'local-folder-';
 // 파일을 알아보려고 앞에서 읽는 크기, 받는 태그 블록의 최대 크기, 한 번에 여는 파일 수, 화면에 한 번에 보내는 곡 수입니다.
 const HEAD_BYTES = 64 * 1024;
 const MAX_TAGS = 2 * 1024 * 1024;
+/** 가사 파일(.lrc)의 최대 크기입니다. 이보다 크면 가사로 보지 않습니다. */
+const MAX_LYRICS = 1024 * 1024;
 const PARALLEL = 8;
 const BATCH = 40;
 /** 이보다 깊은 하위 폴더는 읽지 않습니다. */
@@ -99,6 +101,23 @@ async function readFlacMeta(file, size) {
   }
 }
 
+/** 곡과 가사 파일의 짝을 찾는 열쇠입니다. 확장자를 떼고, 대소문자와 macOS의 한글 풀어쓰기를 맞춥니다. */
+const pairKey = (file) => file.slice(0, -path.extname(file).length).normalize('NFC').toLowerCase();
+
+/** 가사 파일을 읽습니다. 링크를 따라가지 않고, 너무 크거나 읽지 못하면 null입니다. */
+async function readLyrics(file) {
+  const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0)).catch(() => null);
+  if (!handle) return null;
+  try {
+    const info = await handle.stat();
+    return info.isFile() && info.size <= MAX_LYRICS ? await handle.readFile() : null;
+  } catch {
+    return null;
+  } finally {
+    await handle.close();
+  }
+}
+
 /** Range 머리말(`bytes=시작-끝`)을 읽습니다. 없으면 null, 파일을 벗어나면 undefined입니다. */
 function parseRange(header, size) {
   const match = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
@@ -160,6 +179,8 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
   /** 폴더를 돌며 FLAC의 경로를 모읍니다. 심볼릭 링크는 폴더 밖을 가리킬 수 있어 따라가지 않습니다. */
   const walk = async () => {
     const found = [];
+    // 짝 열쇠 → 가사 파일의 경로입니다.
+    const lyrics = new Map();
     let notFlac = 0;
     const visit = async (relative, depth) => {
       const entries = await readdir(path.join(root, relative), { withFileTypes: true });
@@ -172,24 +193,30 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
           if (depth < MAX_DEPTH) await visit(child, depth + 1).catch(() => {});
         } else if (entry.isFile()) {
           if (/\.flac$/i.test(entry.name)) found.push(child);
-          else notFlac += 1;
+          else if (/\.lrc$/i.test(entry.name)) lyrics.set(pairKey(child), child);
+          else if (!/\.lrc\.bak$/i.test(entry.name)) notFlac += 1;
         }
       }
     };
     await visit('', 0);
-    return { found, notFlac };
+    return { found, lyrics, notFlac };
   };
 
+  const versionOf = (info) => `${info.size}-${Math.round(info.mtimeMs)}`;
+
   /** 파일 하나를 읽습니다. 그대로인 파일은 지난 결과를 쓰고, 깨진 파일은 entry가 null입니다. */
-  const readOne = async (relative) => {
+  const readOne = async (relative, lrcPath) => {
     const file = path.join(root, relative);
     const info = await stat(file).catch(() => null);
     if (!info) return { relative, entry: null, gone: true };
-    const version = `${info.size}-${Math.round(info.mtimeMs)}`;
+    const version = versionOf(info);
+    const lrcInfo = lrcPath && (await lstat(path.join(root, lrcPath)).catch(() => null));
+    const lrcVersion = lrcInfo ? versionOf(lrcInfo) : '';
     const known = cache.get(relative);
-    if (known?.version === version) return { relative, ...known };
-    const entry = await readFlacMeta(file, info.size).catch(() => null);
-    return { relative, version, entry };
+    const entry = known?.version === version ? known.entry : await readFlacMeta(file, info.size).catch(() => null);
+    // 가사 파일만 바뀌었으면 음원은 다시 읽지 않습니다.
+    const lrc = known && known.lrcVersion === lrcVersion ? known.lrc : lrcInfo ? await readLyrics(path.join(root, lrcPath)) : null;
+    return { relative, version, entry, lrcVersion, lrc };
   };
 
   const scanOnce = async () => {
@@ -201,7 +228,7 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
       const real = await realpath(dir);
       if (mine !== generation) return;
       root = real;
-      const { found, notFlac } = await walk();
+      const { found, lyrics, notFlac } = await walk();
       if (mine !== generation) return;
       watchRoot();
       const nextFiles = new Map();
@@ -213,11 +240,11 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
         batch = [];
       };
       for (let i = 0; i < found.length; i += PARALLEL) {
-        const results = await Promise.all(found.slice(i, i + PARALLEL).map(readOne));
+        const results = await Promise.all(found.slice(i, i + PARALLEL).map((relative) => readOne(relative, lyrics.get(pairKey(relative)))));
         if (mine !== generation) return;
-        for (const { relative, version, entry, gone } of results) {
+        for (const { relative, version, entry, lrcVersion, lrc, gone } of results) {
           if (gone) continue;
-          nextCache.set(relative, { version, entry });
+          nextCache.set(relative, { version, entry, lrcVersion, lrc });
           if (!entry) {
             broken += 1;
             continue;
@@ -227,10 +254,10 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
           const file = { relative, art: entry.art };
           nextFiles.set(entry.id, file);
           files.set(entry.id, file);
-          const mark = `${relative}|${version}`;
+          const mark = `${relative}|${version}|${lrcVersion}`;
           if (sent.get(entry.id) === mark) continue;
           sent.set(entry.id, mark);
-          batch.push({ id: entry.id, path: relative.split(path.sep).join('/'), meta: entry.meta, art: entry.art ? version : null });
+          batch.push({ id: entry.id, path: relative.split(path.sep).join('/'), meta: entry.meta, art: entry.art ? version : null, lrc });
         }
         if (batch.length >= BATCH) flush();
       }
@@ -285,8 +312,42 @@ function createMusicFolder({ configFile, defaultDir, emit }) {
     return resolvePath(id);
   };
 
+  /**
+   * 앱에서 맞춘 가사를 곡 옆에 같은 이름의 .lrc로 씁니다. 화면은 경로가 아니라 곡 id만 넘깁니다.
+   * 원래 있던 가사는 처음 한 번만 .bak으로 남깁니다(두 번째부터는 앱이 쓴 파일이라 남기지 않음).
+   */
+  const saveLyrics = async (id, text) => {
+    if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_LYRICS) throw new Error('bad_lyrics');
+    // resolvePath가 진짜 경로를 폴더 안에서만 돌려주므로, 그 옆자리도 폴더 안입니다.
+    const audio = await find(id);
+    if (!audio) throw new Error('not_found');
+    const folder = path.dirname(audio);
+    const key = pairKey(path.basename(audio));
+    // 이미 있는 가사 파일은 이름의 대소문자가 달라도 그 파일을 고칩니다.
+    const existing = (await readdir(folder)).find((name) => /\.lrc$/i.test(name) && pairKey(name) === key);
+    const target = path.join(folder, existing ?? `${path.basename(audio, path.extname(audio))}.lrc`);
+    if (existing) {
+      if (!(await lstat(target)).isFile()) throw new Error('not_a_file');
+      // COPYFILE_EXCL: .bak이 이미 있으면 덮지 않습니다.
+      await copyFile(target, `${target}.bak`, constants.COPYFILE_EXCL).catch((error) => {
+        if (error.code !== 'EEXIST') throw error;
+      });
+    }
+    // 쓰다 멈춰도 반쪽 가사가 남지 않게, 숨은 임시 파일에 다 쓴 뒤 이름을 바꿉니다. 훑기는 점으로 시작하는 파일을 읽지 않습니다.
+    const draft = path.join(folder, `.${randomUUID()}.lrc.tmp`);
+    try {
+      await writeFile(draft, text, { flag: 'wx' });
+      await rename(draft, target);
+    } catch (error) {
+      await rm(draft, { force: true });
+      throw error;
+    }
+    await scan();
+  };
+
   return {
     scan,
+    saveLyrics,
     /** 화면이 (새로) 떴을 때 부릅니다. 보낸 기록을 비워 모든 곡을 다시 보냅니다. */
     start: () => {
       sent = new Map();
@@ -363,6 +424,7 @@ function setupMusicFolder(getWindow) {
     if (!(head instanceof Uint8Array) || head.length > HEAD_BYTES || !Number.isSafeInteger(size)) throw new Error('bad_head');
     return identityOf(Buffer.from(head), size);
   });
+  ipcMain.handle('folder:saveLyrics', (_event, id, text) => folder.saveLyrics(id, text));
   // 알림을 놓치는 드라이브도 있어, 창으로 돌아올 때 한 번 더 훑습니다. 그대로인 파일은 다시 읽지 않습니다.
   app.on('browser-window-focus', () => void folder.scan());
   app.on('will-quit', folder.close);

@@ -7,7 +7,7 @@ export type FlacInfo = {
   bitDepth: number;
   channels: number;
   durationSec: number;
-  tags: Partial<Record<'title' | 'artist' | 'album' | 'genre' | 'date' | 'tracknumber' | 'lyrics', string>>;
+  tags: Partial<Record<'title' | 'artist' | 'album' | 'genre' | 'date' | 'tracknumber' | 'lyrics' | 'syncedlyrics' | 'unsyncedlyrics', string>>;
   picture?: { mime: string; data: Uint8Array };
 };
 

@@ -12,8 +12,8 @@ import { useUnistyles } from 'react-native-unistyles';
 import { useLibraryStore } from '@/entities/library';
 import { startSession } from '@/entities/session';
 import { useThemeStore } from '@/features/change-theme';
-import { restoreLocalArt, startMusicFolder } from '@/features/import-local';
-import { forgetTrack, ShortcutsDialog, startPlayerLink, usePlayerStore } from '@/features/player';
+import { restoreLocalArt, startMusicFolder, upgradeLyrics } from '@/features/import-local';
+import { forgetTrack, ShortcutsDialog, startPlayerLink, updateTrackInfo, usePlayerStore } from '@/features/player';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
 import { webAssetPath } from '@/shared/config';
@@ -115,6 +115,7 @@ export function RootLayout() {
     // 보관함을 다 읽은 뒤에 기기에 저장한 앨범 아트 주소를 되살리고, 지우다 만 파일을 정리합니다.
     // 이미 읽었으면 바로, 아니면 다 읽었다는 알림을 기다립니다. 돌려받은 해제 함수를 그대로 정리 함수로 씁니다.
     const restore = () => {
+      upgradeLyrics();
       void restoreLocalArt();
       void restoreOffline();
     };
@@ -131,6 +132,10 @@ export function RootLayout() {
         const { queue, index } = usePlayerStore.getState();
         const gone = new Set(ids);
         for (const track of queue) if (gone.has(track.id) && track.id !== queue[index]?.id) void forgetTrack(track.id);
+      }, (id, lyrics) => {
+        // 켜 둔 채 가사 파일이 바뀌면 재생 목록에 든 곡의 가사도 바꿉니다. 그대로면 두어 가사 화면이 다시 그려지지 않게 합니다.
+        const queued = usePlayerStore.getState().queue.find((track) => track.id === id);
+        if (queued && JSON.stringify(queued.lyrics) !== JSON.stringify(lyrics)) void updateTrackInfo({ ...queued, lyrics });
       });
     };
     if (useLibraryStore.persist.hasHydrated()) start();

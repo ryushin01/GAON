@@ -10,6 +10,7 @@ export {
 } from './api/catalog';
 export type { RawCatalog } from './api/catalog';
 export { artistLine, displayTitle, formatKhz, formatQuality, formatQualityShort, isHiRes, totalFileSize } from './model/format';
+export { decodeText, formatLrc, hasTimes, lyricsFromTags, parseLrc } from './lib/lrc';
 export type { Album, Artist, AudioFormat, Catalog, LyricLine, Track } from './model/types';
 export { AlbumCard } from './ui/AlbumCard';
 export { QualityBadge } from './ui/QualityBadge';

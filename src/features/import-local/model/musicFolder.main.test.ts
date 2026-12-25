@@ -1,6 +1,6 @@
 // PC 앱 메인 프로세스의 음악 폴더(electron/music-folder.cjs)를 임시 폴더로 검사합니다. 실제 음악 폴더는 건드리지 않습니다.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -16,6 +16,7 @@ type Folder = {
   resolvePath: (id: string) => string | null;
   find: (id: string) => Promise<string | null>;
   respond: (request: Request) => Promise<Response | null>;
+  saveLyrics: (id: string, text: string) => Promise<void>;
   close: () => void;
 };
 const { createMusicFolder }: { createMusicFolder: (options: { configFile: string; defaultDir: string; emit: (update: FolderUpdate) => void }) => Folder } = jest.requireActual('../../../../electron/music-folder.cjs');
@@ -254,5 +255,96 @@ describe('음원과 그림 내주기', () => {
     expect(response?.headers.get('Content-Type')).toBe('image/png');
     expect((await bytesOf(response)).equals(art)).toBe(true);
     expect((await get(folder, 'art', without.id))?.status).toBe(404);
+  });
+});
+
+describe('같은 이름의 가사 파일(.lrc)', () => {
+  const lrcOf = (entry?: FolderEntry) => (entry?.lrc ? Buffer.from(entry.lrc).toString() : null);
+
+  it('짝이 되는 가사를 곡과 함께 보내고, 건너뛴 파일로 세지 않습니다. 대소문자와 한글 풀어쓰기는 가리지 않습니다', async () => {
+    put('앨범/노래.flac', makeFlac({ sound: 'a' }));
+    put(`앨범/${'노래'.normalize('NFD')}.LRC`, '[00:01.00]첫 줄');
+    put('노래.lrc', '[00:09.00]다른 폴더의 가사');
+    put('b.flac', makeFlac({ sound: 'b' }));
+    await create().start();
+    expect(Object.fromEntries(entries().map((e) => [e.path.split('/').at(-1), lrcOf(e)]))).toEqual({ '노래.flac': '[00:01.00]첫 줄', 'b.flac': null });
+    expect(lastDone().skipped).toEqual({ notFlac: 0, broken: 0 });
+  });
+
+  it('켜져 있는 동안 가사가 생기거나 바뀌거나 사라지면 그 곡만 다시 보냅니다', async () => {
+    put('a.flac', makeFlac({ sound: 'a' }));
+    put('b.flac', makeFlac({ sound: 'b' }));
+    await create().start();
+    updates = [];
+    put('a.lrc', '[00:01.00]하나');
+    await until(() => entries().length > 0);
+    expect(entries().map((e) => [e.path, lrcOf(e)])).toEqual([['a.flac', '[00:01.00]하나']]);
+    updates = [];
+    put('a.lrc', '[00:02.00]고친 하나');
+    await until(() => entries().some((e) => lrcOf(e) === '[00:02.00]고친 하나'));
+    updates = [];
+    rmSync(path.join(dir, 'a.lrc'));
+    await until(() => entries().length > 0);
+    expect(entries().map((e) => [e.path, lrcOf(e)])).toEqual([['a.flac', null]]);
+  }, 60_000);
+
+  it('폴더 밖을 가리키는 링크와 지나치게 큰 파일은 읽지 않습니다', async () => {
+    writeFileSync(path.join(base, 'secret.txt'), '비밀');
+    put('a.flac', makeFlac({ sound: 'a' }));
+    symlinkSync(path.join(base, 'secret.txt'), path.join(dir, 'a.lrc'));
+    put('b.flac', makeFlac({ sound: 'b' }));
+    put('b.lrc', 'x'.repeat(1024 * 1024 + 1));
+    await create().start();
+    expect(entries().map(lrcOf)).toEqual([null, null]);
+  });
+
+  it('맞춘 가사를 곡 옆에 쓰고, 원래 있던 가사는 처음 한 번만 .bak으로 남깁니다. FLAC은 그대로입니다', async () => {
+    const data = makeFlac({ sound: 'a' });
+    put('앨범/a.flac', data);
+    put('앨범/a.LRC', '원래 가사');
+    const folder = create();
+    await folder.start();
+    const [id] = lastDone().ids;
+    updates = [];
+    await folder.saveLyrics(id, '[00:01.00]하나\n');
+    expect(readFileSync(path.join(dir, '앨범/a.LRC'), 'utf8')).toBe('[00:01.00]하나\n');
+    expect(entries().map(lrcOf)).toEqual(['[00:01.00]하나\n']);
+    await folder.saveLyrics(id, '[00:02.00]둘\n');
+    expect(readFileSync(path.join(dir, '앨범/a.LRC.bak'), 'utf8')).toBe('원래 가사');
+    expect(readdirSync(path.join(dir, '앨범')).sort()).toEqual(['a.LRC', 'a.LRC.bak', 'a.flac']);
+    expect(readFileSync(path.join(dir, '앨범/a.flac')).equals(data)).toBe(true);
+    expect(lastDone().skipped).toEqual({ notFlac: 0, broken: 0 });
+  });
+
+  it('가사가 없던 곡에는 같은 이름의 .lrc를 새로 만들고 .bak은 만들지 않습니다', async () => {
+    put('02 - 노래.제목.flac', makeFlac({ sound: 'a' }));
+    const folder = create();
+    await folder.start();
+    await folder.saveLyrics(lastDone().ids[0], '[00:01.00]하나\n');
+    expect(readdirSync(dir).sort()).toEqual(['02 - 노래.제목.flac', '02 - 노래.제목.lrc']);
+  });
+
+  it('훑지 않은 id, 폴더 밖으로 가는 링크, 글이 아니거나 너무 큰 값에는 쓰지 않습니다', async () => {
+    const outside = path.join(base, '밖');
+    mkdirSync(outside);
+    writeFileSync(path.join(outside, 'a.flac'), 'x');
+    writeFileSync(path.join(outside, 'keep.txt'), '그대로');
+    put('sub/a.flac', makeFlac({ sound: 'a' }));
+    put('b.flac', makeFlac({ sound: 'b' }));
+    const folder = create();
+    await folder.start();
+    const idOf = (name: string) => entries().find((e) => e.path === name)?.id ?? '';
+    await expect(folder.saveLyrics(`local-folder-${'0'.repeat(32)}`, '가사')).rejects.toThrow('not_found');
+    await expect(folder.saveLyrics('../../밖/a', '가사')).rejects.toThrow('not_found');
+    await expect(folder.saveLyrics(idOf('b.flac'), 'x'.repeat(1024 * 1024 + 1))).rejects.toThrow('bad_lyrics');
+    await expect(folder.saveLyrics(idOf('b.flac'), Reflect.get({}, 'none'))).rejects.toThrow('bad_lyrics');
+    // 훑은 뒤 하위 폴더와 가사 파일이 밖을 가리키는 링크로 바뀐 경우입니다.
+    rmSync(path.join(dir, 'sub'), { recursive: true });
+    symlinkSync(outside, path.join(dir, 'sub'));
+    symlinkSync(path.join(outside, 'keep.txt'), path.join(dir, 'b.lrc'));
+    await expect(folder.saveLyrics(idOf('sub/a.flac'), '가사')).rejects.toThrow('not_found');
+    await expect(folder.saveLyrics(idOf('b.flac'), '가사')).rejects.toThrow('not_a_file');
+    expect(readdirSync(outside).sort()).toEqual(['a.flac', 'keep.txt']);
+    expect(readFileSync(path.join(outside, 'keep.txt'), 'utf8')).toBe('그대로');
   });
 });

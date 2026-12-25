@@ -1,6 +1,6 @@
 # 개발 가이드
 
-**바로 가기:** [환경 변수](#환경-변수) · [데모 미디어](#데모-미디어) · [오프라인 데모](#오프라인-데모) · [운영 어드민](#운영-어드민) · [네이티브 빌드](#네이티브-빌드) · [화면 이동](#화면-이동) · [음질](#음질) · [재생](#재생) · [음악 폴더 (PC 앱)](#음악-폴더-pc-앱) · [내 FLAC 등록](#내-flac-등록) · [오프라인 저장](#오프라인-저장) · [PC 앱 보안](#pc-앱-보안) · [웹 보안 메타](#웹-보안-메타) · [테마](#테마) · [아이콘](#아이콘) · [첫 화면 성능](#첫-화면-성능) · [의존성 갱신](#의존성-갱신-dependabot) · [품질 기준](#품질-기준) · [코드 주석](#코드-주석) · [자주 겪는 문제](#자주-겪는-문제)
+**바로 가기:** [환경 변수](#환경-변수) · [데모 미디어](#데모-미디어) · [오프라인 데모](#오프라인-데모) · [운영 어드민](#운영-어드민) · [네이티브 빌드](#네이티브-빌드) · [화면 이동](#화면-이동) · [음질](#음질) · [재생](#재생) · [음악 폴더 (PC 앱)](#음악-폴더-pc-앱) · [내 FLAC 등록](#내-flac-등록) · [가사 맞추기](#가사-맞추기) · [오프라인 저장](#오프라인-저장) · [PC 앱 보안](#pc-앱-보안) · [웹 보안 메타](#웹-보안-메타) · [테마](#테마) · [아이콘](#아이콘) · [첫 화면 성능](#첫-화면-성능) · [의존성 갱신](#의존성-갱신-dependabot) · [품질 기준](#품질-기준) · [코드 주석](#코드-주석) · [자주 겪는 문제](#자주-겪는-문제)
 
 ## 환경 변수
 
@@ -199,13 +199,26 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 
 보관함의 `내 FLAC` 탭에서 기기의 `.flac` 파일을 골라 등록합니다(`features/import-local`). 파일은 이 기기에만 두고 서버로 올리지 않으며, 동기화 대상도 아닙니다.
 
-- **흐름:** 파일 고르기(`pickFlac`, `expo-document-picker`. 웹·PC 앱은 `<input type="file">`, iOS는 UTI `org.xiph.flac`, Android는 `audio/*`로 넓게 받고 내용으로 확인) → 파일 앞 8MB만 읽어 메타데이터 해석(`shared/lib/flac`의 `parseFlac`) → 곡 정보 창(`LocalTrackDialog`)에 미리 채움 → `저장`하면 파일 저장(`saveLocalFile`)과 보관함 추가(`registerLocal`). 저장하기 전에는 파일도 보관함도 건드리지 않습니다.
+- **흐름:** 파일 고르기(`pickFlac`, `expo-document-picker`. 웹·PC 앱은 `<input type="file">`, `.lrc`도 함께 고르게 iOS는 모든 파일, Android는 `audio/*`·`text/*`로 넓게 받고 내용으로 확인) → 파일 앞 8MB만 읽어 메타데이터 해석(`shared/lib/flac`의 `parseFlac`) → 곡 정보 창(`LocalTrackDialog`)에 미리 채움 → `저장`하면 파일 저장(`saveLocalFile`)과 보관함 추가(`registerLocal`). 저장하기 전에는 파일도 보관함도 건드리지 않습니다.
 - **메타데이터:** STREAMINFO(샘플레이트·비트 깊이·채널·길이), Vorbis comment(TITLE·ARTIST·ALBUM·GENRE·DATE·TRACKNUMBER·LYRICS), PICTURE(앞표지 우선). `fLaC` 표식이나 STREAMINFO가 없으면 `NotFlacError`로 거르고(파일 이름을 모아 알림), 태그가 없으면 파일 이름을 제목으로, 깨진 태그 블록은 읽을 수 있는 데까지만 읽습니다.
 - **곡 정보 창:** 제목(필수)·가수(쉼표로 여럿)·앨범·장르·발매 연도(`2026`, `2026-12`, `2026-12-25`)·트랙 번호. 장르는 카탈로그와 내 FLAC의 장르(`useGenreOptions`)를 칩으로 고르거나 직접 적습니다. 값 변환·검사는 순수 함수(`model/localFields.ts`)입니다. 여러 파일은 차례로 묻고, `남은 N곡 그대로 저장`은 읽은 정보 그대로 저장하며, `취소`는 이미 저장한 곡만 남깁니다.
 - **수정·삭제:** 곡의 더보기 → `곡 정보 수정`(`EditLocalTrackDialog` → `updateLocalTrack`)은 파일과 id를 그대로 두고 곡 정보만 바꿉니다. 재생 목록에 든 같은 곡은 `updateTrackInfo`(엔진의 `serial` 줄)로 맞춥니다. `보관함에서 삭제`는 확인 창을 거쳐 앱 안의 사본만 지웁니다.
 - **저장 위치:** 웹·PC 앱은 IndexedDB `gaon-local-library`(`audio:<id>`, `art:<id>`), iOS·Android는 문서 폴더 `local-library/<id>.flac`. 곡 정보는 보관함 저장소(`localTracks`)에 둡니다. id는 파일 이름·길이·샘플레이트로 만들어 같은 파일을 다시 가져오면 덮어씁니다.
 - **PC 앱 비트 퍼펙트:** 재생기는 공개 미디어 주소와 음악 폴더의 곡만 직접 받으므로, 내 FLAC은 화면이 blob 주소의 내용을 읽어 `prepareBytes`로 넘깁니다(`features/player/model/nativePlaylist.ts`). 파일 경로를 재생기에 직접 주지 않습니다.
 - **검사:** 단위(`parseFlac.test.ts`, `localFields.test.ts`, `importFlac.test.ts`, `LocalTrackDialog.test.tsx`), 웹 E2E(`e2e/local-flac.spec.ts`, 픽스처 `e2e/fixtures/local-tagged.flac`), PC 설치본 실행 검사(`e2e/desktop.spec.ts`: 곡 정보 창을 거쳐 등록하고 독점 출력 재생기로 재생, 태그의 `desktop.yml`에서만 돎). iOS·Android 실기기의 파일 고르기는 자동 검사에 없습니다.
+
+## 가사 맞추기
+
+내 FLAC(가져온 곡과 음악 폴더의 곡)의 가사도 지금 부르는 줄을 강조합니다(1.17.0). 카탈로그 곡의 가사는 처음부터 시각이 있습니다.
+
+- **형식(LRC):** `entities/music/lib/lrc`의 `parseLrc`가 `[mm:ss]`·`[mm:ss.xx]`·`[mm:ss.xxx]`, 한 줄에 시각 여럿, `[offset:]`(양수면 앞당김)을 읽습니다. 다른 머리 태그는 넘기고, 시각이 없거나 틀린 줄은 버리지 않고 앞줄 뒤에 글로 둡니다(`t`가 -1). 시각만 있는 빈 줄은 간주입니다. 쓸 때는 `[mm:ss.xx]가사`입니다(`formatLrc`).
+- **글자:** UTF-8(BOM 포함)로 읽고, 아니면 CP949로 읽습니다(`decodeText`). 휴대폰 앱의 `TextDecoder`는 CP949를 모를 수 있어 한글·기호 표(`cp949.ts`)를 갖고 있습니다. 한자와 드문 기호는 읽지 않습니다.
+- **가사를 고르는 순서:** 음악 폴더의 같은 이름 `.lrc` → 함께 고른 `.lrc`(가져올 때) → 앱에서 맞춰 둔 가사 → 태그(`SYNCEDLYRICS`·`LYRICS`·`UNSYNCEDLYRICS` 가운데 시각이 있는 것 먼저). 가져온 내 FLAC이 폴더의 곡과 같으면 폴더의 `.lrc`를 그 곡에도 씁니다.
+- **폴더의 `.lrc`:** 이름의 대소문자와 macOS의 한글 풀어쓰기는 가리지 않습니다. 1MB까지 읽고 링크는 읽지 않습니다. 켜 둔 채 생기거나 바뀌면 그 곡만 다시 보내고, 재생 목록에 든 곡의 가사도 바꿉니다.
+- **손으로 맞추기:** 플레이어의 가사 아래 「가사 맞추기」(시각이 있으면 「가사 시각 고치기」). 계산은 순수 함수 `_pages/player/model/lyricsSync.ts`입니다. 스토어의 재생 위치는 0.25초마다 바뀌므로 `currentPosition()`이 그 뒤 흐른 시간을 더해 적습니다. 스페이스 바는 누르는 순간에 적고, 키보드로 다른 단추에 옮겨 가 있으면 그 단추를 누릅니다.
+- **저장:** 음악 폴더의 곡은 곡 옆에 `.lrc`로 씁니다. 원래 있던 `.lrc`는 처음 한 번만 `.lrc.bak`으로 남깁니다. 그 밖의 내 FLAC은 이 기기의 보관함(`localTracks`)에만 둡니다. FLAC은 고치지 않습니다.
+- **강조 화면:** 줄을 누르면 그 자리로 갑니다. 손으로 스크롤하면 4초 동안 따라가지 않습니다. Tab은 가사에 한 번만 서고 방향키로 줄을 옮깁니다. 지금 줄은 `aria-current`로만 알려 화면 낭독기가 줄마다 읽지 않습니다.
+- **검사:** `lrc.test.ts`, `lyricsSync.test.ts`, `position.test.ts`, `LyricsPanel.test.tsx`, `importFlac.test.ts`, `musicFolder.test.ts`, `musicFolder.main.test.ts`, 웹 `e2e/lyrics.spec.ts`, 설치본 `e2e/desktop.spec.ts`. 시험의 가사는 모두 지어낸 글입니다.
 
 ## 오프라인 저장
 

@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('gaonFolder', {
   reset: () => ipcRenderer.invoke('folder:reset'),
   open: () => ipcRenderer.invoke('folder:open'),
   identify: (head, size) => ipcRenderer.invoke('folder:identify', head, size),
+  saveLyrics: (id, text) => ipcRenderer.invoke('folder:saveLyrics', id, text),
   // 구독을 끊는 함수를 돌려줍니다.
   onUpdate: (listener) => {
     const handler = (_event, update) => listener(update);
