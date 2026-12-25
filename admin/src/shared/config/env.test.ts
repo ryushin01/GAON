@@ -26,4 +26,9 @@ describe('어드민 데모 모드', () => {
     const env = loadEnv({ GAON_ADMIN_DEMO: '1', GAON_ADMIN_SUPABASE_URL: 'https://example.supabase.co', GAON_ADMIN_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x' });
     expect(env.ADMIN_DEMO).toBe(true);
   });
+
+  it('고른 음원은 공개 데모(ADMIN_DEMO=1)에서만 저장하지 않습니다', () => {
+    expect(loadEnv({ GAON_ADMIN_DEMO: '1' }).KEEP_AUDIO).toBe(false);
+    expect(loadEnv({}).KEEP_AUDIO).toBe(true);
+  });
 });

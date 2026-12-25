@@ -21,7 +21,7 @@ export function unsupportedQuality(info: FlacInfo): string | null {
 }
 
 /**
- * 메타데이터를 폼의 칸 값으로 바꿉니다. isNew(곡 추가)일 때만 곡 ID를 채웁니다(만든 뒤에는 바꿀 수 없는 값).
+ * 메타데이터를 폼의 칸 값으로 바꿉니다. isNew(곡 추가)일 때만 곡 ID와 음원 경로를 채웁니다.
  * 앨범은 태그의 앨범 이름과 같은 이름의 앨범이 카탈로그에 있을 때만 고릅니다.
  */
 export function flacToFields(file: { name: string; size: number }, info: FlacInfo, albums: Album[], isNew: boolean): FlacFields {
@@ -36,7 +36,8 @@ export function flacToFields(file: { name: string; size: number }, info: FlacInf
     ...(trackNumber > 0 ? { trackNumber: String(trackNumber) } : {}),
     ...(tags.artist ? { artists: tags.artist.split(/\s*[,;]\s*/).filter(Boolean).join(', ') } : {}),
     ...(tags.genre ? { genre: tags.genre.trim() } : {}),
-    ...(slug ? { audioPath: `audio/${slug}.flac` } : {}),
+    // 수정할 때는 음원 경로를 그대로 둡니다. 고른 파일은 이 기기에만 남으므로, 경로를 바꿔 게시하면 공개 미디어에 없는 파일을 가리켜 곡이 앱에서 빠집니다.
+    ...(isNew && slug ? { audioPath: `audio/${slug}.flac` } : {}),
     // 길이는 소수 둘째 자리까지만 둡니다.
     durationSec: String(Math.round(info.durationSec * 100) / 100),
     sampleRate: String(info.sampleRate),
