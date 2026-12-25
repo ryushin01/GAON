@@ -7,6 +7,7 @@
 - 모바일 앱(Expo), PC 앱(Electron, Windows·macOS), 웹 데모, 운영 어드민(`admin/`)
 - Hi-Res FLAC 재생, 비트 퍼펙트 출력(PC 앱, macOS Core Audio·Windows WASAPI)과 갭리스, 오프라인 저장, 내 FLAC 가져오기
 - 내 FLAC을 등록할 때 곡 정보(장르 등) 설정·등록 뒤 수정, 어드민 곡 폼의 FLAC 메타데이터 읽기 (1.13.0)
+- PC 앱의 음악 폴더: 폴더에 넣어 둔 FLAC을 등록 없이 바로 재생 (1.14.0)
 - 소셜 로그인과 보관함 동기화(Supabase), 소유자 로그인(비공개 Gist)
 - 오프라인 데모 대체, 번들 크기·Lighthouse 예산, 시각 회귀·axe 검사
 - 당겨서 새로 고침(모바일)과 새로 고침 버튼(키보드·웹·PC 앱) (1.11.0)

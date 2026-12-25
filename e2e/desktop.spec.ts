@@ -1,8 +1,10 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { _electron, expect, test } from '@playwright/test';
+import { _electron, expect, test, type Page } from '@playwright/test';
+
+import { makeFlac } from './support/makeFlac';
 
 /** 설치본 안의 실행 파일을 그대로 실행합니다. GAON_EXECUTABLE로 경로를 넘깁니다. */
 const executablePath = process.env.GAON_EXECUTABLE;
@@ -10,9 +12,18 @@ const executablePath = process.env.GAON_EXECUTABLE;
 // 환경 조건부 건너뜀: 설치본 실행 파일이 있어야 돌 수 있습니다. CI는 desktop.yml이 Windows·macOS 설치본을 만든 뒤 GAON_EXECUTABLE을 넘겨 돌립니다.
 test.skip(!executablePath, 'GAON_EXECUTABLE이 없으면 건너뜁니다.');
 
+/** 시험마다 쓰는 임시 폴더입니다. 음악 폴더도 이 안(music)으로 적어 두어, 실제 `음악/GAON` 폴더를 만들거나 읽지 않습니다. */
+function tempDir() {
+  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  mkdirSync(join(dir, 'data'));
+  mkdirSync(join(dir, 'music'));
+  writeFileSync(join(dir, 'data', 'music-folder.json'), JSON.stringify({ dir: join(dir, 'music') }));
+  return dir;
+}
+
 test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합니다', async () => {
   test.setTimeout(180_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   const args = [`--user-data-dir=${join(dir, 'data')}`];
   const fake = join(dir, 'fake.flac');
   writeFileSync(fake, 'not flac');
@@ -77,7 +88,7 @@ test('PC 앱에서 스트리밍과 로컬 FLAC이 재시작 뒤에도 동작합�
 
 test('네트워크 없이 켜도 데모 카탈로그로 모든 화면이 커버·CD 라벨·글꼴과 함께 뜹니다', async () => {
   test.setTimeout(180_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   // 모든 호스트 이름을 찾지 못하게 하고 프록시도 닫힌 포트로 보내, 앱(gaon://) 밖으로 나가는 요청이 모두 실패하게 합니다.
   const args = [`--user-data-dir=${join(dir, 'data')}`, '--host-resolver-rules=MAP * ~NOTFOUND', '--proxy-server=http://127.0.0.1:9'];
   const app = await _electron.launch({ executablePath: executablePath!, args });
@@ -112,7 +123,7 @@ test('네트워크 없이 켜도 데모 카탈로그로 모든 화면이 커버�
 
 test('PC 앱도 앱에 든 글꼴(Lato·GaonSans) CSS와 파일을 받아 그립니다', async () => {
   test.setTimeout(120_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   const app = await _electron.launch({ executablePath: executablePath!, args: [`--user-data-dir=${join(dir, 'data')}`] });
   const win = await app.firstWindow();
   const heading = win.getByRole('heading', { name: '빛 (The Light)', level: 2 });
@@ -137,7 +148,7 @@ test('PC 앱도 앱에 든 글꼴(Lato·GaonSans) CSS와 파일을 받아 그립
 
 test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생합니다', async () => {
   test.setTimeout(180_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   const args = [`--user-data-dir=${join(dir, 'data')}`];
   const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
   const realFile = join(process.cwd(), 'public-media', 'audio', 'glass-city-1.flac');
@@ -215,7 +226,7 @@ test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생
 
 test('비트 퍼펙트 재생기는 같은 형식의 다음 곡을 끊김 없이 이어 재생합니다', async () => {
   test.setTimeout(180_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   const args = [`--user-data-dir=${join(dir, 'data')}`];
   const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
 
@@ -263,7 +274,7 @@ test('비트 퍼펙트 재생기는 같은 형식의 다음 곡을 끊김 없이
 
 test('인터넷이 없어도 PC 앱이 데모 카탈로그로 열리고 앱에 든 곡을 재생합니다', async () => {
   test.setTimeout(180_000);
-  const dir = mkdtempSync(join(tmpdir(), 'gaon-'));
+  const dir = tempDir();
   // 닿지 않는 프록시로 화면의 모든 http(s) 요청을 끊고, 남은 요청도 Playwright가 막습니다.
   const args = [`--user-data-dir=${join(dir, 'data')}`, '--proxy-server=http://127.0.0.1:9', '--proxy-bypass-list=<-loopback>'];
   const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
@@ -297,5 +308,87 @@ test('인터넷이 없어도 PC 앱이 데모 카탈로그로 열리고 앱에 �
   await win.getByRole('button', { name: '다음 곡' }).click();
   await expect(win.getByRole('heading', { level: 1 })).toHaveText('그림자가 머문 자리');
   await expect.poll(position, { timeout: 30_000 }).toBeGreaterThan(0);
+  await app.close();
+});
+
+test('음악 폴더에 넣어 둔 FLAC은 앱을 열면 등록 없이 바로 재생되고, 넣고 빼면 목록이 따라옵니다', async () => {
+  test.setTimeout(240_000);
+  const dir = tempDir();
+  const music = join(dir, 'music');
+  const media = join(process.cwd(), 'public-media', 'audio');
+  mkdirSync(join(music, '시티팝'));
+  // 이름에 빈칸·따옴표가 든 파일도 재생기까지 이어지는지 봅니다(Windows는 따옴표를 쓸 수 없음).
+  const first = join(music, '시티팝', "01 네온 'Rain'.flac");
+  copyFileSync(join(media, 'glass-city-1.flac'), first);
+  copyFileSync(join(media, 'glass-city-2.flac'), join(music, '시티팝', '02.flac'));
+  writeFileSync(join(music, '메모.txt'), 'x');
+  writeFileSync(join(music, 'broken.flac'), 'not flac');
+  const original = { data: readFileSync(first), time: statSync(first).mtimeMs };
+  const args = [`--user-data-dir=${join(dir, 'data')}`];
+  const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
+  const position = async (win: Page) => Number(await win.getByRole('slider', { name: '재생 위치' }).getAttribute('aria-valuenow'));
+  const openTab = async (win: Page) => {
+    await win.getByRole('link', { name: '보관함', exact: true }).click();
+    await win.getByRole('button', { name: '내 FLAC', exact: true }).click();
+  };
+
+  let app = await _electron.launch({ executablePath: executablePath!, args, env });
+  let win = await app.firstWindow();
+  const violations: string[] = [];
+  win.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) violations.push(message.text());
+  });
+  // 홈에 바로 나오고, 한 번 누르면 재생됩니다.
+  await win.getByRole('button', { name: '내 음악 폴더 2곡 전체 재생' }).click({ timeout: 30_000 });
+  await win.getByRole('button', { name: /플레이어 열기/ }).click();
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('네온 레인');
+  await expect.poll(() => position(win), { timeout: 30_000 }).toBeGreaterThan(1);
+  // 재생 위치를 옮길 수 있습니다(파일의 일부만 받는 요청).
+  await win.getByRole('slider', { name: '재생 위치' }).focus();
+  for (let i = 0; i < 3; i += 1) await win.keyboard.press('ArrowRight');
+  await expect.poll(() => position(win)).toBeGreaterThan(14);
+  await win.getByRole('button', { name: '플레이어 닫기' }).click();
+
+  await openTab(win);
+  await expect(win.getByText(`폴더에서 2곡을 읽었습니다. 건너뛴 파일이 있습니다: FLAC이 아닌 파일 1개, 읽을 수 없는 파일 1개.`)).toBeVisible();
+  const row = (title: string) => win.getByRole('button', { name: new RegExp(`^${title} .*재생$`) });
+  await expect(row('네온 레인')).toBeVisible();
+
+  // 앱이 켜진 채로 넣으면 나오고, 빼면 사라집니다.
+  const cover = readFileSync(join(process.cwd(), 'assets', 'icon.png'));
+  mkdirSync(join(music, '새 앨범'));
+  writeFileSync(join(music, '새 앨범', '새벽.flac'), makeFlac({ sound: '새벽', tags: { TITLE: '새벽 산책', ARTIST: '유신' }, art: cover }));
+  await expect(row('새벽 산책')).toBeVisible({ timeout: 15_000 });
+  // 태그에 든 앞표지도 그려집니다.
+  await expect.poll(() => win.evaluate(() => [...document.images].some((img) => img.src.includes('/__folder/art/') && img.complete && img.naturalWidth > 0)), { timeout: 15_000 }).toBe(true);
+  rmSync(join(music, '새 앨범'), { recursive: true });
+  await expect(row('새벽 산책')).toBeHidden({ timeout: 15_000 });
+
+  // 앱에서 고친 제목은 파일 이름을 바꾸고 앱을 다시 켜도 이어지고, 원본은 그대로입니다.
+  await win.getByRole('button', { name: /^네온 레인 더보기/ }).click();
+  await win.getByRole('button', { name: '곡 정보 수정' }).click();
+  const edit = win.getByRole('dialog', { name: '곡 정보 수정' });
+  await edit.getByLabel('제목', { exact: true }).fill('폴더에서 고친 제목');
+  await edit.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(row('폴더에서 고친 제목')).toBeVisible();
+  const moved = join(music, '옮긴 곡.flac');
+  renameSync(first, moved);
+  expect(violations).toEqual([]);
+  await app.close();
+
+  app = await _electron.launch({ executablePath: executablePath!, args, env });
+  win = await app.firstWindow();
+  // 비트 퍼펙트 재생기도 원본을 바로 읽습니다(캐시로 복사하지 않음).
+  await win.getByRole('link', { name: '설정', exact: true }).click({ timeout: 30_000 });
+  await expect(win.getByRole('heading', { name: '음악 폴더' })).toBeVisible();
+  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await openTab(win);
+  await win.getByRole('button', { name: /^폴더에서 고친 제목 .*재생$/ }).click();
+  await win.getByRole('button', { name: /플레이어 열기/ }).click();
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('폴더에서 고친 제목');
+  await expect.poll(() => position(win), { timeout: 30_000 }).toBeGreaterThan(1);
+  expect(existsSync(join(dir, 'data', 'audio-cache'))).toBe(false);
+  expect(readFileSync(moved).equals(original.data)).toBe(true);
+  expect(statSync(moved).mtimeMs).toBe(original.time);
   await app.close();
 });

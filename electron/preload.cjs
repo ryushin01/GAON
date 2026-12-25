@@ -28,3 +28,18 @@ if (ipcRenderer.sendSync('audio:available')) {
 contextBridge.exposeInMainWorld('gaonAuth', {
   signIn: (url) => ipcRenderer.invoke('auth:signIn', url),
 });
+
+// 음악 폴더입니다. 화면은 폴더 경로나 파일을 직접 고르지 못하고, 메인 프로세스가 훑은 곡만 알림으로 받습니다.
+contextBridge.exposeInMainWorld('gaonFolder', {
+  start: () => ipcRenderer.send('folder:start'),
+  choose: () => ipcRenderer.invoke('folder:choose'),
+  reset: () => ipcRenderer.invoke('folder:reset'),
+  open: () => ipcRenderer.invoke('folder:open'),
+  identify: (head, size) => ipcRenderer.invoke('folder:identify', head, size),
+  // 구독을 끊는 함수를 돌려줍니다.
+  onUpdate: (listener) => {
+    const handler = (_event, update) => listener(update);
+    ipcRenderer.on('folder:update', handler);
+    return () => ipcRenderer.removeListener('folder:update', handler);
+  },
+});

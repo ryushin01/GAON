@@ -12,8 +12,8 @@ import { useUnistyles } from 'react-native-unistyles';
 import { useLibraryStore } from '@/entities/library';
 import { startSession } from '@/entities/session';
 import { useThemeStore } from '@/features/change-theme';
-import { restoreLocalArt } from '@/features/import-local';
-import { ShortcutsDialog } from '@/features/player';
+import { restoreLocalArt, startMusicFolder } from '@/features/import-local';
+import { forgetTrack, ShortcutsDialog, usePlayerStore } from '@/features/player';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
 import { webAssetPath } from '@/shared/config';
@@ -120,6 +120,25 @@ export function RootLayout() {
     };
     if (useLibraryStore.persist.hasHydrated()) restore();
     return useLibraryStore.persist.onFinishHydration(restore);
+  }, []);
+
+  useEffect(() => {
+    // PC 앱: 음악 폴더의 곡을 읽습니다. 보관함(가져온 내 FLAC·고친 정보)을 다 읽은 뒤에 시작해 겹치는 곡을 바로 가립니다.
+    let stop: (() => void) | undefined;
+    const start = () => {
+      stop ??= startMusicFolder((ids) => {
+        // 폴더에서 뺀 곡은 재생 목록에서도 뺍니다. 지금 듣는 곡은 끊지 않고 둡니다.
+        const { queue, index } = usePlayerStore.getState();
+        const gone = new Set(ids);
+        for (const track of queue) if (gone.has(track.id) && track.id !== queue[index]?.id) void forgetTrack(track.id);
+      });
+    };
+    if (useLibraryStore.persist.hasHydrated()) start();
+    const unsubscribe = useLibraryStore.persist.onFinishHydration(start);
+    return () => {
+      unsubscribe();
+      stop?.();
+    };
   }, []);
 
   // 저장한 테마를 읽기 전에는 아무것도 그리지 않습니다. 훅은 모두 이 줄보다 위에서 불러야 합니다(훅의 규칙).

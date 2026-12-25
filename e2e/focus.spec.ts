@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { expectKeyboardRing, expectNoRing, tabThrough } from './support/focus';
 
-/** 초점 표시: 푸른 테두리를 쓰지 않고, 누를 때는 숨기며 키보드로 옮길 때만 본문 글자색으로 얇게 보입니다(대표 요청, 1.13.3). */
+/** 초점 표시: 푸른 테두리를 쓰지 않고, 누를 때는 숨기며 키보드로 옮길 때만 본문 글자색으로 얇게 보입니다(대표 요청, 1.14.1). */
 const SCREENS: [path: string, ready: string][] = [
   ['/', '빛 (The Light)'],
   ['/chart', '100곡'],
