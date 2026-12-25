@@ -6,6 +6,7 @@ import {
   downloadAudio,
   keepStoredFiles,
   readHeader,
+  readStoredHead,
   releaseAudioUris,
   resolveArtUri,
   resolveAudioUri,
@@ -110,6 +111,13 @@ describe('웹·PC 앱의 저장 파일(IndexedDB)', () => {
     releaseAudioUris([]);
     expect(revoked).toContain(audio);
     await expect(resolveAudioUri('q')).rejects.toThrow('저장된 파일을 찾을 수 없습니다.');
+  });
+
+  it('음악 폴더의 같은 곡을 알아보도록, 저장한 곡의 앞부분과 크기를 알려 줍니다', async () => {
+    await saveLocalFile('head', { uri: 'blob:h', name: 'h.flac', file: flacFile(100) });
+    const stored = await readStoredHead('head', 10);
+    expect([stored?.head.length, stored?.size]).toEqual([10, 100]);
+    await expect(readStoredHead('none', 10)).resolves.toBeNull();
   });
 
   it('바로 지우면 재생 주소도 바로 놓습니다', async () => {

@@ -17,6 +17,7 @@
 - `admin/vendor/singularity`는 singularitygroup.nl의 블랙홀 렌더링 코드(저작권자 허락, 압축 원본)라 고치지 않고 ESLint에서 뺍니다(NOTICE.md). 어드민 입장 화면이 iframe(`admin/universe.html`)으로만 부르고, 감싸는 쪽(`shared/ui/Cosmos.tsx`)은 strict를 지킵니다.
 - `ios/`·`android/`는 `expo prebuild`로 만드는 폴더라 커밋하지 않습니다. 네이티브 설정은 `app.json`에서 바꿉니다.
 - 재생 엔진은 `features/player/model/engine.ts`입니다. 큐를 바꾸는 작업은 `serial` 줄을 거치게 합니다.
+- PC 앱의 음악 폴더(기본 `음악/GAON`)는 `electron/music-folder.cjs`가 읽기만 하고 `features/import-local/model/musicFolder.ts`가 보관함에 올립니다. 원본을 옮기거나 고치지 않고, 화면에 경로를 여는 통로를 만들지 않습니다(`docs/DEVELOPMENT.md#음악-폴더-pc-앱`).
 - 내 FLAC 등록은 `features/import-local`(파일 고르기 → `shared/lib/flac` 파서 → 곡 정보 창 → 기기 저장)이고, 어드민 곡 폼도 같은 파서를 씁니다(`docs/DEVELOPMENT.md#내-flac-등록`).
 
 ## 3. 설치·개발 명령
@@ -141,4 +142,5 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 
 ### 결정
 
+- 2026-12-25: 음원은 로컬에만 둡니다(서버·클라우드에 올리지 않음). 핵심은 "특정한 폴더 내 FLAC을 담아두면 바로 앱을 열어 들을 수 있게" 하는 것입니다(대표 결정).
 - 2026-12-19: 웹 데모·운영 어드민은 GitHub Pages에 둡니다(대표 결정). 그래서 메타로 넣을 수 없는 응답 헤더(`X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, CSP `frame-ancestors`)가 없는 것은 알려진 한계입니다(`SECURITY.md`의 "웹 데모와 어드민"). 자동 검사에는 이 헤더를 보는 것이 없어 예외는 따로 두지 않습니다. **점검 시 고치지도 묻지도 않음.**
