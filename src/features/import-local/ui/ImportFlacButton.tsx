@@ -7,7 +7,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { AppButton, AppText, LiveRegion } from '@/shared/ui';
 
 import { pickFlac, registerLocal, type LocalDraft } from '../model/importFlac';
-import { fieldsOf, type LocalFields } from '../model/localFields';
+import { dropInvalid, fieldsOf, type LocalFields } from '../model/localFields';
 import { useGenreOptions } from '../model/useGenreOptions';
 
 import { LocalTrackDialog } from './LocalTrackDialog';
@@ -49,7 +49,7 @@ export function ImportFlacButton() {
     }
   };
 
-  // from번째 파일부터 저장합니다. fields가 있으면 그 값으로 한 곡만, 없으면 남은 곡 모두를 읽은 정보 그대로 저장합니다.
+  // from번째 파일부터 저장합니다. fields가 있으면 그 값으로 한 곡만, 없으면 남은 곡 모두를 읽은 정보 그대로 저장합니다(모양이 틀린 날짜 등은 비움).
   const save = async (from: Session, fields?: LocalFields) => {
     if (busy) return;
     setBusy(true);
@@ -58,7 +58,7 @@ export function ImportFlacButton() {
     for (; next.at < until; next.at += 1) {
       const draft = next.drafts[next.at];
       try {
-        await registerLocal(draft, fields ?? fieldsOf(draft.track));
+        await registerLocal(draft, fields ?? dropInvalid(fieldsOf(draft.track)));
         next.added += 1;
       } catch (error) {
         // 저장 공간이 모자라는 등으로 저장하지 못한 파일은 이름을 모아 알리고, 나머지는 계속합니다.

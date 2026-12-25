@@ -1,6 +1,6 @@
 import type { Track } from '@/entities/music';
 
-import { applyFields, fieldsOf, validateFields } from './localFields';
+import { applyFields, dropInvalid, fieldsOf, validateFields } from './localFields';
 
 const track: Track = {
   id: 'local-a',
@@ -41,5 +41,18 @@ describe('내 FLAC 폼의 값', () => {
     expect(validateFields({ ...base, released: '2026-12' })).toEqual({});
     expect(Object.keys(validateFields({ ...base, title: '  ', released: '26년', trackNumber: '0' }))).toEqual(['title', 'released', 'trackNumber']);
     expect(validateFields({ ...base, released: '2026-13-01' }).released).toBeTruthy();
+  });
+
+  it('붙여 쓴 날짜 태그는 폼이 받는 모양으로 바꾸고, 알 수 없는 날짜는 그대로 보여 줍니다', () => {
+    expect(fieldsOf({ ...track, released: '20190304' }).released).toBe('2019-03-04');
+    expect(fieldsOf({ ...track, released: '2019.03.04' }).released).toBe('2019-03-04');
+    expect(fieldsOf({ ...track, released: '2019-03-04T00:00:00Z' }).released).toBe('2019-03-04');
+    expect(fieldsOf({ ...track, released: '2019' }).released).toBe('2019');
+    expect(fieldsOf({ ...track, released: '봄' }).released).toBe('봄');
+  });
+
+  it('검사에 걸리는 칸만 비웁니다', () => {
+    const fields = { title: '빛', artists: '유신', albumTitle: '', genre: '재즈', released: '봄', trackNumber: '10000' };
+    expect(dropInvalid(fields)).toEqual({ ...fields, released: '', trackNumber: '' });
   });
 });
