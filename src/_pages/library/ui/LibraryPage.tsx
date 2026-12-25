@@ -205,7 +205,7 @@ export function LibraryPage() {
 
 const styles = StyleSheet.create((theme) => ({
   flex: { flex: 1 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.md },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm, paddingBottom: theme.spacing.md },
   pane: { gap: theme.spacing.sm, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
   actions: { flexDirection: 'row' },
   form: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
