@@ -203,6 +203,7 @@ const styles = StyleSheet.create((theme) => ({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: theme.spacing.sm,
     marginHorizontal: theme.spacing.lg,
     gap: theme.spacing.sm,
     paddingLeft: theme.spacing.md,

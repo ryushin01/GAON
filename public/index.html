@@ -70,6 +70,10 @@
     <style id="expo-reset">
       html, body { height: 100%; }
       body { overflow: hidden; margin: 0; background: #F4F4F5; color: #09090B; }
+      /* 한글은 낱말 중간에서 줄을 바꾸지 않습니다. 칸보다 긴 낱말만 끊습니다. */
+      body { word-break: keep-all; overflow-wrap: anywhere; }
+      /* 오류 난 칸으로 초점을 옮길 때 칸 위의 레이블도 함께 보이게 합니다. */
+      input { scroll-margin-top: 40px; }
       #root { display: flex; height: 100%; flex: 1; }
       .boot { margin: auto; font: 700 13px ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 3px; }
       :root[data-theme="dark"] body { background: #09090B; color: #FAFAFA; }
