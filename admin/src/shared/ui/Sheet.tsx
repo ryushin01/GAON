@@ -22,6 +22,8 @@ export function Sheet({ open, title, onClose, children }: Props) {
       opener.current = document.activeElement;
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
+      // 앞에서 창을 닫을 때의 스크롤 자리가 남아 있을 수 있어 맨 위부터 보여 줍니다.
+      dialog.scrollTop = 0;
     } else if (!open && dialog.open) {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');

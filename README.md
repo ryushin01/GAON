@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.14.2-0A0A0A)
+![version](https://img.shields.io/badge/version-1.15.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -63,8 +63,8 @@
 **[운영 어드민 데모](https://ryushin01.github.io/GAON/admin/)** — 음악 카탈로그·TOP 100·사용자 보관함 동기화·재생·좋아요 지표를 관리하는 웹 화면입니다(`admin/`).
 
 - **들어가는 방법:** 첫 화면의 **「관리자로 둘러보기」** 를 누릅니다. 로그인 없이 데모 관리자로 들어갑니다.
-- **되는 것:** 대시보드(곡·앨범·가수 수, 사용자·동기화, 좋아요·재생 지표), 카탈로그 목록·검색·추가·수정·숨김(가수·앨범·곡·가사·FLAC 파일 정보), 곡 폼에서 FLAC 파일을 골라 태그·음질·길이·크기로 칸 채우기(장르는 기존 장르에서 고르거나 직접 입력), TOP 100 순서 바꾸기·넣기·빼기, 사용자별 보관함 동기화 상태, 바뀐 점 요약과 게시, 게시한 `catalog.json` 내려받기, 화면 위 「데모 데이터 초기화」. 인터넷이 끊겨도 앱에 든 시드 데이터와 글꼴로 모두 뜹니다.
-- **안 되는 것(데모):** 고친 내용은 이 브라우저(localStorage)에만 남고 앱에는 반영되지 않습니다. 사용자 24명과 지표는 가상 데이터이고, 실제 로그인·DB에는 닿지 않습니다. 운영 모드(Supabase 인증·관리자 역할)는 [개발 가이드](docs/DEVELOPMENT.md#운영-어드민)에 있습니다.
+- **되는 것:** 대시보드(곡·앨범·가수 수, 사용자·동기화, 좋아요·재생 지표), 카탈로그 목록·검색·추가·수정·숨김(가수·앨범·곡·가사·FLAC 파일 정보), 곡 폼에서 FLAC 파일을 골라 들어 보고 태그·음질·길이·크기로 칸 채우기(장르는 기존 장르에서 고르거나 직접 입력), TOP 100 순서 바꾸기·넣기·빼기, 사용자별 보관함 동기화 상태, 바뀐 점 요약과 게시, 게시한 `catalog.json` 내려받기, 화면 위 「데모 데이터 초기화」. 인터넷이 끊겨도 앱에 든 시드 데이터와 글꼴로 모두 뜹니다.
+- **안 되는 것(데모):** 고친 내용은 이 브라우저(localStorage)에만 남고 앱에는 반영되지 않습니다. 고른 음원 파일은 저장하지 않습니다(`pnpm admin:local`로 띄운 어드민은 이 기기에만 저장). 사용자 24명과 지표는 가상 데이터이고, 실제 로그인·DB에는 닿지 않습니다. 운영 모드(Supabase 인증·관리자 역할)는 [개발 가이드](docs/DEVELOPMENT.md#운영-어드민)에 있습니다.
 - 디자인은 [singularitygroup.nl](https://singularitygroup.nl/en/)의 레이아웃·글꼴 구성·색·모션을 옮겼습니다(사용 허락을 받음). 입장 화면의 블랙홀은 그 사이트의 블랙홀 렌더링 코드(three.js, 저작권자 허락을 받아 사용)를 그대로 씁니다(`admin/vendor/singularity`, 입장 화면에서만 따로 받고, WebGL2가 없거나 소프트웨어 렌더링·동작 줄이기면 같은 장면의 정지 이미지). 별·일식은 CSS·SVG로 직접 그렸습니다.
 
 | 입장                                                                                                          | 대시보드                                                                                                                 |
@@ -75,9 +75,9 @@
 | 사용자                                                                                                        | 게시                                                                                                                     |
 | ![사용자·최근 동기화·동기화 지연·동기화 안 함 숫자 칸과 사용자 목록이 있는 화면](docs/images/admin-users.jpg) | ![곡·앨범·가수·TOP 100의 바뀐 점 요약과 게시·catalog.json 내려받기 단추가 있는 게시 화면](docs/images/admin-publish.jpg) |
 
-| 곡 추가 (FLAC 파일에서 읽기) |
+| 곡 추가 (음원 파일) |
 | --- |
-| ![FLAC 파일을 골라 곡 ID·제목·트랙 번호·가수·장르가 채워진 어드민 곡 추가 창](docs/images/admin-track-flac.jpg) |
+| ![FLAC 파일을 골라 듣기·고른 파일 취소 단추가 나오고 곡 ID·제목·트랙 번호·가수·장르가 채워진 어드민 곡 추가 창](docs/images/admin-track-flac.jpg) |
 
 | 모바일 입장                                                                                     | 모바일 카탈로그                                                                                          |
 | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -168,7 +168,7 @@ pnpm web                                          # 또는 pnpm ios, pnpm androi
 | `pnpm test:desktop`                                           | 설치본 실행 검사, 네트워크 없이 실행하는 검사 포함 (`GAON_EXECUTABLE` 필요)                                                                                                                                     |
 | `pnpm screenshots`                                            | README 화면 다시 찍기 (가상 음원 생성과 `build:web`·`build:admin:demo` 뒤, 앱 13장과 어드민 9장). 기본 포트가 쓰이고 있으면 멈추며 `SCREENSHOT_WEB_PORT`·`SCREENSHOT_MEDIA_PORT`·`SCREENSHOT_ADMIN_PORT`로 바꿈 |
 | `pnpm storybook`                                              | Storybook (`http://localhost:6006`)                                                                                                                                                                             |
-| `pnpm admin` / `build:admin:demo` / `test:admin` | 운영 어드민 개발 서버(데모 모드) / 공개 데모 빌드(`dist-admin/`) / 데모 빌드 E2E |
+| `pnpm admin` / `admin:local` / `build:admin:demo` / `test:admin` | 운영 어드민 개발 서버(데모 모드) / 고른 음원을 이 기기에 저장하는 개발 서버 / 공개 데모 빌드(`dist-admin/`) / 데모 빌드 E2E |
 | `pnpm lint:css` / `pnpm fonts` | 어드민 CSS 검사(Stylelint) / 화면 글자가 바뀌었을 때 한글 웹 폰트 다시 만들기 |
 
 ## 프로젝트 구조

@@ -40,6 +40,10 @@ describe('FLAC 메타데이터 → 곡 폼', () => {
     expect(fields).toEqual({ title: '새벽 산책', durationSec: '201.33', sampleRate: '96000', bitDepth: '24', channels: '2', fileSize: '10' });
   });
 
+  it('수정할 때는 음원 경로를 바꾸지 않아, 게시해도 공개 음원을 계속 가리킵니다', () => {
+    expect(flacToFields({ name: 'other.flac', size: 10 }, info, albums, false)).not.toHaveProperty('audioPath');
+  });
+
   it('카탈로그가 받지 않는 음질이면 까닭을 알려 줍니다', () => {
     expect(unsupportedQuality(info)).toBeNull();
     expect(unsupportedQuality({ ...info, sampleRate: 384000, bitDepth: 32 })).toMatch(/32bit\/384kHz/);

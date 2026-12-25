@@ -55,10 +55,11 @@ CD 라벨(`disc/*.webp`)은 `scripts/disc_labels.py`가 실제 CD 구조(테두�
 `admin/`은 음악 카탈로그·TOP 100·사용자 보관함 동기화·재생·좋아요 지표를 관리하는 웹 앱입니다. 앱(Expo)과 따로 Vite + React DOM으로 빌드하고, 같은 패키지(`package.json`)의 React·TanStack Query·Zustand·Supabase·zod를 씁니다. 층은 표준 FSD 이름(`app`·`pages`·`widgets`·`features`·`entities`·`shared`)이고 `pnpm lint:fsd`가 `admin/src`도 검사합니다.
 
 ```bash
-pnpm admin                 # 개발 서버(데모 모드)
+pnpm admin                 # 개발 서버(공개 데모와 같은 모드, 음원은 저장하지 않음)
+pnpm admin:local           # 개발 서버(고른 음원을 이 기기에 저장, http://localhost:5174)
 pnpm build:admin           # 일반 빌드. Supabase 키가 없으면 데모 모드로 빌드됨
 pnpm build:admin:demo      # 공개 데모 빌드(/GAON/admin/, dist-admin/)
-pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, 인터넷 차단)
+pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, 인터넷 차단)와 음원 저장 E2E(admin-local)
 ```
 
 ### 데모 모드와 운영 모드
@@ -71,12 +72,16 @@ pnpm test:admin            # 데모 빌드 E2E(넓은 화면·휴대폰, axe, �
 
 화면 코드는 `shared/api/repository.ts`의 같은 창구만 쓰고, 데모(`demoRepository.ts`)와 Supabase(`supabaseRepository.ts`, 데모가 아닐 때만 따로 받는 묶음) 구현이 갈아 끼워집니다. 바깥에서 온 값(localStorage, DB 응답, 폼)은 모두 zod로 검사합니다. 인터넷이 없어도 글꼴(Cormorant·Jost·고운바탕·함렛)과 앨범 아트가 어드민 빌드에 들어 있어 내용과 함께 뜹니다.
 
-### 곡 폼의 FLAC 읽기
+### 곡 폼의 음원 파일
 
-카탈로그의 `곡 추가`·`수정` 창 맨 위 「FLAC 파일에서 읽기」에서 `.flac`을 고르면, 앱과 같은 파서(`admin/src/shared/lib/flac.ts`가 `src/shared/lib/flac`을 다시 내보냄)로 메타데이터를 읽어 곡 ID(추가할 때만, 파일 이름에서)·제목·가수·장르·트랙 번호·앨범(같은 이름이 있을 때)·음원 경로·길이·샘플레이트·비트 깊이·채널·파일 크기를 채웁니다(`pages/catalog/model/flacFields.ts`). 운영자가 확인하고 장르 등을 고친 뒤 저장합니다. 장르 칸은 기존 장르를 `datalist`로 보여 줍니다.
+카탈로그의 `곡 추가`·`수정` 창 맨 위 「음원 파일(FLAC)」에서 `.flac`을 고르면, 앱과 같은 파서(`admin/src/shared/lib/flac.ts`가 `src/shared/lib/flac`을 다시 내보냄)로 메타데이터를 읽어 곡 ID(추가할 때만, 파일 이름에서)·제목·가수·장르·트랙 번호·앨범(같은 이름이 있을 때)·음원 경로(추가할 때만)·길이·샘플레이트·비트 깊이·채널·파일 크기를 채웁니다(`pages/catalog/model/flacFields.ts`). 운영자가 확인하고 장르 등을 고친 뒤 저장합니다. 장르 칸은 기존 장르를 `datalist`로 보여 줍니다.
 
 - FLAC이 아니거나 카탈로그가 받지 않는 음질(16·24bit, 44.1~192kHz 밖)이면 칸을 건드리지 않고 파일 칸에 오류를 이어 알립니다.
-- 파일 자체는 어디에도 올리지 않습니다. 음원은 아래 구조대로 공개 미디어에 있어야 반영되므로, 어드민에서 음원까지 올리려면 저장소(Supabase Storage 등)와 배포 흐름을 새로 정해야 합니다(대표 결정 필요, 미구현).
+- **이 기기에만 저장(2026-12-25 대표 결정):** 저장을 누르면 곡 정보를 저장한 뒤 파일을 이 브라우저의 IndexedDB에 둡니다(`shared/lib/localAudio.ts`, 앱의 `localStorage.web.ts`를 그대로 씀). 목록과 창에서 `듣기`, 다른 파일로 바꾸기, `음원 빼기`(저장을 눌러야 지움)가 됩니다. 파일을 서버로 보내는 코드는 없습니다.
+- **어디서 저장되나:** `ADMIN_DEMO=1`이 아닌 어드민(`pnpm admin:local`, 운영 빌드)만 저장합니다(`KEEP_AUDIO`). 공개 데모는 읽고 들어 보는 데까지만 하고 저장하지 않는다고 알립니다. 브라우저 저장소는 주소와 포트마다 따로라 `admin:local`은 포트를 고정합니다.
+- **앱과 겹치지 않게:** 어드민과 앱 웹이 같은 주소에 있으면 저장소도 하나라, 열쇠에 `admin:`을 붙여 앱이 저장한 곡을 덮거나 지우지 않습니다. 앱은 이 음원을 듣지 않습니다. 앱에서 들으려면 PC 앱의 음악 폴더에 넣습니다.
+- **한도와 오류:** 500MB까지 받습니다. 남은 공간이 모자라면 곡 정보만 저장하고 창을 열어 둔 채 파일 칸에 알리며, 전에 있던 음원은 남습니다.
+- **게시:** 게시본에는 파일이 들어가지 않습니다. 이 기기에만 음원이 있는 곡을 게시 단추 앞에서 알리고, 수정할 때는 음원 경로를 바꾸지 않아 이미 공개된 음원을 계속 가리킵니다.
 
 ### 카탈로그 반영 구조
 

@@ -162,7 +162,7 @@ test.describe('운영 어드민', () => {
     // 곡 추가 창에서 FLAC 픽스처를 골라 메타데이터로 칸이 채워진 모습을 찍습니다.
     await page.getByRole('button', { name: '곡 추가' }).click();
     const trackForm = page.getByRole('dialog', { name: '곡 추가' });
-    await trackForm.getByLabel('FLAC 파일에서 읽기').setInputFiles('e2e/fixtures/local-tagged.flac');
+    await trackForm.getByLabel('음원 파일(FLAC)').setInputFiles('e2e/fixtures/local-tagged.flac');
     await expect(trackForm.getByLabel('곡 제목')).toHaveValue('새벽 산책');
     await shootAdmin(page, 'admin-track-flac');
 

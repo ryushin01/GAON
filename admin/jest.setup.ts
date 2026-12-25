@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
 import { TextDecoder, TextEncoder } from 'node:util';
 
 // 테스트는 공개 데모 모드(ADMIN_DEMO=1) 빌드와 같게 돌립니다.
 process.env.GAON_ADMIN_DEMO = '1';
+
+// 화면을 처음 쓸 때 받아(React.lazy) 변환하느라, 컴퓨터가 바쁘면 기본 1초로는 모자랍니다. 나타나면 바로 넘어가므로 느려지지 않습니다.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom에 없는 브라우저 기능을 채웁니다. 배포 스크립트 검사처럼 node 환경에서 도는 파일에는 window가 없습니다.
 const browser = typeof window !== 'undefined';
