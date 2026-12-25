@@ -17,6 +17,7 @@
 - `admin/vendor/singularity`는 singularitygroup.nl의 블랙홀 렌더링 코드(저작권자 허락, 압축 원본)라 고치지 않고 ESLint에서 뺍니다(NOTICE.md). 어드민 입장 화면이 iframe(`admin/universe.html`)으로만 부르고, 감싸는 쪽(`shared/ui/Cosmos.tsx`)은 strict를 지킵니다.
 - `ios/`·`android/`는 `expo prebuild`로 만드는 폴더라 커밋하지 않습니다. 네이티브 설정은 `app.json`에서 바꿉니다.
 - 재생 엔진은 `features/player/model/engine.ts`입니다. 큐를 바꾸는 작업은 `serial` 줄을 거치게 합니다.
+- 내 FLAC 등록은 `features/import-local`(파일 고르기 → `shared/lib/flac` 파서 → 곡 정보 창 → 기기 저장)이고, 어드민 곡 폼도 같은 파서를 씁니다(`docs/DEVELOPMENT.md#내-flac-등록`).
 
 ## 3. 설치·개발 명령
 
@@ -100,7 +101,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 - **버전: Semantic Versioning(주.부.수).** 호환이 깨지면 주, 기능은 부, 수정·작은 개선은 수를 올립니다.
   - 버전은 `package.json`과 `app.json`의 `version`, README 버전 배지에서 함께 맞춥니다(태그와 다르면 `desktop.yml`이 멈춤).
 - **변경 기록: Keep a Changelog를 기준으로 하되 실제 형식을 따릅니다.**
-  - 표준과 다른 점: `CHANGELOG.md`는 `## 1.0.2 - 2026-11-20` 제목 아래 목록 하나로 적고 추가·변경·수정·제거로 나누지 않습니다. `[Unreleased]`는 쓰지 않고 버전을 올리는 PR에서 바로 그 버전 절을 더합니다. (`docs/ci-deploy.md`는 제목에 Release 링크를 넣는 형식을 적어 두었지만 실제 기록은 링크 없이 씁니다.)
+  - 표준과 다른 점: `CHANGELOG.md`는 `## 1.0.2 - 2026-11-20` 제목 아래 목록 하나로 적고 추가·변경·수정·제거로 나누지 않습니다. `[Unreleased]`는 쓰지 않고 버전을 올리는 PR에서 바로 그 버전 절을 더합니다.
 - 병합은 squash(`제목 (#번호)`)이고 병합한 브랜치는 저장소 설정이 지웁니다. CI가 통과하면 바로 병합하고 CodeRabbit 리뷰는 기다리지 않습니다.
 
 ## 7. 배포·릴리스

@@ -88,13 +88,13 @@ GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연
 
 ## 2. Supabase 표와 함수
 
-선택 기능(로그인, 보관함 동기화, 운영 어드민)에서만 씁니다. 키가 없는 빌드(공개 데모)는 이 절의 어느 것도 부르지 않습니다. 정의는 `supabase/migrations/`에 있고 운영 DB에는 SQL Editor로 직접 적용합니다([개발 가이드](DEVELOPMENT.md#운영-supabase에-적용하기)). 모든 표에 RLS가 켜져 있습니다.
+선택 기능(로그인, 보관함 동기화, 운영 어드민)에서만 씁니다. 키가 없는 빌드(공개 데모)는 이 절의 어느 것도 부르지 않습니다. 정의는 `supabase/migrations/`에 있고 운영 DB에는 `supabase-migrate.yml`이나 SQL Editor로 적용합니다([개발 가이드](DEVELOPMENT.md#운영-supabase에-적용하기)). 모든 표에 RLS가 켜져 있습니다.
 
 ### 표
 
 | 표 | 내용 | 읽기 | 쓰기 |
 | --- | --- | --- | --- |
-| `libraries` | 사용자마다 보관함 한 줄(`user_id`, `data` jsonb 256KB 미만, `updated_at`) | 본인 | 본인 |
+| `libraries` | 사용자마다 보관함 한 줄(`user_id`, `data` jsonb 256KB 미만, `updated_at`) | 본인 | 본인. 앱은 읽은 때의 `updated_at`이 그대로일 때만 고쳐 다른 기기의 저장을 덮지 않음([로그인](auth.md)) |
 | `admins` | 관리자 계정 목록(`user_id`) | 없음(함수로만 확인) | SQL Editor에서만 |
 | `catalog_items` | 편집 중인 카탈로그 항목(`kind` artist·album·track, `id`, `data` jsonb, `hidden`, `sort`) | 관리자 | 관리자 |
 | `chart_entries` | TOP 100(`rank` 1~100, `track_id`) | 관리자 | 함수 `admin_save_chart`로만 |
