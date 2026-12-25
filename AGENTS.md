@@ -72,6 +72,7 @@ pnpm test:visual     # 시각 회귀(웹·어드민 넓은 화면·휴대폰, St
 - `pnpm test`의 두 테스트(SEO 그림, 데모 커버 색)는 Python(numpy·soundfile·pillow)이 필요합니다. 없으면 그 둘만 실패합니다(`docs/DEVELOPMENT.md#자주-겪는-문제`).
 - CI의 `native-windows` 작업은 Windows에서 재생기를 컴파일·검사합니다. 재생기 코드가 바뀐 PR에서는 `오디오 장치 검사`(`audio-device.yml`, Windows 가상 장치 VB-CABLE)도 돕니다.
 - 그 밖: `pnpm test:desktop`(설치본 실행 검사, `GAON_EXECUTABLE` 필요), `pnpm test:native:device`(실제 출력 장치, 소리가 남), `pnpm fonts`(화면 글자가 바뀌면 다시 실행, 빠진 글자는 단위 테스트가 잡음), `pnpm screenshots`.
+- 화면 흐름·문구를 바꾸면 `e2e/desktop.spec.ts`도 맞춥니다. 이 검사는 PR CI가 아니라 태그의 `desktop.yml`에서만 돌아, 어긋나면 Release가 멈춥니다(1.13.0).
 - 새 화면은 `e2e/app.spec.ts`의 axe 검사 목록과 `e2e/offline.spec.ts`의 `SCREENS`에 더합니다. 포트폴리오라 외부(공개 미디어·Supabase·GitHub API)가 끊겨도 화면이 비거나 깨지면 안 됩니다.
 - 앱에 든 정적 파일(`public/`)은 `/fonts/…`처럼 루트 경로로 부르지 않고 `webAssetPath('fonts/…')`(`shared/config`)로 부릅니다. Pages는 `/GAON` 아래라 루트 경로는 404입니다.
 - **Testing Library 원칙:** 구현 세부가 아니라 사용자가 보는 동작을 검사하고, 요소는 역할·이름(`getByRole`)으로 찾습니다. 단위·컴포넌트는 Jest(`jest-expo`) + `@testing-library/react-native`, 화면 흐름은 Playwright E2E(웹 빌드·PC 설치본), 접근성은 axe(`@axe-core/playwright`)로 검사합니다. 버그를 고치면 고치기 전에 실패하는 테스트를 함께 넣습니다.
