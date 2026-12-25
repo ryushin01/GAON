@@ -16,6 +16,16 @@ import { decideSync, mergeLibraries, parseSnapshot, type LibrarySnapshot, type S
 const PUSH_DELAY_MS = 1500;
 /** 최근 재생만 바뀌었으면 곡이 넘어갈 때마다 올리지 않고 더 오래 모읍니다. */
 const RECENT_PUSH_DELAY_MS = 30_000;
+/** 다른 기기가 먼저 저장해 거절되면 다시 받아 합쳐 올리기를 이만큼 되풀이합니다. */
+const CONFLICT_RETRIES = 3;
+
+/** 읽은 뒤에 다른 기기가 서버 보관함을 바꿔, 덮어쓰지 않고 거절된 저장입니다. */
+class ConflictError extends Error {
+  constructor() {
+    super('다른 기기와 동시에 저장했습니다. 잠시 뒤 다시 맞춥니다.');
+    this.name = 'ConflictError';
+  }
+}
 
 /** 이 기기가 어느 계정과 언제 맞췄는지 기억합니다. 앱을 다시 켜도 남도록 저장합니다. */
 const useSyncMeta = create<SyncMeta>()(
@@ -51,7 +61,8 @@ function apply(next: LibrarySnapshot) {
 // 서버 저장소의 공통 모양입니다. Supabase와 Gist가 같은 두 함수(받기, 올리기)를 갖습니다.
 type Remote = {
   pull: () => Promise<{ data: unknown; updatedAt: string } | null>;
-  push: (data: LibrarySnapshot) => Promise<string>;
+  /** base는 방금 읽은 서버 보관함의 저장 시각입니다(없었으면 null). 그 뒤 서버가 바뀌었으면 ConflictError를 던집니다. */
+  push: (data: LibrarySnapshot, base: string | null) => Promise<string>;
 };
 
 /** 로그인 종류에 맞는 저장소입니다. 데모 로그인은 서버가 없어 null입니다. */
@@ -70,65 +81,104 @@ function remoteFor(session: AppSession): Remote | null {
         if (error) throw error;
         return row ? { data: row.data as unknown, updatedAt: row.updated_at as string } : null;
       },
-      push: async (data) => {
+      push: async (data, base) => {
         const client = await connect();
-        // upsert는 줄이 있으면 고치고 없으면 만듭니다. 저장한 시각을 돌려받습니다.
-        const { data: row, error } = await client.from('libraries').upsert({ user_id: session.userId, data }).select('updated_at').single();
+        if (base == null) {
+          // 줄이 없었으면 새로 만듭니다. 그 사이 다른 기기가 먼저 만들었으면 기본 키 중복(23505)이라 충돌로 봅니다.
+          const { data: row, error } = await client.from('libraries').insert({ user_id: session.userId, data }).select('updated_at').single();
+          if (error?.code === '23505') throw new ConflictError();
+          if (error) throw error;
+          return String(row.updated_at);
+        }
+        // 읽은 때의 저장 시각이 그대로일 때만 고칩니다(조건부 저장). 다른 기기가 먼저 저장했으면 고친 줄이 없어 충돌입니다.
+        const { data: rows, error } = await client.from('libraries').update({ data }).eq('user_id', session.userId).eq('updated_at', base).select('updated_at');
         if (error) throw error;
-        return row.updated_at as string;
+        if (!rows?.length) throw new ConflictError();
+        return String(rows[0].updated_at);
       },
     };
   }
   const token = session.kind === 'owner' ? getOwnerToken() : null;
+  // Gist API에는 조건부 저장이 없어 base를 쓰지 못합니다(소유자 한 사람만 쓰는 저장소).
   if (token) return { pull: () => readLibraryGist(token), push: (data) => writeLibraryGist(token, data) };
   return null;
 }
 
+/** 서버에 저장하는 로그인의 사용자 id입니다. 로그아웃했거나 데모 로그인이면 null입니다. */
+function syncUser(): string | null {
+  const session = useSessionStore.getState().session;
+  return session && session.kind !== 'demo' ? session.userId : null;
+}
+
 /** 서버에 저장하는 로그인인지입니다. */
 function canSync() {
-  const session = useSessionStore.getState().session;
-  return Boolean(session && session.kind !== 'demo');
+  return syncUser() !== null;
 }
 
-/** 올리는 사이에 이 기기가 또 바뀌었으면 바뀐 표시를 남겨 다시 올립니다. */
-async function push(remote: Remote, userId: string, data: LibrarySnapshot, version: number) {
-  const syncedAt = await remote.push(data);
-  useSyncMeta.setState({ userId, syncedAt, dirty: localVersion !== version });
+/** 서버와 한 번 맞춥니다. 도중에 계정이 바뀌면(stale) 받은 결과를 이 기기에 넣지 않고 끝냅니다. */
+async function syncOnce(store: Remote, userId: string, stale: () => boolean) {
+  const startVersion = localVersion;
+  const row = await store.pull();
+  // 받는 사이에 로그아웃했거나 다른 계정으로 바꿨으면, 이 계정의 보관함을 지금 기기(다른 계정)에 섞지 않습니다.
+  if (stale()) return;
+  const remote = row ? parseSnapshot(row.data) : null;
+  // 서버 보관함을 읽지 못하면 덮어쓰지 않습니다. 새 버전 앱이 저장한 형식일 수 있습니다.
+  if (row && !remote) throw new Error('서버 보관함의 형식을 읽지 못했습니다. 앱을 최신 버전으로 업데이트해 주세요.');
+  const base = row?.updatedAt ?? null;
+  let action = decideSync(useSyncMeta.getState(), userId, base);
+  // 받아 오는 사이에 이 기기가 바뀌었으면 덮어쓰지 않고 합칩니다.
+  if (action === 'pull' && localVersion !== startVersion) action = 'merge';
+  /** 올린 뒤 맞춘 시각을 기억합니다. 올리는 사이에 이 기기가 또 바뀌었으면 바뀐 표시를 남겨 다시 올립니다. */
+  const push = async (data: LibrarySnapshot) => {
+    const version = localVersion;
+    const syncedAt = await store.push(data, base);
+    // 올리는 사이에 계정이 바뀌었으면 새 계정의 동기화 기록을 이전 계정 것으로 덮지 않습니다.
+    if (!stale()) useSyncMeta.setState({ userId, syncedAt, dirty: localVersion !== version });
+  };
+  if (action === 'push') await push(snapshot());
+  if (action === 'merge' && remote) {
+    const merged = mergeLibraries(snapshot(), remote);
+    apply(merged);
+    await push(merged);
+  }
+  if (action === 'pull' && remote && row) {
+    apply(remote);
+    useSyncMeta.setState({ userId, syncedAt: row.updatedAt, dirty: false });
+  }
 }
 
-// 진행 중인 동기화입니다. 겹쳐 실행하지 않도록 기억합니다.
+// 진행 중인 동기화와 그 동기화를 시작한 계정입니다. 겹쳐 실행하지 않도록 기억합니다.
 let running: Promise<void> | null = null;
+let runningUser: string | null = null;
 
 /** 서버와 이 기기의 보관함을 맞춥니다. 이미 맞추는 중이면 그 작업을 기다립니다. */
 export function syncNow(): Promise<void> {
+  // 이전 계정의 동기화가 아직 돌고 있으면 그 결과를 내 것으로 삼지 않고, 끝난 뒤 지금 계정으로 새로 맞춥니다.
+  if (running && runningUser !== syncUser()) return running.then(() => syncNow());
+  if (!running) runningUser = syncUser();
   // 진행 중인 것이 없을 때만 새로 시작합니다. `(async () => {…})()`는 만들자마자 실행하는 비동기 함수입니다.
   running ??= (async () => {
     const session = useSessionStore.getState().session;
     const store = session ? remoteFor(session) : null;
     if (!session || !store) return;
     const { userId } = session;
+    /** 시작한 뒤에 계정이 바뀌었는지입니다. 바뀌었으면 결과·상태·오류를 모두 버립니다. */
+    const stale = () => syncUser() !== userId;
     useSyncStatus.setState({ state: 'syncing', error: null });
     try {
-      const startVersion = localVersion;
-      const row = await store.pull();
-      const remote = row ? parseSnapshot(row.data) : null;
-      // 서버 보관함을 읽지 못하면 덮어쓰지 않습니다. 새 버전 앱이 저장한 형식일 수 있습니다.
-      if (row && !remote) throw new Error('서버 보관함의 형식을 읽지 못했습니다. 앱을 최신 버전으로 업데이트해 주세요.');
-      let action = decideSync(useSyncMeta.getState(), userId, row?.updatedAt ?? null);
-      // 받아 오는 사이에 이 기기가 바뀌었으면 덮어쓰지 않고 합칩니다.
-      if (action === 'pull' && localVersion !== startVersion) action = 'merge';
-      if (action === 'push') await push(store, userId, snapshot(), localVersion);
-      if (action === 'merge' && remote) {
-        const merged = mergeLibraries(snapshot(), remote);
-        apply(merged);
-        await push(store, userId, merged, localVersion);
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          await syncOnce(store, userId, stale);
+          break;
+        } catch (cause) {
+          if (!(cause instanceof ConflictError) || attempt >= CONFLICT_RETRIES || stale()) throw cause;
+          // 다른 기기가 먼저 저장했습니다. 바뀐 표시를 남겨, 다시 받은 서버 보관함을 덮어쓰지 않고 합치게 합니다.
+          useSyncMeta.setState({ dirty: true });
+        }
       }
-      if (action === 'pull' && remote && row) {
-        apply(remote);
-        useSyncMeta.setState({ userId, syncedAt: row.updatedAt, dirty: false });
-      }
-      useSyncStatus.setState({ state: 'synced', at: Date.now() });
+      if (!stale()) useSyncStatus.setState({ state: 'synced', at: Date.now() });
     } catch (cause) {
+      if (stale()) return;
       useSyncStatus.setState({ state: 'error', error: cause instanceof Error ? cause.message : '동기화하지 못했습니다.' });
     }
   })().finally(() => {
