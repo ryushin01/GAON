@@ -6,7 +6,8 @@ export function NotFoundPage() {
   return (
     <div className="page">
       <p className="eyebrow">404</p>
-      <h1 className="display">없는 화면입니다</h1>
+      {/* 다른 화면의 머리말과 제목 사이(page-hero의 gap)와 같은 간격입니다. */}
+      <h1 className="display" style={{ marginTop: 20 }}>없는 화면입니다</h1>
       <p className="lead" style={{ marginTop: 24 }}>
         주소를 확인하거나 대시보드로 돌아가세요.
       </p>

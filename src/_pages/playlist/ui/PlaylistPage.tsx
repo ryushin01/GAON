@@ -110,5 +110,5 @@ export function PlaylistPage() {
 const styles = StyleSheet.create((theme) => ({
   pane: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
   // 버튼이 줄 전체로 늘어나지 않고 왼쪽에 제 크기로 놓이게 합니다.
-  tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.sm },
+  tools: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm },
 }));

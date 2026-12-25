@@ -138,7 +138,8 @@ const styles = StyleSheet.create((theme) => ({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: theme.spacing.lg, backgroundColor: 'rgba(9, 9, 11, 0.7)' },
   sheet: { width: '100%', maxWidth: 420, maxHeight: '92%', gap: theme.spacing.md, padding: theme.spacing.lg, backgroundColor: theme.colors.panel, borderWidth: 1, borderColor: theme.colors.border },
   // 칸이 많아 작은 화면에서는 칸만 스크롤하고 제목과 버튼은 늘 보이게 둡니다.
-  scroll: { flexGrow: 0 },
+  // 아래 fields의 안쪽 여백만큼 밖으로 넓혀, 입력 칸이 제목·버튼과 같은 줄에 서게 합니다.
+  scroll: { flexGrow: 0, marginHorizontal: -theme.spacing.xs },
   // 안쪽 여백은 스크롤 영역 가장자리에서 입력 칸의 초점 테두리가 잘리지 않게 합니다.
   fields: { gap: theme.spacing.md, padding: theme.spacing.xs },
   field: { gap: theme.spacing.xs },

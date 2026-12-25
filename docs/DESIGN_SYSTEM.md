@@ -122,6 +122,7 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 ### 공용 UI (`admin/src/shared/ui`)
 
 - 입력 칸 `TextField`·`TextArea`·`SelectField`: 레이블·도움말·오류를 입력 칸과 잇습니다(`aria-describedby`, 오류가 있을 때만 `aria-invalid`). 폼을 보내는 흐름(검사 → 오류 표시 → 저장)은 `useFormAction`(React `useActionState`)이 맡아, 오류를 칸에 보여 주고 첫 오류 칸으로 초점을 옮기며 보내는 동안 단추를 잠급니다.
+- 고르기 칸의 화살표는 `.field select` 한 곳에서 그립니다. 오른쪽 여백은 글자 쪽 안쪽 여백(14px)과 같습니다. 새 `<select>`는 `.field` 안에 둡니다.
 - 대화상자 `Sheet`: 네이티브 `<dialog>`의 `showModal`(초점 가두기, Escape, 닫힌 뒤 초점 복귀).
 - 알림 `LiveRegion`과 `announce()`: 보이는 토스트와 화면 낭독기용 상태 영역.
 - 등장 효과 `Reveal`(0.9초 페이드업), 화면 사이 로딩 `PageLoading`.
