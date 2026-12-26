@@ -377,12 +377,12 @@ static void mac_close_hal(void) {
     g_macIoProc = NULL;
 }
 
-/* 내장 스피커(이어폰 단자 포함)인지 봅니다. */
-static ma_bool32 mac_is_builtin(AudioObjectID device) {
-    AudioObjectPropertyAddress a = mac_addr(kAudioDevicePropertyTransportType);
-    UInt32 transport = 0;
-    UInt32 size = sizeof(transport);
-    return AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &transport) == noErr && transport == kAudioDeviceTransportTypeBuiltIn;
+/* 내장 스피커인지 봅니다. 유선 이어폰 단자도 내장 장치지만 소리가 나가는 곳(data source)이 'hdpn'이라 구분됩니다. */
+static ma_bool32 mac_is_speaker(AudioObjectID device) {
+    AudioObjectPropertyAddress a = {kAudioDevicePropertyDataSource, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain};
+    UInt32 source = 0;
+    UInt32 size = sizeof(source);
+    return AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &source) == noErr && source == 'ispk';
 }
 
 /* 성공하면 NULL, 실패하면 이유를 돌려줍니다. 실패하면 장치를 쥐지 않습니다. */
@@ -392,7 +392,7 @@ static const char *mac_prepare(Float64 rate) {
     UInt32 size = sizeof(device);
     if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &size, &device) != noErr) return "default_device";
     /* 독점하면 macOS가 음량을 다루지 못해 음량 키가 듣지 않습니다. 내장 스피커는 어차피 자체 처리를 해 원본 그대로가 아니므로 쥐지 않습니다. */
-    if (mac_is_builtin(device)) return "builtin_output";
+    if (mac_is_speaker(device)) return "builtin_output";
     g_macDevice = device;
     if (g_macOriginalRate == 0) g_macOriginalRate = mac_current_rate(device);
     if (!mac_rate_available(device, rate)) return "rate_unsupported";

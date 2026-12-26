@@ -79,7 +79,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
       ],
       // 비트 퍼펙트가 아니면 출력 배지와 같은 까닭 글을 결과에 씁니다.
       verdict: output.bitPerfect ? 'bitPerfect' : 'converted',
-      summary: output.reason === 'builtin_output' ? '내장 스피커는 자체 처리를 해 독점하지 않습니다. 외장 DAC를 연결하면 원본 그대로 보냅니다.' : output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
+      summary: output.reason === 'builtin_output' ? '내장 스피커는 자체 처리를 해 독점하지 않습니다. 유선 이어폰이나 외장 DAC를 연결하면 원본 그대로 보냅니다.' : output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
     };
   }
 

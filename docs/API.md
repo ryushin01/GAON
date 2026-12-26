@@ -129,6 +129,7 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 | `next(name \| null)` | `audio:next` | 캐시 파일 이름이나 폴더 곡 id 모양인지 | 이어 재생할 다음 곡을 알림(갭리스), null이면 지움 |
 | `play()` · `pause()` · `stop()` | `audio:command` | 세 명령 중 하나인지 | 재생기에 명령 |
 | `seek(seconds)` | `audio:seek` | 유한한 숫자인지 | 위치 이동 |
+| `volume(gain)` | `audio:volume` | 0~1의 숫자인지 | 소리의 배율. 1이면 샘플을 바꾸지 않음 |
 | `onEvent(listener)` → 해제 함수 | `audio:event`(메인 → 화면) | - | 재생기 이벤트를 받음 |
 
 재생기 이벤트(`event` 값): `output`(실제 출력 형식과 비트 퍼펙트 여부), `status`(재생 중·위치·길이), `advanced`(다음 곡으로 이어 넘어감), `ended`, `ready`, `loaded`, `stopped`, `error`. 타입은 `src/features/player/model/nativePlaylist.ts`의 `HelperEvent`입니다.
