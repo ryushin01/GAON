@@ -78,13 +78,13 @@ const endedEarly = before.some((e) => e.event === 'ended');
 const failures = [];
 if (!loaded) failures.push('첫 곡을 불러오지 못함');
 if (!output) failures.push('출력 장치를 열지 못함');
-if (output && process.env.REQUIRE_EXCLUSIVE === '1' && !(output.exclusive && output.bitPerfect)) failures.push('독점(비트 퍼펙트) 출력이 아님');
+if (output && process.env.REQUIRE_EXCLUSIVE === '1' && !(process.platform === 'darwin' ? output.bitPerfect : output.exclusive && output.bitPerfect)) failures.push('독점(비트 퍼펙트) 출력이 아님');
 if (advanced?.file !== basename(second)) failures.push(`다음 곡으로 이어 넘어가지 않음: ${JSON.stringify(advanced ?? null)}`);
 if (endedEarly) failures.push('이어 붙일 곡이 있는데 끝났다고 알림');
 if (third) {
   if (!switched) failures.push('다른 형식 곡에서 출력 장치를 다시 열지 못함');
   else if (switched.deviceRate !== thirdLoaded?.rate) failures.push(`다른 형식 곡의 샘플레이트로 열리지 않음: ${JSON.stringify(switched)}`);
-  else if (process.env.REQUIRE_EXCLUSIVE === '1' && !(switched.exclusive && switched.bitPerfect)) failures.push('다른 형식 곡에서 독점(비트 퍼펙트) 출력이 아님');
+  else if (process.env.REQUIRE_EXCLUSIVE === '1' && !(process.platform === 'darwin' ? switched.bitPerfect : switched.exclusive && switched.bitPerfect)) failures.push('다른 형식 곡에서 독점(비트 퍼펙트) 출력이 아님');
 }
 if (result === 'timeout' || result.code !== 0) failures.push(`재생기 종료: ${JSON.stringify(result)}`);
 

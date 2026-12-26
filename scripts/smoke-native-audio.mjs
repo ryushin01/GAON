@@ -66,7 +66,8 @@ if (process.env.SMOKE_SKIP_REAL !== '1') {
   const output = real.events.find((e) => e.event === 'output');
   if (!names.includes('ready') || !names.includes('loaded')) failures.push('시작 이벤트 없음');
   if (!output && !real.events.some((e) => e.event === 'error')) failures.push('출력 상태도 오류도 보고하지 않음');
-  if (output?.bitPerfect && !output.exclusive) failures.push('독점이 아닌데 비트 퍼펙트로 보고함');
+  // macOS는 음량 키가 듣게 장치를 쥐지 않고도 그대로 보냅니다(main.c의 mac_prepare).
+  if (output?.bitPerfect && !output.exclusive && process.platform !== 'darwin') failures.push('독점이 아닌데 비트 퍼펙트로 보고함');
   if (output?.bitPerfect && output.deviceRate !== output.fileRate) failures.push('샘플레이트가 다른데 비트 퍼펙트로 보고함');
 }
 

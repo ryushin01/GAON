@@ -18,7 +18,7 @@ export function outputLabel(output: OutputInfo): string {
     exclusive_unavailable: '독점 모드를 쓸 수 없어 공유 모드로 재생 중',
     rate_converted: `장치 형식이 ${device}라 ${file}를 변환 중`,
     format_truncated: `장치가 ${output.fileBits}bit를 그대로 받지 못해 변환 중`,
-    builtin_output: '내장 스피커 · Mac 음량 키로 조절',
+    builtin_output: `내장 스피커 · ${device}로 그대로 보냄`,
     volume: '음량 조절 중 · 100%면 비트 퍼펙트',
     simulated: '시험 출력',
   };
@@ -79,7 +79,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
       ],
       // 비트 퍼펙트가 아니면 출력 배지와 같은 까닭 글을 결과에 씁니다.
       verdict: output.bitPerfect ? 'bitPerfect' : 'converted',
-      summary: output.reason === 'builtin_output' ? '내장 스피커는 자체 처리를 해 독점하지 않습니다. 유선 이어폰이나 외장 DAC를 연결하면 원본 그대로 보냅니다.' : output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
+      summary: output.reason === 'builtin_output' ? '샘플은 그대로 보내지만 스피커가 소리를 스스로 가공합니다. 유선 이어폰이나 외장 DAC로 들으면 원본 그대로입니다.' : output.bitPerfect ? `원본 샘플이 바뀌지 않고 장치에 닿습니다.${output.exclusive ? '' : ' 다른 앱이 소리를 내면 함께 섞입니다.'}` : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
     };
   }
 
@@ -95,7 +95,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
     verdict: 'unverified',
     // PC 앱이면 같은 앱의 설정을, 그 밖에는 PC 앱을 안내합니다.
     summary: env.desktop
-      ? '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. 설정의 오디오 출력에서 「비트 퍼펙트 (독점)」을 고르면 원본 그대로 보냅니다.'
-      : '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. PC 앱의 「비트 퍼펙트 (독점)」 출력에서 원본 그대로 들을 수 있습니다.',
+      ? '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. 설정의 오디오 출력에서 「비트 퍼펙트」을 고르면 원본 그대로 보냅니다.'
+      : '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. PC 앱의 「비트 퍼펙트」 출력에서 원본 그대로 들을 수 있습니다.',
   };
 }

@@ -143,11 +143,11 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 
 ### 비트 퍼펙트 출력 (PC 앱)
 
-설정의 **비트 퍼펙트 (독점)** 를 켜면 `native/gaon-audio` 재생기가 Chromium 대신 소리를 냅니다. Electron 메인 프로세스가 재생기를 실행하고 `electron/preload.cjs`로 화면과 잇습니다.
+설정의 **비트 퍼펙트** 를 켜면 `native/gaon-audio` 재생기가 Chromium 대신 소리를 냅니다. Electron 메인 프로세스가 재생기를 실행하고 `electron/preload.cjs`로 화면과 잇습니다.
 
 | 운영체제 | 방식 |
 |---|---|
-| macOS | 내장 스피커(data source `ispk`)는 음량 키가 듣게 독점하지 않고 공유로 엽니다(1.18.0). 그 밖에는 기본 출력 장치를 hog 모드로 쥐고, 샘플레이트를 곡에 맞춘 뒤 Core Audio HAL에 직접 씁니다. 멈추거나 끝나면 원래 샘플레이트로 되돌립니다. |
+| macOS | 기본 출력 장치의 샘플레이트를 곡에 맞춘 뒤 Core Audio HAL에 직접 씁니다. 음량을 바꿀 수 있는 장치는 음량 키가 듣게 쥐지 않고(1.18.0, 다른 앱의 소리가 섞일 수 있음), 음량 조절이 없는 장치만 hog 모드로 쥡니다. 내장 스피커(data source `ispk`)는 스스로 가공하므로 비트 퍼펙트로 표시하지 않습니다. 멈추거나 끝나면 원래 샘플레이트로 되돌립니다. |
 | Windows | 곡의 샘플레이트와 비트 수로 WASAPI 독점 모드를 직접 엽니다(`native/gaon-audio/wasapi.inc.h`). miniaudio는 장치의 기본 형식으로만 열기 때문에 쓰지 않습니다. 장치가 형식을 받지 않거나 독점이 꺼져 있으면 공유 모드로 재생하고 이유를 표시합니다. |
 
 재생기는 조건이 모두 맞을 때만 `bitPerfect: true`를 보고하고, 플레이어 화면은 그 값을 그대로 보여 줍니다. 장치가 샘플레이트를 지원하지 않거나 다른 앱이 쥐고 있으면 공유 모드로 재생하고 이유를 표시합니다.
@@ -159,7 +159,7 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 | 재생기 스레드 | `pnpm test:native:smoke <FLAC> <다음 FLAC>`: 실제 출력이 없어도 충돌하지 않는지, 시험 출력에서 다음 곡으로 넘어가기(advanced), 이어 붙인 곡 버리기, 멈춤 알림(stopped) 확인 | CI에서 Windows, Linux |
 | 앱 동작 | `pnpm test:desktop`: 시험 출력(`GAON_AUDIO_BACKEND=null`)으로 재생, 위치 이동, 다음 곡, 같은 앨범 곡 이어 재생(갭리스), 로컬 FLAC 확인 | CI에서 macOS, Windows |
 | 실제 출력 | `pnpm test:native:device <FLAC> <다음 FLAC> [다른 형식 FLAC]`: 실제 출력 장치에서 독점·비트 퍼펙트로 열리는지, 같은 형식 곡이 끝남 알림 없이 이어 넘어가는지(갭리스), 다른 형식 곡에서 장치를 그 형식으로 다시 여는지, 버퍼 부족 횟수(위치 이동 직후와 이어 넘어가기를 나눠 셈). 소리가 남 | macOS 수동(MacBook Pro 스피커), Windows 가상 장치 CI(`오디오 장치 검사`) |
-| 실제 장치 | MacBook Pro 스피커에서 곡별 샘플레이트 전환, 독점, 갭리스, 복원 확인(1.17까지. 1.18.0부터 내장 스피커는 독점하지 않아 외장 장치로 봐야 함) | macOS 수동 |
+| 실제 장치 | MacBook Pro 스피커에서 곡별 샘플레이트 전환, 독점, 갭리스, 복원 확인(독점은 1.17까지, 1.18.0부터는 쥐지 않고 직접 보내는 것과 재생 중 음량 바꾸기를 확인) | macOS 수동 |
 
 알아 둘 점:
 

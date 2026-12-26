@@ -157,8 +157,8 @@ test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생
   let win = await app.firstWindow();
   await expect(win.getByRole('heading', { name: '빛 (The Light)', level: 2 })).toBeVisible({ timeout: 30_000 });
   await win.getByRole('link', { name: '설정', exact: true }).click();
-  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
-  await expect(win.getByRole('button', { name: '비트 퍼펙트 (독점)' })).toHaveAttribute('aria-pressed', 'true');
+  await win.getByRole('button', { name: '비트 퍼펙트' }).click();
+  await expect(win.getByRole('button', { name: '비트 퍼펙트' })).toHaveAttribute('aria-pressed', 'true');
 
   await win.getByRole('link', { name: 'TOP 100', exact: true }).click();
   await win.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
@@ -220,7 +220,7 @@ test('독점 출력을 켜면 재생기로 스트리밍과 로컬 FLAC을 재생
   win = await app.firstWindow();
   await expect(win.getByRole('heading', { name: '빛 (The Light)', level: 2 })).toBeVisible({ timeout: 30_000 });
   await win.getByRole('link', { name: '설정', exact: true }).click();
-  await expect(win.getByRole('button', { name: '비트 퍼펙트 (독점)' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(win.getByRole('button', { name: '비트 퍼펙트' })).toHaveAttribute('aria-pressed', 'true');
   await app.close();
 });
 
@@ -234,7 +234,7 @@ test('비트 퍼펙트 재생기는 같은 형식의 다음 곡을 끊김 없이
   const win = await app.firstWindow();
   await expect(win.getByRole('heading', { name: '빛 (The Light)', level: 2 })).toBeVisible({ timeout: 30_000 });
   await win.getByRole('link', { name: '설정', exact: true }).click();
-  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await win.getByRole('button', { name: '비트 퍼펙트' }).click();
   // 재생기가 보내는 이벤트를 모읍니다. 이어 붙이면 ended 없이 advanced가 옵니다.
   await win.evaluate(() => {
     const w = window as unknown as { gaonAudio: { onEvent: (listener: (event: { event: string }) => void) => void }; gaonEvents: string[] };
@@ -297,7 +297,7 @@ test('인터넷이 없어도 PC 앱이 데모 카탈로그로 열리고 앱에 �
 
   // 비트 퍼펙트 재생기도 앱에 든 곡을 받아 재생합니다.
   await win.getByRole('link', { name: '설정', exact: true }).click();
-  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await win.getByRole('button', { name: '비트 퍼펙트' }).click();
   await win.getByRole('link', { name: '검색', exact: true }).click();
   await win.getByRole('searchbox').fill('빛');
   await win.getByRole('link', { name: /^빛 \(The Light\) 유신/ }).first().click();
@@ -381,7 +381,7 @@ test('음악 폴더에 넣어 둔 FLAC은 앱을 열면 등록 없이 바로 재
   // 비트 퍼펙트 재생기도 원본을 바로 읽습니다(캐시로 복사하지 않음).
   await win.getByRole('link', { name: '설정', exact: true }).click({ timeout: 30_000 });
   await expect(win.getByRole('heading', { name: '음악 폴더' })).toBeVisible();
-  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await win.getByRole('button', { name: '비트 퍼펙트' }).click();
   await openTab(win);
   await win.getByRole('button', { name: /^폴더에서 고친 제목 .*재생$/ }).click();
   await win.getByRole('button', { name: /플레이어 열기/ }).click();
@@ -451,7 +451,7 @@ test('밖에서 온 gaon://player 주소로 지난 재생 목록을 듣고, 로�
   await open(app, 'gaon://player/play');
   await expect(win.getByRole('status').filter({ hasText: '재생할 곡이 없습니다' })).toBeVisible();
   // 비트 퍼펙트 재생기로 바꿔, 아래에서 폴더를 읽기 전에 온 요청도 그 재생기까지 이어지는지 함께 봅니다.
-  await win.getByRole('button', { name: '비트 퍼펙트 (독점)' }).click();
+  await win.getByRole('button', { name: '비트 퍼펙트' }).click();
   await win.getByRole('link', { name: '홈', exact: true }).click();
   await win.getByRole('button', { name: '내 음악 폴더 2곡 전체 재생' }).click();
   await expect.poll(() => state(win), { timeout: 30_000 }).toEqual({ title: '네온 레인', state: 'playing' });

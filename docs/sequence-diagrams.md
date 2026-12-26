@@ -6,7 +6,7 @@ GAON의 주요 흐름입니다. 코드 위치는 저장소 루트 기준입니�
 
 ## 1. 비트 퍼펙트 재생 (PC 앱)
 
-설정에서 **비트 퍼펙트 (독점)** 를 켜면 Chromium 대신 `native/gaon-audio` 재생기가 소리를 냅니다.
+설정에서 **비트 퍼펙트** 를 켜면 Chromium 대신 `native/gaon-audio` 재생기가 소리를 냅니다.
 
 ```mermaid
 sequenceDiagram
@@ -29,7 +29,7 @@ sequenceDiagram
     화면->>메인: ipc audio:load(이름)
     Note over 화면,메인: 곡을 빨리 넘기면 마지막 곡만 load
     메인->>재생기: 처음이면 실행(spawn), stdin "load 경로"
-    재생기->>장치: macOS hog 모드 + 샘플레이트 전환(내장 스피커는 공유)<br/>Windows 독점 모드를 곡 형식으로 열기
+    재생기->>장치: macOS 샘플레이트 전환 후 직접 쓰기(음량 조절이 없는 장치만 hog)<br/>Windows 독점 모드를 곡 형식으로 열기
     alt 장치가 형식을 받지 않거나 다른 앱이 사용 중
         재생기->>장치: 공유 모드로 재생
         재생기-->>메인: stdout {bitPerfect: false, 이유}

@@ -385,21 +385,38 @@ static ma_bool32 mac_is_speaker(AudioObjectID device) {
     return AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &source) == noErr && source == 'ispk';
 }
 
+/* macOS가 음량을 바꿀 수 있는 장치인지 봅니다(내장 스피커, 이어폰 단자, 음량 조절이 되는 DAC). */
+static ma_bool32 mac_volume_settable(AudioObjectID device) {
+    AudioObjectPropertyAddress a = {'vmvc', kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain}; /* 주 음량 */
+    Boolean settable = 0;
+    return AudioObjectHasProperty(device, &a) && AudioObjectIsPropertySettable(device, &a, &settable) == noErr && settable;
+}
+
 /* 성공하면 NULL, 실패하면 이유를 돌려줍니다. 실패하면 장치를 쥐지 않습니다. */
 static const char *mac_prepare(Float64 rate) {
     AudioObjectPropertyAddress a = mac_addr(kAudioHardwarePropertyDefaultOutputDevice);
     AudioObjectID device = kAudioObjectUnknown;
     UInt32 size = sizeof(device);
     if (AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &size, &device) != noErr) return "default_device";
-    /* 독점하면 macOS가 음량을 다루지 못해 음량 키가 듣지 않습니다. 내장 스피커는 어차피 자체 처리를 해 원본 그대로가 아니므로 쥐지 않습니다. */
-    if (mac_is_speaker(device)) return "builtin_output";
     g_macDevice = device;
     if (g_macOriginalRate == 0) g_macOriginalRate = mac_current_rate(device);
     if (!mac_rate_available(device, rate)) return "rate_unsupported";
-    g_macHogged = mac_hog(device, MA_TRUE);
-    if (!g_macHogged) return "device_busy";
+    /*
+     * 장치를 쥐면(hog) macOS가 음량을 다루지 못해 음량 키가 듣지 않습니다. 음량을 바꿀 수 있는 장치는 쥐지 않고,
+     * 샘플레이트만 곡에 맞춰 HAL에 직접 씁니다. 변환을 거치지 않는 것은 같고, 다른 앱이 소리를 내면 섞입니다.
+     * 음량 조절이 없는 장치는 음량 키가 원래 듣지 않으므로 쥡니다.
+     */
+    if (mac_volume_settable(device)) {
+        AudioObjectPropertyAddress hog = mac_addr(kAudioDevicePropertyHogMode);
+        pid_t owner = -1;
+        size = sizeof(owner);
+        if (AudioObjectGetPropertyData(device, &hog, 0, NULL, &size, &owner) == noErr && owner != -1 && owner != getpid()) return "device_busy";
+    } else {
+        g_macHogged = mac_hog(device, MA_TRUE);
+        if (!g_macHogged) return "device_busy";
+    }
     if (!mac_set_rate(device, rate)) {
-        mac_hog(device, MA_FALSE);
+        if (g_macHogged) mac_hog(device, MA_FALSE);
         g_macHogged = MA_FALSE;
         return "rate_change_failed";
     }
@@ -470,6 +487,8 @@ static ma_result init_device(ma_format format, ma_share_mode share) {
 
 static ma_bool32 open_device(void) {
     const char *reason = NULL;
+    /* direct: 믹서의 변환 없이 장치에 바로 씁니다. exclusive: 거기에 더해 장치를 혼자 씁니다. */
+    ma_bool32 direct = MA_FALSE;
     ma_bool32 exclusive = MA_FALSE;
     ma_uint32 deviceRate, deviceChannels;
     const char *deviceFormat;
@@ -481,18 +500,22 @@ static ma_bool32 open_device(void) {
 #ifdef __APPLE__
         reason = mac_prepare((Float64)g_flac->sampleRate);
         if (!reason) reason = mac_open_hal();
-        if (!reason) exclusive = MA_TRUE;
-        else mac_release();
+        if (!reason) {
+            direct = MA_TRUE;
+            exclusive = g_macHogged;
+            /* 스피커는 소리를 스스로 가공해, 그대로 보내도 비트 퍼펙트라고 하지 않습니다. */
+            if (mac_is_speaker(g_macDevice)) reason = "builtin_output";
+        } else mac_release();
 #else
 #ifdef _WIN32
         reason = wasapi_start(g_flac->channels, g_flac->sampleRate, g_flac->bitsPerSample);
-        if (!reason) exclusive = MA_TRUE;
+        if (!reason) direct = exclusive = MA_TRUE;
 #else
         reason = "exclusive_unavailable";
 #endif
 #endif
     }
-    if (!exclusive) {
+    if (!direct) {
         /* 독점이 안 되면 공유 모드로라도 재생하고, 비트 퍼펙트가 아니라고 알립니다. */
         if (init_device(ma_format_s32, ma_share_mode_shared) != MA_SUCCESS) {
             emit_error("device_open_failed");
@@ -502,14 +525,14 @@ static ma_bool32 open_device(void) {
     }
     g_deviceOpen = MA_TRUE;
 #ifdef __APPLE__
-    if (exclusive) {
+    if (direct) {
         deviceRate = g_macRate;
         deviceChannels = g_macChannels;
         deviceFormat = "f32";
     } else
 #endif
 #ifdef _WIN32
-    if (exclusive) {
+    if (direct) {
         deviceRate = g_wasRate;
         deviceChannels = g_wasChannels;
         deviceFormat = g_wasFormatName;
