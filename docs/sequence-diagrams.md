@@ -2,7 +2,7 @@
 
 GAON의 주요 흐름입니다. 코드 위치는 저장소 루트 기준입니다.
 
-1. [비트 퍼펙트 재생 (PC 앱)](#1-비트-퍼펙트-재생-pc-앱) · 2. [로그인과 보관함 동기화](#2-로그인과-보관함-동기화) · 3. [첫 화면과 오프라인 대체](#3-첫-화면과-오프라인-대체) · 4. [곡 고르기와 재생 큐](#4-곡-고르기와-재생-큐) · 5. [오프라인 저장](#5-오프라인-저장) · 6. [어드민 편집에서 앱까지](#6-어드민-편집에서-앱까지) · 7. [새로 고침(당김·버튼)](#7-새로-고침당김버튼) · 8. [내 FLAC 등록](#8-내-flac-등록)
+1. [비트 퍼펙트 재생 (PC 앱)](#1-비트-퍼펙트-재생-pc-앱) · 2. [로그인과 보관함 동기화](#2-로그인과-보관함-동기화) · 3. [첫 화면과 오프라인 대체](#3-첫-화면과-오프라인-대체) · 4. [곡 고르기와 재생 큐](#4-곡-고르기와-재생-큐) · 5. [오프라인 저장](#5-오프라인-저장) · 6. [어드민 편집에서 앱까지](#6-어드민-편집에서-앱까지) · 7. [새로 고침(당김·버튼)](#7-새로-고침당김버튼) · 8. [내 FLAC 등록](#8-내-flac-등록) · 9. [음악 폴더 읽기 (PC 앱)](#9-음악-폴더-읽기-pc-앱) · 10. [가사 맞추기](#10-가사-맞추기)
 
 ## 1. 비트 퍼펙트 재생 (PC 앱)
 
@@ -292,4 +292,63 @@ sequenceDiagram
     end
     버튼-->>사용자: 「N곡을 가져왔습니다」(거른 파일 이름은 alert)
     Note over 사용자,보관함: 등록한 뒤: 더보기 → 곡 정보 수정(updateLocalTrack, 재생 목록은 updateTrackInfo) · 보관함에서 삭제
+```
+
+## 9. 음악 폴더 읽기 (PC 앱)
+
+폴더에 넣어 둔 FLAC을 등록 없이 보관함에 올리는 흐름입니다. 음원은 읽기만 하고, 화면에는 경로를 여는 통로를 주지 않습니다.
+
+```mermaid
+sequenceDiagram
+    participant 화면 as startMusicFolder<br/>(features/import-local)
+    participant 메인 as music-folder.cjs<br/>(메인 프로세스)
+    participant 폴더 as 음악 폴더<br/>(기본 음악/GAON)
+    participant 보관함 as useLibraryStore
+
+    화면->>메인: folder:start
+    alt 직접 고른 폴더가 없음(외장 드라이브 등)
+        메인-->>화면: done(missing) · 폴더를 만들지 않고 알림
+    else 폴더가 있음(기본 폴더는 없으면 만듦)
+        메인->>폴더: 훑기(FLAC과 같은 이름의 .lrc)
+        loop 새로 생겼거나 바뀐 곡 묶음마다
+            메인-->>화면: folder:update(id·태그·가사)
+        end
+        메인-->>화면: done(남은 곡의 id, 거른 파일 수)
+    end
+    화면->>메인: folder:identify(가져온 내 FLAC이 폴더의 곡과 같은지)
+    화면->>보관함: setFolderTracks(가져온 곡과 같은 것은 뺌)
+    Note over 메인,폴더: 켜 둔 동안 폴더가 바뀌면 다시 훑어 바뀐 곡만 보냄
+```
+
+## 10. 가사 맞추기
+
+내 FLAC의 가사에 시각을 적어 부르는 줄을 강조하는 흐름입니다. FLAC은 고치지 않습니다.
+
+```mermaid
+sequenceDiagram
+    actor 사용자
+    participant 창 as LyricsSyncDialog<br/>(_pages/player)
+    participant 저장 as saveLyrics<br/>(features/import-local)
+    participant 메인 as music-folder.cjs<br/>(PC 앱)
+    participant 보관함 as useLibraryStore
+    participant 패널 as LyricsPanel
+
+    사용자->>창: 가사 맞추기(또는 가사 시각 고치기)
+    loop 줄마다
+        사용자->>창: 줄이 시작할 때 「지금 시작」(스페이스 바)
+        창->>창: currentPosition()의 시각을 적고 다음 줄로
+    end
+    사용자->>창: 저장
+    창->>저장: 맞춘 가사
+    alt 음악 폴더의 곡
+        저장->>메인: folder:saveLyrics(곡 id, LRC 글)
+        메인->>메인: 원래 있던 .lrc는 처음 한 번 .lrc.bak으로 남기고 곡 옆에 씀
+    else 폴더에서 막 빠진 곡
+        저장-->>창: 오류(저장하지 않음)
+    end
+    opt 가져온 내 FLAC
+        저장->>보관함: updateLocalTrack(가사)
+    end
+    창->>패널: 새 가사
+    패널-->>사용자: 지금 부르는 줄을 밝고 굵게, 화면이 따라감
 ```

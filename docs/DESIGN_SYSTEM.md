@@ -91,6 +91,7 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 
 - 새로 고침(1.11.0~1.12.0): `useRefresh`가 TanStack Query의 `refetch`를 감싸고, iOS·Android는 `usePullRefresh`의 `RefreshControl`, 웹·PC 앱의 터치는 `WebPull`(64px 넘게 당김, `pullGesture.ts`), 키보드·화면 낭독기·마우스는 `RefreshButton`이 같은 `onRefresh`를 부릅니다. 진행·결과("새로 고치는 중입니다." → "새로 고쳤습니다."/"새로 고치지 못했습니다.")는 `LiveRegion`(`role="status"`)이 알리고 iOS는 `announceForAccessibility`로 직접 읽힙니다. 동작 줄이기에서는 당김 표시가 돌거나 미끄러지지 않습니다.
 - 검색 결과의 맞은 글자는 색이 아니라 굵기와 밑줄로 강조합니다(`_pages/search/ui/Highlight`).
+- 지금 부르는 가사 줄은 글자색(`onStage`, 나머지는 `onStageMuted`)과 굵기(700)로 강조하고 `aria-current`로 알립니다. 화면은 그 줄을 따라가고, 손으로 스크롤하면 4초 동안 멈춥니다(`_pages/player/ui/LyricsPanel`).
 - 아이콘은 `Icon`으로만 그립니다. Ionicons에서 쓰는 것만 남긴 글꼴(GaonIcons)이라 새 아이콘은 `scripts/subset-icons.py`에 더합니다.
 - 주요 컴포넌트에는 Storybook 스토리가 있습니다(`pnpm storybook`, 상단 도구 모음에서 테마 전환). Storybook은 axe 애드온을 쓰고, CI의 `e2e/storybook.spec.ts`가 모든 스토리를 axe로 검사하고 시각 회귀를 비교합니다.
 
