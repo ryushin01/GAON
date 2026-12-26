@@ -393,6 +393,32 @@ test('음악 폴더에 넣어 둔 FLAC은 앱을 열면 등록 없이 바로 재
   await app.close();
 });
 
+test('음악 폴더의 곡을 듣다 앱을 껐다 켜도 CD에 앨범 그림이 그려집니다', async () => {
+  test.setTimeout(120_000);
+  const dir = tempDir();
+  // 소리가 진짜인 FLAC의 음질 블록(42바이트) 바로 뒤에 앞표지 블록을 끼웁니다.
+  const sound = readFileSync(join(process.cwd(), 'public-media', 'audio', 'glass-city-1.flac'));
+  const withArt = makeFlac({ sound: '그림', art: readFileSync(join(process.cwd(), 'assets', 'icon.png')) });
+  const artEnd = 42 + 4 + withArt.readUIntBE(43, 3);
+  writeFileSync(join(dir, 'music', '1.flac'), Buffer.concat([sound.subarray(0, 42), withArt.subarray(42, artEnd), sound.subarray(42)]));
+  const args = [`--user-data-dir=${join(dir, 'data')}`];
+  const env = { ...process.env, GAON_AUDIO_BACKEND: process.env.GAON_AUDIO_BACKEND ?? 'null' };
+  const discArt = (win: Page) => win.evaluate(() => [...document.querySelectorAll<HTMLImageElement>('[data-testid="disc"] img')].some((img) => img.src.includes('/__folder/art/') && img.complete && img.naturalWidth > 0));
+
+  let app = await _electron.launch({ executablePath: executablePath!, args, env });
+  let win = await app.firstWindow();
+  await win.getByRole('button', { name: '내 음악 폴더 1곡 전체 재생' }).click({ timeout: 30_000 });
+  await win.getByRole('button', { name: /플레이어 열기/ }).click();
+  await expect.poll(() => discArt(win), { timeout: 15_000 }).toBe(true);
+  await app.close();
+
+  app = await _electron.launch({ executablePath: executablePath!, args, env });
+  win = await app.firstWindow();
+  await win.getByRole('button', { name: /플레이어 열기/ }).click({ timeout: 30_000 });
+  await expect.poll(() => discArt(win), { timeout: 15_000 }).toBe(true);
+  await app.close();
+});
+
 test('밖에서 온 gaon://player 주소로 지난 재생 목록을 듣고, 로그인하지 않았거나 다른 주소면 재생하지 않습니다', async () => {
   test.setTimeout(240_000);
   const dir = tempDir();
