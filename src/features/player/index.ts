@@ -4,6 +4,7 @@ export { addToQueue, forgetTrack, moveInQueue, next, playNext, playTracks, previ
 export { currentPosition } from './model/position';
 export { startPlayerLink } from './model/playerLink';
 export { useAtQueueEnd, useCurrentTrack, usePlayerStore } from './model/playerStore';
+export { startQueueArt } from './model/queueArt';
 export { useShortcutHelp } from './model/shortcutHelp';
 export { OutputBadge } from './ui/OutputBadge';
 export { OutputModeSelector } from './ui/OutputModeSelector';

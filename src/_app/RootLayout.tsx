@@ -13,7 +13,7 @@ import { useLibraryStore } from '@/entities/library';
 import { startSession } from '@/entities/session';
 import { useThemeStore } from '@/features/change-theme';
 import { restoreLocalArt, startMusicFolder, upgradeLyrics } from '@/features/import-local';
-import { forgetTrack, ShortcutsDialog, startPlayerLink, updateTrackInfo, usePlayerStore } from '@/features/player';
+import { forgetTrack, ShortcutsDialog, startPlayerLink, startQueueArt, updateTrackInfo, usePlayerStore } from '@/features/player';
 import { restoreOffline } from '@/features/save-offline';
 import { startLibrarySync } from '@/features/sync-library';
 import { webAssetPath } from '@/shared/config';
@@ -145,6 +145,9 @@ export function RootLayout() {
       stop?.();
     };
   }, []);
+
+  // 듣던 재생 목록을 이어 열었을 때 내 FLAC·음악 폴더 곡의 앨범 그림을 되살립니다.
+  useEffect(startQueueArt, []);
 
   // PC 앱: 밖에서 온 재생 요청(gaon://player/…)을 받습니다. 웹과 휴대폰 앱에서는 아무 일도 하지 않습니다.
   useEffect(startPlayerLink, []);
