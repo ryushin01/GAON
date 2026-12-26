@@ -18,6 +18,7 @@ export function outputLabel(output: OutputInfo): string {
     exclusive_unavailable: '독점 모드를 쓸 수 없어 공유 모드로 재생 중',
     rate_converted: `장치 형식이 ${device}라 ${file}를 변환 중`,
     format_truncated: `장치가 ${output.fileBits}bit를 그대로 받지 못해 변환 중`,
+    builtin_output: '내장 스피커 · Mac 음량 키로 조절',
     volume: '음량 조절 중 · 100%면 비트 퍼펙트',
     simulated: '시험 출력',
   };
@@ -78,7 +79,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
       ],
       // 비트 퍼펙트가 아니면 출력 배지와 같은 까닭 글을 결과에 씁니다.
       verdict: output.bitPerfect ? 'bitPerfect' : 'converted',
-      summary: output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
+      summary: output.reason === 'builtin_output' ? '내장 스피커는 자체 처리를 해 독점하지 않습니다. 외장 DAC를 연결하면 원본 그대로 보냅니다.' : output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
     };
   }
 
