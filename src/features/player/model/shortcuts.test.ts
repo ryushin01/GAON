@@ -2,7 +2,7 @@ import { DEFAULT_BINDINGS, rebind } from './shortcutKeys';
 import { shortcutFor } from './shortcuts';
 
 // 재생 엔진은 실제 재생기를 만들므로 빈 함수로 바꿔 둡니다(이 테스트는 키를 고르는 부분만 봅니다).
-jest.mock('./engine', () => ({ next: jest.fn(), previous: jest.fn(), seekTo: jest.fn(), togglePlay: jest.fn() }));
+jest.mock('./engine', () => ({ next: jest.fn(), previous: jest.fn(), seekTo: jest.fn(), togglePlay: jest.fn(), setVolume: jest.fn(), toggleMute: jest.fn() }));
 
 // 눌린 키와 그때의 사정을 만듭니다. 기본은 "아무 데도 초점 없음, 곡이 있음"입니다.
 const key = (init: { code?: string; shiftKey?: boolean; ctrlKey?: boolean }) => ({
@@ -19,6 +19,9 @@ describe('키보드 단축키', () => {
     // 한글 입력 상태에서도 자판 위치(code)는 KeyN이라 알아봅니다.
     expect(pick({ code: 'KeyN', shiftKey: true })).toBe('next');
     expect(pick({ code: 'KeyP', shiftKey: true })).toBe('previous');
+    expect(pick({ code: 'ArrowUp', shiftKey: true })).toBe('louder');
+    expect(pick({ code: 'ArrowDown', shiftKey: true })).toBe('quieter');
+    expect(pick({ code: 'KeyM', shiftKey: true })).toBe('mute');
     expect(pick({ code: 'Slash', shiftKey: true }, { ...idle, hasQueue: false })).toBe('help');
   });
 

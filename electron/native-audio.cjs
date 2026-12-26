@@ -217,6 +217,10 @@ function setupNativeAudio(getWindow, folder) {
   ipcMain.on('audio:command', (_event, name) => {
     if (COMMANDS.has(name)) command(name);
   });
+  // 음량(0~1)입니다. 재생기는 1이면 샘플을 바꾸지 않습니다.
+  ipcMain.on('audio:volume', (_event, gain) => {
+    if (Number.isFinite(gain) && gain >= 0 && gain <= 1) command(`volume ${gain.toFixed(6)}`);
+  });
   ipcMain.on('audio:seek', (_event, seconds) => {
     if (Number.isFinite(seconds)) command(`seek ${seconds}`);
   });

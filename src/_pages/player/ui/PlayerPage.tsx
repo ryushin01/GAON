@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle, QualityBadge, type Track } from '@/entities/music';
-import { OutputBadge, PlaybackError, SeekBar, TransportControls, useCurrentTrack, usePlayerStore } from '@/features/player';
+import { OutputBadge, PlaybackError, SeekBar, TransportControls, useCurrentTrack, usePlayerStore, VolumeControl } from '@/features/player';
 import { LikeButton } from '@/features/toggle-like';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { goBackOr } from '@/shared/lib';
@@ -20,7 +20,7 @@ import { SleepTimerButton } from './SleepTimerButton';
 type Panel = 'art' | 'lyrics' | 'queue';
 
 /** 낮은 창에서도 조작 버튼이 보이도록 넓은 화면의 앨범 아트 크기를 창 높이에 맞춥니다. */
-const WIDE_CONTROLS_HEIGHT = 380;
+const WIDE_CONTROLS_HEIGHT = 440;
 const MIN_WIDE_ART = 160;
 
 export function PlayerPage() {
@@ -78,6 +78,7 @@ export function PlayerPage() {
       <PlaybackError />
       <SeekBar />
       <TransportControls />
+      <VolumeControl />
       {!wide && (
         <View style={styles.tools}>
           <IconButton

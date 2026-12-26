@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 /** 바꿀 수 있는 단축키입니다. 안내 창 열기(?)는 늘 같은 키라 여기에 없습니다. */
-export type BindableAction = 'toggle' | 'forward' | 'back' | 'next' | 'previous';
+export type BindableAction = 'toggle' | 'forward' | 'back' | 'next' | 'previous' | 'louder' | 'quieter' | 'mute';
 /** 키 하나입니다. code는 자판 위치(event.code)라 한글 입력 상태에서도 같은 값입니다. */
 export type KeyBinding = { code: string; shift: boolean };
 export type KeyBindings = Record<BindableAction, KeyBinding>;
@@ -18,6 +18,9 @@ export const BINDABLE_ACTIONS: { action: BindableAction; label: string }[] = [
   { action: 'back', label: '10초 뒤로' },
   { action: 'next', label: '다음 곡' },
   { action: 'previous', label: '이전 곡' },
+  { action: 'louder', label: '소리 키우기' },
+  { action: 'quieter', label: '소리 줄이기' },
+  { action: 'mute', label: '음소거' },
 ];
 
 // 방향키만 누르면 홈 화면의 디스크 넘기기와 페이지 스크롤에 쓰여서, 기본 탐색 키는 Shift와 함께 누릅니다.
@@ -27,6 +30,9 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   back: { code: 'ArrowLeft', shift: true },
   next: { code: 'KeyN', shift: true },
   previous: { code: 'KeyP', shift: true },
+  louder: { code: 'ArrowUp', shift: true },
+  quieter: { code: 'ArrowDown', shift: true },
+  mute: { code: 'KeyM', shift: true },
 };
 
 // 단축키로 쓸 수 있는 키입니다: 글자, 숫자, 방향키, Space.

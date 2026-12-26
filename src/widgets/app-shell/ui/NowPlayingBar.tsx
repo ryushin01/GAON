@@ -1,11 +1,12 @@
 // 미니 플레이어입니다. 지금 곡과 재생·다음 버튼을 보여 주고, 누르면 전체 화면 플레이어를 엽니다.
 
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle, QualityBadge } from '@/entities/music';
-import { next, PlaybackError, PlayPauseButton, useAtQueueEnd, useCurrentTrack, usePlayerStore } from '@/features/player';
+import { next, PlaybackError, PlayPauseButton, useAtQueueEnd, useCurrentTrack, usePlayerStore, VolumeControl } from '@/features/player';
+import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { AppText, Disc, IconButton, StatusDot, VisuallyHidden } from '@/shared/ui';
 
 // 재생 위치 막대만 따로 컴포넌트로 뗐습니다. 재생 위치는 1초에 네 번 바뀌는데,
@@ -23,6 +24,7 @@ function Progress() {
 /** 탭 위에 늘 떠 있는 미니 플레이어입니다. 넓은 화면에서는 하단 플레이어 바가 됩니다. */
 export function NowPlayingBar() {
   const { theme } = useUnistyles();
+  const { width } = useWindowDimensions();
   const track = useCurrentTrack();
   // 마지막 곡이고 반복이 꺼져 있으면 "다음 곡"으로 갈 곳이 없어 버튼을 끕니다.
   const atEnd = useAtQueueEnd();
@@ -64,6 +66,8 @@ export function NowPlayingBar() {
         </Pressable>
         <PlayPauseButton color={text} />
         <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={atEnd} onPress={next} />
+        {/* 좁은 화면은 제목 자리가 모자라 플레이어 화면에서만 조절합니다. */}
+        {width >= WIDE_LAYOUT_MIN_WIDTH && <VolumeControl compact />}
       </View>
     </View>
   );

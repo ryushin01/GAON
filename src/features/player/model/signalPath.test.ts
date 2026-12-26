@@ -1,4 +1,4 @@
-import { DEFAULT_OUTPUT_LABEL, outputLabel, signalPath } from './signalPath';
+import { DEFAULT_OUTPUT_LABEL, outputLabel, signalPath, withVolume } from './signalPath';
 
 const format = { sampleRate: 96000, bitDepth: 24, channels: 2 };
 const base = {
@@ -21,6 +21,7 @@ describe('outputLabel', () => {
   it('변환되면 이유를 표시합니다', () => {
     expect(outputLabel({ ...base, bitPerfect: false, exclusive: false, reason: 'rate_unsupported', fileRate: 192000, deviceRate: 48000 })).toBe('장치가 192kHz를 지원하지 않아 48kHz로 변환 중');
     expect(outputLabel({ ...base, bitPerfect: false, reason: 'rate_converted', fileRate: 96000, deviceRate: 48000 })).toBe('장치 형식이 48kHz라 96kHz를 변환 중');
+    expect(outputLabel({ ...base, bitPerfect: false, exclusive: false, reason: 'builtin_output' })).toBe('내장 스피커 · 96kHz로 그대로 보냄');
     expect(outputLabel({ ...base, bitPerfect: false, reason: 'unknown_reason' })).toBe('변환을 거쳐 재생 중');
   });
 });
@@ -58,5 +59,20 @@ describe('signalPath', () => {
     expect(signalPath(format, null, { platform: 'ios', desktop: false }).steps[1].detail).toBe('기기 오디오 엔진(AVPlayer)');
     expect(signalPath(format, null, { platform: 'android', desktop: false }).steps[1].detail).toBe('기기 오디오 엔진(ExoPlayer)');
     expect(DEFAULT_OUTPUT_LABEL).toContain('기본 출력');
+  });
+});
+
+describe('앱의 음량과 비트 퍼펙트', () => {
+  it('음량이 100%가 아니면 비트 퍼펙트로 표시하지 않고 까닭을 알립니다', () => {
+    expect(withVolume(base, true)).toBe(base);
+    expect(withVolume(null, false)).toBeNull();
+    const lowered = withVolume(base, false);
+    expect(lowered && outputLabel(lowered)).toBe('음량 조절 중 · 100%면 비트 퍼펙트');
+    const path = signalPath(format, lowered, { platform: 'web', desktop: true });
+    expect(path.verdict).toBe('converted');
+    expect(path.steps[1].detail).toContain('음량에 맞춰');
+    // 다른 까닭으로 이미 변환 중이면 그 까닭을 그대로 둡니다.
+    const busy = { ...base, bitPerfect: false, reason: 'device_busy' };
+    expect(withVolume(busy, false)).toBe(busy);
   });
 });

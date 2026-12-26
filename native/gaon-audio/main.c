@@ -176,6 +176,35 @@ static const char *format_name(ma_format format) {
     }
 }
 
+/* ---------- 음량 ---------- */
+
+/* 화면이 고른 음량(0~1, 이미 귀에 맞춘 배율)입니다. 1이면 샘플을 건드리지 않아 비트 퍼펙트가 그대로입니다. */
+static volatile double g_gain = 1.0;
+/* 지금 내보내는 배율입니다. 장치 콜백만 씁니다. 한 번에 바꾸면 "툭" 소리가 나서 목표까지 조금씩 옮깁니다. */
+static double g_gainNow = 1.0;
+/* 0에서 1까지 옮기는 프레임 수입니다(48kHz에서 20ms, 192kHz에서 5ms). */
+#define GAIN_RAMP_FRAMES 960
+
+static void apply_gain(ma_int32 *samples, ma_uint32 frames, ma_uint32 channels) {
+    double target = g_gain;
+    double step = 1.0 / GAIN_RAMP_FRAMES;
+    ma_uint32 i, c;
+    if (g_gainNow == 1.0 && target == 1.0) return;
+    for (i = 0; i < frames; i += 1) {
+        if (g_gainNow < target) g_gainNow = g_gainNow + step < target ? g_gainNow + step : target;
+        else if (g_gainNow > target) g_gainNow = g_gainNow - step > target ? g_gainNow - step : target;
+        if (g_gainNow == 1.0) continue;
+        for (c = 0; c < channels; c += 1) {
+            samples[i * channels + c] = (ma_int32)((double)samples[i * channels + c] * g_gainNow);
+        }
+    }
+}
+
+static void cmd_volume(double gain) {
+    /* 숫자가 아니거나(NaN) 범위를 벗어나면 받지 않습니다. */
+    if (gain >= 0.0 && gain <= 1.0) g_gain = gain;
+}
+
 /* ---------- 장치 콜백 ---------- */
 
 static void fill_output(void *output, ma_uint32 frameCount, ma_uint32 channels, ma_format format) {
@@ -193,6 +222,8 @@ static void fill_output(void *output, ma_uint32 frameCount, ma_uint32 channels, 
             if ((ma_uint64)available > cut - g_framesPlayed) available = (ma_uint32)(cut - g_framesPlayed);
         }
         if (ma_pcm_rb_acquire_read(&g_ring, &available, &read) != MA_SUCCESS || available == 0) break;
+        /* 읽기로 받은 구간은 돌려주기 전까지 이 스레드의 것이라 제자리에서 바꿔도 됩니다. */
+        apply_gain((ma_int32 *)read, available, channels);
         write_samples((const ma_int32 *)read, cursor, (ma_uint64)available * channels, format);
         ma_pcm_rb_commit_read(&g_ring, available);
         cursor += (size_t)available * bytesPerFrame;
@@ -346,6 +377,21 @@ static void mac_close_hal(void) {
     g_macIoProc = NULL;
 }
 
+/* 내장 스피커인지 봅니다. 유선 이어폰 단자도 내장 장치지만 소리가 나가는 곳(data source)이 'hdpn'이라 구분됩니다. */
+static ma_bool32 mac_is_speaker(AudioObjectID device) {
+    AudioObjectPropertyAddress a = {kAudioDevicePropertyDataSource, kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain};
+    UInt32 source = 0;
+    UInt32 size = sizeof(source);
+    return AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &source) == noErr && source == 'ispk';
+}
+
+/* macOS가 음량을 바꿀 수 있는 장치인지 봅니다(내장 스피커, 이어폰 단자, 음량 조절이 되는 DAC). */
+static ma_bool32 mac_volume_settable(AudioObjectID device) {
+    AudioObjectPropertyAddress a = {'vmvc', kAudioObjectPropertyScopeOutput, kAudioObjectPropertyElementMain}; /* 주 음량 */
+    Boolean settable = 0;
+    return AudioObjectHasProperty(device, &a) && AudioObjectIsPropertySettable(device, &a, &settable) == noErr && settable;
+}
+
 /* 성공하면 NULL, 실패하면 이유를 돌려줍니다. 실패하면 장치를 쥐지 않습니다. */
 static const char *mac_prepare(Float64 rate) {
     AudioObjectPropertyAddress a = mac_addr(kAudioHardwarePropertyDefaultOutputDevice);
@@ -355,10 +401,22 @@ static const char *mac_prepare(Float64 rate) {
     g_macDevice = device;
     if (g_macOriginalRate == 0) g_macOriginalRate = mac_current_rate(device);
     if (!mac_rate_available(device, rate)) return "rate_unsupported";
-    g_macHogged = mac_hog(device, MA_TRUE);
-    if (!g_macHogged) return "device_busy";
+    /*
+     * 장치를 쥐면(hog) macOS가 음량을 다루지 못해 음량 키가 듣지 않습니다. 음량을 바꿀 수 있는 장치는 쥐지 않고,
+     * 샘플레이트만 곡에 맞춰 HAL에 직접 씁니다. 변환을 거치지 않는 것은 같고, 다른 앱이 소리를 내면 섞입니다.
+     * 음량 조절이 없는 장치는 음량 키가 원래 듣지 않으므로 쥡니다.
+     */
+    if (mac_volume_settable(device)) {
+        AudioObjectPropertyAddress hog = mac_addr(kAudioDevicePropertyHogMode);
+        pid_t owner = -1;
+        size = sizeof(owner);
+        if (AudioObjectGetPropertyData(device, &hog, 0, NULL, &size, &owner) == noErr && owner != -1 && owner != getpid()) return "device_busy";
+    } else {
+        g_macHogged = mac_hog(device, MA_TRUE);
+        if (!g_macHogged) return "device_busy";
+    }
     if (!mac_set_rate(device, rate)) {
-        mac_hog(device, MA_FALSE);
+        if (g_macHogged) mac_hog(device, MA_FALSE);
         g_macHogged = MA_FALSE;
         return "rate_change_failed";
     }
@@ -429,6 +487,8 @@ static ma_result init_device(ma_format format, ma_share_mode share) {
 
 static ma_bool32 open_device(void) {
     const char *reason = NULL;
+    /* direct: 믹서의 변환 없이 장치에 바로 씁니다. exclusive: 거기에 더해 장치를 혼자 씁니다. */
+    ma_bool32 direct = MA_FALSE;
     ma_bool32 exclusive = MA_FALSE;
     ma_uint32 deviceRate, deviceChannels;
     const char *deviceFormat;
@@ -440,18 +500,22 @@ static ma_bool32 open_device(void) {
 #ifdef __APPLE__
         reason = mac_prepare((Float64)g_flac->sampleRate);
         if (!reason) reason = mac_open_hal();
-        if (!reason) exclusive = MA_TRUE;
-        else mac_release();
+        if (!reason) {
+            direct = MA_TRUE;
+            exclusive = g_macHogged;
+            /* 스피커는 소리를 스스로 가공해, 그대로 보내도 비트 퍼펙트라고 하지 않습니다. */
+            if (mac_is_speaker(g_macDevice)) reason = "builtin_output";
+        } else mac_release();
 #else
 #ifdef _WIN32
         reason = wasapi_start(g_flac->channels, g_flac->sampleRate, g_flac->bitsPerSample);
-        if (!reason) exclusive = MA_TRUE;
+        if (!reason) direct = exclusive = MA_TRUE;
 #else
         reason = "exclusive_unavailable";
 #endif
 #endif
     }
-    if (!exclusive) {
+    if (!direct) {
         /* 독점이 안 되면 공유 모드로라도 재생하고, 비트 퍼펙트가 아니라고 알립니다. */
         if (init_device(ma_format_s32, ma_share_mode_shared) != MA_SUCCESS) {
             emit_error("device_open_failed");
@@ -461,14 +525,14 @@ static ma_bool32 open_device(void) {
     }
     g_deviceOpen = MA_TRUE;
 #ifdef __APPLE__
-    if (exclusive) {
+    if (direct) {
         deviceRate = g_macRate;
         deviceChannels = g_macChannels;
         deviceFormat = "f32";
     } else
 #endif
 #ifdef _WIN32
-    if (exclusive) {
+    if (direct) {
         deviceRate = g_wasRate;
         deviceChannels = g_wasChannels;
         deviceFormat = g_wasFormatName;
@@ -829,6 +893,11 @@ static int run_verify(const char *path, const char *outPath, const char *formatN
     g_reading = g_flac;
     MA_ZERO_OBJECT(&fake);
     fake.playback.channels = channels;
+    /* 음량 검사: 처음부터 그 배율로 내보냅니다. */
+    if (getenv("GAON_VERIFY_GAIN")) {
+        cmd_volume(atof(getenv("GAON_VERIFY_GAIN")));
+        g_gainNow = g_gain;
+    }
     fake.playback.format = format;
     bytesPerFrame = ma_get_bytes_per_frame(format, channels);
     buffer = malloc(CHUNK_FRAMES * bytesPerFrame);
@@ -910,6 +979,7 @@ int main(int argc, char **argv) {
         else if (strncmp(line, "next ", 5) == 0) cmd_next(line + 5);
         else if (strcmp(line, "play") == 0) cmd_play();
         else if (strcmp(line, "pause") == 0) cmd_pause();
+        else if (strncmp(line, "volume ", 7) == 0) cmd_volume(atof(line + 7));
         else if (strncmp(line, "seek ", 5) == 0) cmd_seek(atof(line + 5));
         else if (strcmp(line, "stop") == 0) {
             ma_mutex_lock(&g_stateLock);

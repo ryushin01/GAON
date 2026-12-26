@@ -3,11 +3,12 @@ import { Platform } from 'react-native';
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
-import { addToQueue, cycleRepeat, moveInQueue, next, pause, play, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, skipToIndex, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, cycleRepeat, moveInQueue, next, pause, play, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, setVolume, skipToIndex, toggleMute, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 
 const mockList = {
   playing: false,
+  volume: 1,
   loop: 'none',
   trackCount: 0,
   items: [] as string[],
@@ -56,6 +57,28 @@ describe('player engine', () => {
     expect(usePlayerStore.getState().index).toBe(2);
     expect(useLibraryStore.getState().recentIds).toEqual(['c']);
     expect(mockList.setActiveForLockScreen.mock.calls.at(-1) ?? mockList.updateLockScreenMetadata.mock.calls.at(-1)).toBeTruthy();
+  });
+
+  it('음량은 재생기에 바로 반영되고, 음소거를 풀면 전의 크기로 돌아옵니다', async () => {
+    await playTracks(tracks, 'a');
+    setVolume(50);
+    expect(mockList.volume).toBeCloseTo(0.25);
+    toggleMute();
+    expect(mockList.volume).toBe(0);
+    expect(usePlayerStore.getState()).toMatchObject({ volume: 50, muted: true });
+    toggleMute();
+    expect(mockList.volume).toBeCloseTo(0.25);
+    // 음소거한 채 소리를 키우면 풀리고, 범위를 벗어난 값은 잘립니다.
+    toggleMute();
+    setVolume(140);
+    expect(mockList.volume).toBe(1);
+    expect(usePlayerStore.getState()).toMatchObject({ volume: 100, muted: false });
+    // 0에서 음소거를 풀면 들리는 크기로 올립니다.
+    setVolume(-5);
+    expect(mockList.volume).toBe(0);
+    toggleMute();
+    expect(usePlayerStore.getState().volume).toBe(50);
+    setVolume(100);
   });
 
   it('3초가 지나면 이전 버튼은 곡의 처음으로 돌아갑니다', async () => {

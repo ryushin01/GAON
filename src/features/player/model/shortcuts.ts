@@ -2,13 +2,15 @@
 // 코드는 처음 쓸 때 받습니다(ui/lazy.tsx). 앱 맨 위(RootLayout)에 놓여 어느 화면에서든 됩니다.
 // 어떤 키가 어떤 일을 하는지는 사용자가 안내 창에서 바꿀 수 있습니다(shortcutKeys.ts).
 
-import { next, previous, seekTo, togglePlay } from './engine';
+import { next, previous, seekTo, setVolume, toggleMute, togglePlay } from './engine';
 import { usePlayerStore } from './playerStore';
 import { useShortcutHelp } from './shortcutHelp';
 import { BINDABLE_ACTIONS, useShortcutKeys, type BindableAction, type KeyBindings } from './shortcutKeys';
 
 // 한 번에 옮길 시간(초)입니다.
 const SEEK_SEC = 10;
+// 한 번에 바꿀 음량입니다.
+const VOLUME_STEP = 5;
 // 글자를 치는 곳입니다. 여기서는 어떤 단축키도 가로채지 않습니다.
 const EDITABLE = 'input, textarea, select, [contenteditable="true"]';
 // Space가 원래 "누르기"인 요소입니다. 여기에 초점이 있으면 Space는 그 요소를 누르게 둡니다.
@@ -45,12 +47,15 @@ export function shortcutFor(event: Key, context: Context, bindings: KeyBindings)
 
 // 고른 일을 실제로 합니다.
 function run(action: ShortcutAction) {
-  const { currentTime, duration } = usePlayerStore.getState();
+  const { currentTime, duration, volume } = usePlayerStore.getState();
   if (action === 'help') useShortcutHelp.setState({ open: true });
   else if (action === 'toggle') togglePlay();
   // 곡 길이(0~duration) 밖으로 나가지 않게 자릅니다.
   else if (action === 'forward') seekTo(Math.min(duration, currentTime + SEEK_SEC));
   else if (action === 'back') seekTo(Math.max(0, currentTime - SEEK_SEC));
+  else if (action === 'louder') setVolume(volume + VOLUME_STEP);
+  else if (action === 'quieter') setVolume(volume - VOLUME_STEP);
+  else if (action === 'mute') toggleMute();
   else if (action === 'next') next();
   else previous();
 }

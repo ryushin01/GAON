@@ -18,10 +18,17 @@ export function outputLabel(output: OutputInfo): string {
     exclusive_unavailable: '독점 모드를 쓸 수 없어 공유 모드로 재생 중',
     rate_converted: `장치 형식이 ${device}라 ${file}를 변환 중`,
     format_truncated: `장치가 ${output.fileBits}bit를 그대로 받지 못해 변환 중`,
+    builtin_output: `내장 스피커 · ${device}로 그대로 보냄`,
+    volume: '음량 조절 중 · 100%면 비트 퍼펙트',
     simulated: '시험 출력',
   };
   // 표에 없는 코드가 와도 빈 글자 대신 일반 안내를 보여 줍니다.
   return reasons[output.reason] ?? '변환을 거쳐 재생 중';
+}
+
+/** 앱에서 음량을 낮추면 샘플 값이 바뀌므로, 비트 퍼펙트로 열린 장치라도 그렇게 표시하지 않습니다. */
+export function withVolume(output: OutputInfo | null, full: boolean): OutputInfo | null {
+  return output?.bitPerfect && !full ? { ...output, bitPerfect: false, reason: 'volume' } : output;
 }
 
 /** 재생기를 쓰지 않는 기본 출력일 때 배지에 보이는 글입니다. */
@@ -63,8 +70,8 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
     return {
       steps: [
         source,
-        // 재생기는 FLAC을 정수 그대로 풀어 장치에 넘깁니다(부동소수 변환·음량 조절 없음).
-        { title: '해독', detail: 'GAON 재생기 · 정수 샘플을 그대로 넘김' },
+        // 재생기는 FLAC을 정수 그대로 풀어 장치에 넘깁니다. 앱의 음량이 100%가 아닐 때만 값을 줄입니다.
+        { title: '해독', detail: output.reason === 'volume' ? 'GAON 재생기 · 앱의 음량에 맞춰 샘플을 줄임' : 'GAON 재생기 · 정수 샘플을 그대로 넘김' },
         {
           title: '출력 장치',
           detail: `${output.backend} ${output.exclusive ? '독점' : '공유'} · ${formatKhz(output.deviceRate)} ${deviceFormat} · ${channelLabel(output.deviceChannels)}`,
@@ -72,7 +79,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
       ],
       // 비트 퍼펙트가 아니면 출력 배지와 같은 까닭 글을 결과에 씁니다.
       verdict: output.bitPerfect ? 'bitPerfect' : 'converted',
-      summary: output.bitPerfect ? '원본 샘플이 바뀌지 않고 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
+      summary: output.reason === 'builtin_output' ? '샘플은 그대로 보내지만 스피커가 소리를 스스로 가공합니다. 유선 이어폰이나 외장 DAC로 들으면 원본 그대로입니다.' : output.bitPerfect ? `원본 샘플이 바뀌지 않고 장치에 닿습니다.${output.exclusive ? '' : ' 다른 앱이 소리를 내면 함께 섞입니다.'}` : output.reason === 'volume' ? '음량을 100%로 두면 원본 샘플이 그대로 장치에 닿습니다.' : `${outputLabel(output)}입니다.`,
     };
   }
 
@@ -88,7 +95,7 @@ export function signalPath(format: AudioFormat, output: OutputInfo | null, env: 
     verdict: 'unverified',
     // PC 앱이면 같은 앱의 설정을, 그 밖에는 PC 앱을 안내합니다.
     summary: env.desktop
-      ? '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. 설정의 오디오 출력에서 「비트 퍼펙트 (독점)」을 고르면 원본 그대로 보냅니다.'
-      : '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. PC 앱의 「비트 퍼펙트 (독점)」 출력에서 원본 그대로 들을 수 있습니다.',
+      ? '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. 설정의 오디오 출력에서 「비트 퍼펙트」을 고르면 원본 그대로 보냅니다.'
+      : '운영체제가 형식을 바꿀 수 있어 비트 퍼펙트를 보장하지 않습니다. PC 앱의 「비트 퍼펙트」 출력에서 원본 그대로 들을 수 있습니다.',
   };
 }
