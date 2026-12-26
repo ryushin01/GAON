@@ -66,7 +66,7 @@ describe('앱의 음량과 비트 퍼펙트', () => {
     expect(withVolume(base, true)).toBe(base);
     expect(withVolume(null, false)).toBeNull();
     const lowered = withVolume(base, false);
-    expect(lowered && outputLabel(lowered)).toBe('음량을 100%보다 낮춰 원본 그대로가 아님');
+    expect(lowered && outputLabel(lowered)).toBe('음량 조절 중 · 100%면 비트 퍼펙트');
     const path = signalPath(format, lowered, { platform: 'web', desktop: true });
     expect(path.verdict).toBe('converted');
     expect(path.steps[1].detail).toContain('음량에 맞춰');

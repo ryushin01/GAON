@@ -18,7 +18,7 @@ export function outputLabel(output: OutputInfo): string {
     exclusive_unavailable: '독점 모드를 쓸 수 없어 공유 모드로 재생 중',
     rate_converted: `장치 형식이 ${device}라 ${file}를 변환 중`,
     format_truncated: `장치가 ${output.fileBits}bit를 그대로 받지 못해 변환 중`,
-    volume: '음량을 100%보다 낮춰 원본 그대로가 아님',
+    volume: '음량 조절 중 · 100%면 비트 퍼펙트',
     simulated: '시험 출력',
   };
   // 표에 없는 코드가 와도 빈 글자 대신 일반 안내를 보여 줍니다.
