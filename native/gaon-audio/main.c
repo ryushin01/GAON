@@ -176,6 +176,35 @@ static const char *format_name(ma_format format) {
     }
 }
 
+/* ---------- 음량 ---------- */
+
+/* 화면이 고른 음량(0~1, 이미 귀에 맞춘 배율)입니다. 1이면 샘플을 건드리지 않아 비트 퍼펙트가 그대로입니다. */
+static volatile double g_gain = 1.0;
+/* 지금 내보내는 배율입니다. 장치 콜백만 씁니다. 한 번에 바꾸면 "툭" 소리가 나서 목표까지 조금씩 옮깁니다. */
+static double g_gainNow = 1.0;
+/* 0에서 1까지 옮기는 프레임 수입니다(48kHz에서 20ms, 192kHz에서 5ms). */
+#define GAIN_RAMP_FRAMES 960
+
+static void apply_gain(ma_int32 *samples, ma_uint32 frames, ma_uint32 channels) {
+    double target = g_gain;
+    double step = 1.0 / GAIN_RAMP_FRAMES;
+    ma_uint32 i, c;
+    if (g_gainNow == 1.0 && target == 1.0) return;
+    for (i = 0; i < frames; i += 1) {
+        if (g_gainNow < target) g_gainNow = g_gainNow + step < target ? g_gainNow + step : target;
+        else if (g_gainNow > target) g_gainNow = g_gainNow - step > target ? g_gainNow - step : target;
+        if (g_gainNow == 1.0) continue;
+        for (c = 0; c < channels; c += 1) {
+            samples[i * channels + c] = (ma_int32)((double)samples[i * channels + c] * g_gainNow);
+        }
+    }
+}
+
+static void cmd_volume(double gain) {
+    /* 숫자가 아니거나(NaN) 범위를 벗어나면 받지 않습니다. */
+    if (gain >= 0.0 && gain <= 1.0) g_gain = gain;
+}
+
 /* ---------- 장치 콜백 ---------- */
 
 static void fill_output(void *output, ma_uint32 frameCount, ma_uint32 channels, ma_format format) {
@@ -193,6 +222,8 @@ static void fill_output(void *output, ma_uint32 frameCount, ma_uint32 channels, 
             if ((ma_uint64)available > cut - g_framesPlayed) available = (ma_uint32)(cut - g_framesPlayed);
         }
         if (ma_pcm_rb_acquire_read(&g_ring, &available, &read) != MA_SUCCESS || available == 0) break;
+        /* 읽기로 받은 구간은 돌려주기 전까지 이 스레드의 것이라 제자리에서 바꿔도 됩니다. */
+        apply_gain((ma_int32 *)read, available, channels);
         write_samples((const ma_int32 *)read, cursor, (ma_uint64)available * channels, format);
         ma_pcm_rb_commit_read(&g_ring, available);
         cursor += (size_t)available * bytesPerFrame;
@@ -829,6 +860,11 @@ static int run_verify(const char *path, const char *outPath, const char *formatN
     g_reading = g_flac;
     MA_ZERO_OBJECT(&fake);
     fake.playback.channels = channels;
+    /* 음량 검사: 처음부터 그 배율로 내보냅니다. */
+    if (getenv("GAON_VERIFY_GAIN")) {
+        cmd_volume(atof(getenv("GAON_VERIFY_GAIN")));
+        g_gainNow = g_gain;
+    }
     fake.playback.format = format;
     bytesPerFrame = ma_get_bytes_per_frame(format, channels);
     buffer = malloc(CHUNK_FRAMES * bytesPerFrame);
@@ -910,6 +946,7 @@ int main(int argc, char **argv) {
         else if (strncmp(line, "next ", 5) == 0) cmd_next(line + 5);
         else if (strcmp(line, "play") == 0) cmd_play();
         else if (strcmp(line, "pause") == 0) cmd_pause();
+        else if (strncmp(line, "volume ", 7) == 0) cmd_volume(atof(line + 7));
         else if (strncmp(line, "seek ", 5) == 0) cmd_seek(atof(line + 5));
         else if (strcmp(line, "stop") == 0) {
             ma_mutex_lock(&g_stateLock);

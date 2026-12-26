@@ -387,6 +387,13 @@ test('음악 폴더에 넣어 둔 FLAC은 앱을 열면 등록 없이 바로 재
   await win.getByRole('button', { name: /플레이어 열기/ }).click();
   await expect(win.getByRole('heading', { level: 1 })).toHaveText('폴더에서 고친 제목');
   await expect.poll(() => position(win), { timeout: 30_000 }).toBeGreaterThan(1);
+  // 독점 출력에서도 앱의 음량을 낮출 수 있고, 듣던 곡은 끊기지 않습니다.
+  const volume = win.getByRole('slider', { name: '음량 조절' }).last();
+  await volume.focus();
+  await win.keyboard.press('ArrowLeft');
+  await expect(volume).toHaveAttribute('aria-valuetext', '95%');
+  const before = await position(win);
+  await expect.poll(() => position(win)).toBeGreaterThan(before + 1);
   expect(existsSync(join(dir, 'data', 'audio-cache'))).toBe(false);
   expect(readFileSync(moved).equals(original.data)).toBe(true);
   expect(statSync(moved).mtimeMs).toBe(original.time);

@@ -15,6 +15,7 @@ if (ipcRenderer.sendSync('audio:available')) {
     pause: () => ipcRenderer.send('audio:command', 'pause'),
     stop: () => ipcRenderer.send('audio:command', 'stop'),
     seek: (seconds) => ipcRenderer.send('audio:seek', seconds),
+    volume: (gain) => ipcRenderer.send('audio:volume', gain),
     // 재생기의 이벤트를 듣습니다. 구독을 끊는 함수를 돌려줍니다.
     onEvent: (listener) => {
       const handler = (_event, value) => listener(value);

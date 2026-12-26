@@ -13,4 +13,5 @@ export { PlayerLinkNotice } from './ui/PlayerLinkNotice';
 export { PlayPauseButton } from './ui/PlayPauseButton';
 export { ShortcutsDialog } from './ui/lazy';
 export { SeekBar } from './ui/SeekBar';
+export { VolumeControl } from './ui/VolumeControl';
 export { TransportControls } from './ui/TransportControls';

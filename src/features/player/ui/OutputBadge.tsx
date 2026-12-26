@@ -9,7 +9,7 @@ import { AppText, Icon, VisuallyHidden } from '@/shared/ui';
 
 import { getAudioBridge } from '../model/nativePlaylist';
 import { usePlayerStore } from '../model/playerStore';
-import { DEFAULT_OUTPUT_LABEL, outputLabel, signalPath } from '../model/signalPath';
+import { DEFAULT_OUTPUT_LABEL, outputLabel, signalPath, withVolume } from '../model/signalPath';
 import { SignalPathDialog } from './lazy';
 
 /**
@@ -18,7 +18,9 @@ import { SignalPathDialog } from './lazy';
  */
 export function OutputBadge({ format }: { format: AudioFormat }) {
   const { theme } = useUnistyles();
-  const output = usePlayerStore((s) => s.output);
+  const device = usePlayerStore((s) => s.output);
+  const full = usePlayerStore((s) => s.volume === 100 && !s.muted);
+  const output = withVolume(device, full);
   const [open, setOpen] = useState(false);
   // 한 번 연 뒤에는 창을 계속 그려 둡니다. 닫을 때 Modal이 초점을 이 단추로 돌려주게 하려는 것입니다.
   const [opened, setOpened] = useState(false);

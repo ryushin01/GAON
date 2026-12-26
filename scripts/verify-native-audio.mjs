@@ -52,6 +52,21 @@ for (const file of files) {
   }
 }
 
+// 음량을 절반으로 두면 모든 샘플이 원본의 절반이어야 합니다(버림 오차 1까지). 100%는 위의 MD5 비교가 원본 그대로임을 봅니다.
+{
+  const [file] = files;
+  const { bits } = streamInfo(file);
+  const bytes = Math.ceil(bits / 8);
+  const [full, half] = [join(dir, 'full.pcm'), join(dir, 'half.pcm')];
+  verify([file, full, 's32']);
+  execFileSync(helper, ['--verify', file, half, 's32'], { env: { ...process.env, GAON_VERIFY_GAIN: '0.5' } });
+  const [a, b] = [readFileSync(full), readFileSync(half)];
+  let wrong = a.length === b.length ? 0 : 1;
+  for (let at = 0; at + bytes <= a.length && !wrong; at += bytes) if (Math.abs(a.readIntLE(at, bytes) / 2 - b.readIntLE(at, bytes)) > 1) wrong += 1;
+  if (wrong) failed += 1;
+  console.log(`${wrong ? '실패' : '통과'} ${file}: 음량 50% 배율`);
+}
+
 // 형식이 같으면 첫 곡 끝에 다음 곡을 그대로 이어 붙이고, 다르면 장치를 다시 열어야 해서 첫 곡에서 멈춥니다.
 for (let i = 0; i + 1 < files.length; i += 1) {
   const [first, second] = [files[i], files[i + 1]];

@@ -146,10 +146,32 @@ function createPlaylist(): PlaylistLike {
   return createAudioPlaylist({ updateInterval: 250, loop: LOOP[repeat] }) as unknown as PlaylistLike;
 }
 
+/** 지금 음량을 재생기에 알립니다. 귀는 작은 소리의 차이를 더 크게 느껴, 막대의 값을 제곱해 고르게 커지게 합니다. */
+function applyVolume() {
+  if (!playlist) return;
+  const { volume, muted } = usePlayerStore.getState();
+  playlist.volume = muted ? 0 : (volume / 100) ** 2;
+}
+
+/** 음량(0~100)을 바꿉니다. 소리를 키우거나 줄이면 음소거는 풀립니다. */
+export function setVolume(value: number) {
+  usePlayerStore.setState({ volume: Math.round(Math.min(100, Math.max(0, value))), muted: false });
+  applyVolume();
+}
+
+/** 음소거를 켜고 끕니다. 음량이 0이면 들리도록 절반으로 올립니다. */
+export function toggleMute() {
+  const { volume, muted } = usePlayerStore.getState();
+  if (volume === 0) return setVolume(50);
+  usePlayerStore.setState({ muted: !muted });
+  applyVolume();
+}
+
 // 재생기가 없으면 만들고 이벤트를 연결합니다. 있으면 그대로 돌려줍니다(게으른 초기화).
 function ensurePlaylist(): PlaylistLike {
   if (!playlist) {
     playlist = createPlaylist();
+    applyVolume();
     playlist.addListener('playlistStatusUpdate', handleStatus);
     playlist.addListener('trackChanged', ({ currentIndex }) => handleTrackChanged(currentIndex));
   }

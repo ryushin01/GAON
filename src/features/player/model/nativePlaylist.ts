@@ -41,6 +41,8 @@ export type AudioBridge = {
   pause: () => void;
   stop: () => void;
   seek: (seconds: number) => void;
+  /** 소리의 배율(0~1)입니다. 1이면 원본 샘플을 그대로 보냅니다. */
+  volume?: (gain: number) => void;
   onEvent: (listener: (event: HelperEvent) => void) => () => void;
 };
 
@@ -59,6 +61,8 @@ type Listeners = {
 /** 엔진이 expo-audio 재생 목록에서 쓰는 기능입니다. 비트 퍼펙트 재생기도 같은 모양으로 맞춥니다. */
 export type PlaylistLike = {
   loop: AudioPlaylistLoopMode;
+  /** 소리의 배율(0~1)입니다. */
+  volume: number;
   readonly playing: boolean;
   readonly trackCount: number;
   add: (source: Source) => void;
@@ -129,6 +133,7 @@ export function createNativePlaylist(
   let uris: string[] = [];
   let index = 0;
   let loop = initialLoop;
+  let gain = 1;
   // wantPlay는 "사용자가 재생을 원하는지"이고 playing은 "재생기가 실제로 소리를 내는지"입니다. 곡을 받는 동안에는 둘이 다릅니다.
   let wantPlay = false;
   let playing = false;
@@ -256,6 +261,8 @@ export function createNativePlaylist(
       const name = await prepare(uri);
       // 내려받는 사이 곡을 넘겼다면 마지막에 고른 곡만 재생합니다.
       if (token !== loadToken) return;
+      // 재생기가 다시 켜졌을 수도 있어 곡을 올릴 때마다 음량을 먼저 알립니다.
+      bridge.volume?.(gain);
       bridge.load(name);
       loadedUri = uri;
       if (wantPlay) bridge.play();
@@ -374,6 +381,13 @@ export function createNativePlaylist(
   // 엔진에 돌려주는 객체입니다. expo-audio 재생 목록과 같은 이름의 함수를 갖습니다.
   const playlist: PlaylistLike = {
     // get·set을 쓰면 `playlist.loop = 'all'`처럼 값을 넣을 때 함수가 실행됩니다. 반복이 바뀌면 다음 곡도 달라져 다시 맞춥니다.
+    get volume() {
+      return gain;
+    },
+    set volume(value) {
+      gain = value;
+      bridge.volume?.(value);
+    },
     get loop() {
       return loop;
     },

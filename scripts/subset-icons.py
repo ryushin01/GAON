@@ -16,7 +16,7 @@ ICONS = [
     'checkmark-circle', 'chevron-back', 'chevron-down', 'chevron-up', 'close', 'close-circle', 'ellipsis-vertical',
     'folder-open-outline', 'heart', 'heart-outline', 'information-circle-outline', 'list', 'logo-github', 'logo-google',
     'moon-outline', 'musical-notes', 'pause', 'play', 'play-skip-back', 'play-skip-forward', 'reader-outline', 'refresh', 'repeat',
-    'repeat-outline', 'settings-outline', 'shuffle', 'shuffle-outline', 'square-outline', 'volume-high',
+    'repeat-outline', 'settings-outline', 'shuffle', 'shuffle-outline', 'square-outline', 'volume-high', 'volume-low', 'volume-mute',
 ]
 
 ROOT = Path(__file__).resolve().parent.parent

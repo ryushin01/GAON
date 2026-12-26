@@ -37,4 +37,6 @@ export const ICON_GLYPHS = {
   'shuffle-outline': 62852,
   'square-outline': 62867,
   'volume-high': 62995,
+  'volume-low': 62998,
+  'volume-mute': 63004,
 } as const;

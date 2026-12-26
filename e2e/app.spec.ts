@@ -465,7 +465,7 @@ test('플레이어 화면에 axe 위반이 없습니다', async ({ page }) => {
   await openChart(page);
   await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
   await page.getByRole('button', { name: /플레이어 열기/ }).click();
-  await expect(page.getByRole('slider')).toBeVisible();
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeVisible();
   await page.waitForTimeout(800);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
@@ -571,11 +571,11 @@ test('낮은 창에서도 플레이어를 닫을 수 있습니다', async ({ pag
   await openChart(page);
   await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();
   await page.getByRole('button', { name: /플레이어 열기/ }).click();
-  await expect(page.getByRole('slider')).toBeVisible();
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeVisible();
   await page.getByRole('button', { name: '다음 곡' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: '다음 곡' })).toBeInViewport();
   await page.getByRole('button', { name: '플레이어 닫기' }).click();
-  await expect(page.getByRole('slider')).toBeHidden();
+  await expect(page.getByRole('slider', { name: '재생 위치' })).toBeHidden();
 });
 
 test('플레이리스트 이름을 바꾸고 곡 순서를 옮기면 새로 고침 뒤에도 남습니다', async ({ page }) => {
