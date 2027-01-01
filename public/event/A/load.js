@@ -937,7 +937,7 @@ html #ldTier b{display:none}
     WORKS.push(...first, ...rest);
     first.slice(2).forEach((w, k) => {
       w.film = {
-        src: "w0" + (k + 3),
+        src: "@@/film/w0" + (k + 3),
         k
       };
     });

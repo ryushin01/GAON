@@ -5,7 +5,7 @@ GaonEvent.page("E/up", {
   htmlClass: "",
   body: {},
   css: `
-@font-face{font-family:'GAON Event Sans';font-weight:300;font-display:swap;src:url(@@/kit/hms-light.woff2) format('woff2')}
+
 #bl-ui{--w:#e9edf3;--dim:rgba(233,237,243,.55);--faint:rgba(233,237,243,.22);
  --mono:'JetBrains Mono','GAON Event Sans',ui-monospace,monospace;--serif:'Cormorant Garamond','GAON Event Serif',serif;--zht:'GAON Event Serif',serif;--wk:'GAON Event Serif',serif;
  --fs:11px;--fs2:10px;--edge:38px;

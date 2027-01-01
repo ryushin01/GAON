@@ -242,7 +242,7 @@
         setInterval: (f, ms, ...a) => { const id = window.setInterval(f, ms, ...a); me.timers.add(id); return id; },
         clearTimeout: (id) => { me.timers.delete(id); window.clearTimeout(id); }, clearInterval: (id) => { me.timers.delete(id); window.clearInterval(id); },
         localStorage: root.store, sessionStorage: root.store,
-        fetch: (u, o) => window.fetch(typeof u === 'string' ? url(u) : u, o),
+        fetch: (u, o) => window.fetch(typeof u === 'string' ? url(u).replace(/\.html$/, '.js') : u, o),
         getComputedStyle: (el, p) => window.getComputedStyle(el, p), getSelection: () => window.getSelection(), focus() {}, blur() {}, scrollTo() {},
         AudioContext: ctxClass('AudioContext'), webkitAudioContext: undefined,
         Worker: window.Worker && class extends Worker { constructor(u, o) { super(url(u), o); me.cleanup.add(() => this.terminate()); } },
@@ -321,6 +321,15 @@
     window.addEventListener('keydown', keys);
     window.addEventListener('keyup', keys);
     let closeCompare = null;
+    // iframe은 숨거나 눌림이 꺼지면 안까지 통째로 꺼집니다. 한 문서에서는 안쪽 부품이 스스로 켜 앞 장면의 단추를 가리므로, 틀마다 맞춰 줍니다.
+    let guard = 0;
+    const seal = (f) => {
+      const s = f.win && getComputedStyle(f.el);
+      if (s) { const off = s.visibility === 'hidden' || s.pointerEvents === 'none'; if (f.win.winEl.inert !== off) f.win.winEl.inert = off; }
+      f.children.forEach(seal);
+    };
+    const watch = () => { guard = requestAnimationFrame(watch); seal(frame); };
+    watch();
     G.leave = () => onLeave?.('exit');
     // 견줘 듣는 동안 장면은 그대로 두고 배경 소리만 멈춥니다.
     G.compare = (key) => {
@@ -333,6 +342,7 @@
     void addStyle(url('fonts/fonts.css')).then(() => Promise.all(FONTS.map((x) => document.fonts.load(x, '가힣A')))).catch(() => {}).then(() => { if (root === mine) frame.el.src = 'shell.html?lang=' + lang + (query ? '&' + query : ''); });
     return () => {
       closeCompare?.();
+      cancelAnimationFrame(guard);
       window.removeEventListener('keydown', keys);
       window.removeEventListener('keyup', keys);
       frame.close();
