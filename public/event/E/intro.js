@@ -794,7 +794,7 @@ body:not(.show) #ivTx{opacity:0!important;transition:none!important}body.show #i
   html: `<div id="coda"><div class="in"><div class="k">CODA</div><div class="q"><span>You can close your eyes</span><span>but you can never close your ears.</span></div><div class="s">GAON</div></div></div>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div id="loader">
-  <button class="chip seg" id="lLang" aria-label="Switch language"><b>EN</b><i>/</i><i>한</i></button>
+  <button class="chip seg" id="lLang" title="한국어 / EN"><b>EN</b><i>/</i><i>한</i></button>
   <div id="pct"><span id="loadLbl">Tuning</span><b id="pctN">0</b></div>
   <div id="enter" class="fade off">
     <div class="row">
@@ -806,7 +806,7 @@ body:not(.show) #ivTx{opacity:0!important;transition:none!important}body.show #i
 </div>
 <div class="bar l fade off" id="barL"><button class="mark" id="homeBtn" aria-label="Back to the start"><img id="markImg" alt=""><span>GAON</span></button></div>
 <div class="bar r fade off" id="barR">
-  <button class="chip seg" id="langBtn" aria-label="Switch language"><b>EN</b><i>/</i><i>한</i></button>
+  <button class="chip seg" id="langBtn" title="한국어 / EN"><b>EN</b><i>/</i><i>한</i></button>
   <button class="chip" id="soundBtn" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="lblSound">Sound</span></button>
   <button class="chip" id="menuBtn" aria-expanded="false" aria-controls="menu"><span id="lblMenu">Menu</span></button>
 </div>
@@ -6158,6 +6158,7 @@ void main(){vec2 pc=vec2(gl_PointCoord.x*2.-1.,1.-gl_PointCoord.y*2.);
     const b = document.createElement('div');
     S.monoT = /blue/.test(window.location.hash) ? 0 : 1;
     S.mono = S.monoT;
+    b.inert = true; // 원본에서도 보이지 않는 색 고르기라 초점이 가지 않게 합니다.
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:80;display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(8,12,16,.55);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:500 12px/1 Inter, "GAON Event Sans",system-ui,sans-serif;letter-spacing:.06em;transition:opacity .4s;opacity:0;pointer-events:none';
     const L = [['BLUE', ''], ['B&W', '']];
     const bs = L.map((l, i) => {

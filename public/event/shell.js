@@ -1,5 +1,5 @@
 GaonEvent.page("shell", {
-  uses: ["kit/ui","sound"],
+  uses: ["kit/ui","sound","access"],
   flip: false,
   lang: "en",
   htmlClass: "m-loading",
@@ -409,7 +409,7 @@ html.m-sig #bl-ui .bl-prompt,html.m-sig #bl-ui .bl-ruler,html.m-sig #bl-ui .bl-i
 #ask{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity .5s ease,visibility 0s .5s}
 #ask.on{opacity:1;visibility:visible;transition:opacity .5s ease}
 #ask .veil{position:absolute;inset:0;background:rgba(2,4,8,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-#ask .in{position:relative;width:min(640px,calc(100vw - 40px));height:min(560px,calc(100dvh - 150px));display:flex;flex-direction:column;gap:14px}
+#ask .in{position:relative;width:min(640px,calc(100vw - 40px));height:min(560px,calc(100% - 150px));display:flex;flex-direction:column;gap:14px}
 #ask .hd{font:300 10px/1 'JetBrains Mono','GAON Event Sans',ui-monospace,monospace;letter-spacing:.24em;text-transform:uppercase;color:rgba(233,237,243,.5)}
 #ask .log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px;scrollbar-width:thin}
 #ask .m{max-width:88%;font:300 14px/1.75 'Inter','GAON Event Sans',system-ui,sans-serif;color:rgba(244,241,234,.86);letter-spacing:.01em}
@@ -420,18 +420,18 @@ html.m-sig #bl-ui .bl-prompt,html.m-sig #bl-ui .bl-ruler,html.m-sig #bl-ui .bl-i
 #ask .m .ct{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #ask .m .ct button{font:300 11px/1 'JetBrains Mono','GAON Event Sans',monospace;letter-spacing:.06em;color:#e9edf3;background:rgba(255,255,255,.05);border:1px solid rgba(233,237,243,.3);border-radius:999px;padding:8px 12px;cursor:pointer}
 #ask .chips{display:none}
-#ask .m .nt{margin-top:6px;font:300 10.5px/1.6 'JetBrains Mono','GAON Event Sans',monospace;letter-spacing:.08em;color:rgba(233,237,243,.45)}
+#ask .m .nt{margin-top:6px;font:300 10.5px/1.6 'JetBrains Mono','GAON Event Sans',monospace;letter-spacing:.08em;color:rgba(233,237,243,.58)}
 #ask .chips button{font:300 12px/1 'Inter','GAON Event Sans',system-ui,sans-serif;color:rgba(233,237,243,.75);background:none;border:1px solid rgba(233,237,243,.2);border-radius:999px;padding:8px 12px;cursor:pointer}
 #ask .chips button:hover,#ask .m .ct button:hover{border-color:rgba(233,237,243,.7);color:#fff}
 #ask form{display:flex;gap:10px;border:1px solid rgba(233,237,243,.3);border-radius:14px;padding:6px 6px 6px 16px;background:rgba(255,255,255,.03)}
 #ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:300 15px/1.5 'Inter','GAON Event Sans',system-ui,sans-serif}
-#ask input::placeholder{color:rgba(233,237,243,.45)}
+#ask input::placeholder{color:rgba(233,237,243,.58)}
 #ask form button{font:300 11px/1 'JetBrains Mono','GAON Event Sans',monospace;letter-spacing:.14em;color:#0a0c10;background:#e9edf3;border:0;border-radius:10px;padding:0 16px;cursor:pointer}
 #ask form:focus-within{border-color:rgba(233,237,243,.7)}
 #ask .x{position:fixed;top:calc(30px + env(safe-area-inset-top,0px));right:calc(38px + env(safe-area-inset-right,0px));background:none;border:0;padding:8px 0;cursor:pointer;font:300 11px/1 'JetBrains Mono','GAON Event Sans',ui-monospace,monospace;letter-spacing:.15em;color:rgba(233,237,243,.55)}
 #ask .x:hover{color:#e9edf3}
 html.ph #ask .x{top:calc(18px + env(safe-area-inset-top,0px));right:16px;font-size:9px}
-html.ph #ask .in{height:calc(100dvh - 120px)}html.ph #ask .m{font-size:13.5px}
+html.ph #ask .in{height:calc(100% - 120px)}html.ph #ask input{font-size:16px}html.ph #ask .m{font-size:13.5px}
 html.m-ask #bl-ui .bl-prompt,html.m-ask #bl-ui .bl-ruler,html.m-ask #bl-ui .bl-inputs,html.m-ask #bl-ui .bl-probe{opacity:0!important;pointer-events:none!important}
 
 #seaG{position:fixed;left:0;top:0;width:100%;height:100%;z-index:33;pointer-events:none;display:none;overflow:hidden}#seaG canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}#seaG .f{position:absolute;inset:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0}#seaG b{position:absolute;display:none}

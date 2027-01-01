@@ -1,5 +1,5 @@
 /* 견줘 듣기 창입니다. 장면의 어두운 바탕과 얇은 선, 좁은 글자 간격을 그대로 이어받습니다. */
-[data-gaon-compare]{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border:0;background:transparent;color:#eef1f6;font:400 15px/1.6 "GAON Event Sans",system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;display:grid;box-sizing:border-box}
+[data-gaon-compare]{position:fixed;inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));border:0;background:transparent;color:#eef1f6;font:400 15px/1.6 "GAON Event Sans",system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow:auto;overscroll-behavior:contain;display:grid;box-sizing:border-box}
 [data-gaon-compare]::backdrop{background:rgba(3,4,9,.86)}
 [data-gaon-compare] *{box-sizing:border-box}
 [data-gaon-compare] ::selection{background:#cfe2ff;color:#05060c}

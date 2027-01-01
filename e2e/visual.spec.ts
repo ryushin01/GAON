@@ -26,6 +26,7 @@ const APP_SCREENS: [name: string, path: string, ready: string][] = [
   ['app-track', 'track/bit-1', '빛 (The Light)'],
   ['app-library', 'library', '좋아요한 곡이 없습니다'],
   ['app-search', 'search', '듣고 싶은 음악을 찾아보세요'],
+  ['app-event', 'event', '들어 볼 아홉 곡'],
   ['app-settings', 'settings', '데모 모드입니다'],
   ['app-not-found', 'no-such-page', '찾을 수 없는 페이지입니다'],
 ];

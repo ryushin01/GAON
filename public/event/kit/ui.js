@@ -221,7 +221,7 @@ ${cardHTML()}${condiHTML(ko)}</div>`;
     const root = document.createElement('div');
     root.id = 'bl-ui';
     root.innerHTML = `<div class="bl-glass"><i></i><i></i></div><div class="bl-frame"></div><div class="bl-fx"></div>
- <div class="bl-tl"><img class="bl-logo" src="${o.logo}" alt=""><button class="bl-res bl-brk bl-m"><span class="bl-bars"><i></i><i></i><i></i></span><span class="bl-lbl"></span></button><button type="button" class="bl-cv bl-m"></button></div><div class="bl-cvt bl-m"></div>
+ <div class="bl-tl"><img class="bl-logo" role="button" tabindex="0" data-press src="${o.logo}" alt=""><button class="bl-res bl-brk bl-m"><span class="bl-bars"><i></i><i></i><i></i></span><span class="bl-lbl"></span></button><button type="button" class="bl-cv bl-m"></button></div><div class="bl-cvt bl-m"></div>
  <div class="bl-tr"><button class="bl-spec bl-brk bl-m"><span class="bl-plus">+</span><span class="bl-lbl"></span></button><button class="bl-ask bl-m"><span></span></button><button class="bl-lang bl-m" title="한국어 / EN"><span></span></button></div>
  <div class="bl-center"><div class="bl-act bl-m"></div><div class="bl-title"></div><div class="bl-role bl-m"></div></div>
  <div class="bl-mf"><div class="bl-mft"></div><div class="src bl-m"></div></div>
@@ -254,7 +254,6 @@ ${cardHTML()}${condiHTML(ko)}</div>`;
         const c = q('.bl-cv');
         c.textContent = PH ? Z ? "나가기" : "EXIT" : Z ? "나가기" : "EXIT";
         c.title = Z ? "GAON으로 돌아가기" : "Back to GAON";
-        c.setAttribute('aria-label', c.title);
       }
       q('.bl-mft').innerHTML = Z ? `<div class="ko">${MF[a].ko}</div>` : `<div class="en">“${MF[a].en}”</div>`;
       q('.bl-mf .src').textContent = Z ? '떠도는 주파수 · ' + ACTS[a].ko : 'THE TRAVELLING FREQUENCY · ' + ACTS[a].k;
@@ -273,6 +272,10 @@ ${cardHTML()}${condiHTML(ko)}</div>`;
       }
       root.querySelectorAll('.bl-res .bl-lbl').forEach(e => e.textContent = st.res ? Z ? "공간음" : "ROOM TONE" : Z ? "고요" : "SILENT");
       q('.bl-res').classList.toggle('off', !st.res);
+      // 휴대폰에서는 글자가 숨어 막대만 보이므로 이름을 따로 답니다.
+      q('.bl-res').setAttribute('aria-label', q('.bl-res .bl-lbl').textContent);
+      q('.bl-res').setAttribute('aria-pressed', st.res);
+      q('.bl-logo').alt = Z ? '이 막의 한 마디 보기' : 'Read a line for this act';
       q('.bl-spec .bl-lbl').textContent = Z ? "목차" : "CONTENTS";
       q('.bl-ask span').textContent = window.GaonEvent.content.UI.ask[Z ? 0 : 1];
       q('.bl-lang span').textContent = Z ? 'EN' : '한';
@@ -290,7 +293,7 @@ ${cardHTML()}${condiHTML(ko)}</div>`;
           render();
         };
       }
-      q('.bl-buses').innerHTML = BUS.map((b, i) => `<div class="bl-bus" data-i="${i}" style="transition-delay:${st.menu ? .08 + i * .07 : 0}s"><span class="n bl-m">BUS.0${i + 1}</span><span class="name bl-m">${Z ? b[1] : b[0]}${b[2] ? `<small>${Z ? b[3] : b[2]}</small>` : ''}</span><canvas width="240" height="16"></canvas></div>`).join('');
+      q('.bl-buses').innerHTML = BUS.map((b, i) => `<div class="bl-bus" role="button" tabindex="0" data-press data-i="${i}" style="transition-delay:${st.menu ? .08 + i * .07 : 0}s"><span class="n bl-m">BUS.0${i + 1}</span><span class="name bl-m">${Z ? b[1] : b[0]}${b[2] ? `<small>${Z ? b[3] : b[2]}</small>` : ''}</span><canvas width="240" height="16"></canvas></div>`).join('');
       q('.bl-foot').innerHTML = FOOT[L];
       cls();
       if (st.rx != null) applyRx();

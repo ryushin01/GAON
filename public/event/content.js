@@ -121,7 +121,7 @@
     en: ['TO THE LISTENER', 'A sound begins to vanish the moment it is made,', 'and a recording is that vanishing, held still', 'GAON does not take away from what was held', 'Clear before loud, one whole song before many,', 'and the time it takes to hear it'],
   };
   const INTRO = { ti: ['같은 노래, 두 가지 소리', 'ONE SONG, TWO SOUNDS'], fn: ['[ 일반 음질과 원음을 나란히 두고 듣는 방 ]', '[ A ROOM FOR HEARING EVERYDAY AND ORIGINAL SIDE BY SIDE ]'] };
-  const KITCHEN = { dish: [['숨 고르기', 'First Breath'], ['고요의 결', 'Grain of Silence'], ['물 아래', 'Under Water'], ['바닷바람', 'Sea Wind'], ['유리 조각', 'Shards of Glass'], ['별 사이', 'Between Stars'], ['남은 울림', 'Afterglow']], a: ['바탕 소리', 'Ambience'], b: ['알갱이 소리', 'Details'], t: ['소리 섞기', 'MIXER'], close: ['닫기', 'Close'] };
+  const KITCHEN = { dish: [['숨 고르기', 'First Breath'], ['고요의 결', 'Grain of Silence'], ['물 아래', 'Under Water'], ['바닷바람', 'Sea Wind'], ['유리 조각', 'Shards of Glass'], ['별 사이', 'Between Stars'], ['남은 울림', 'Afterglow']], a: ['밥 · 바탕', 'Rice · bed'], b: ['반찬 · 알갱이', 'Dishes · grain'], t: ['요리하기', 'COOKING'], close: ['닫기', 'Close'] };
   // 불러오는 동안 한 줄씩 나오는 이야기입니다.
   const WAITING = {
     ko: ['예열하는 동안 몇 가지만 알려 드릴게요', '머리를 똑바로 하고 들으면 좌우가 더 잘 잡힙니다', '소리는 1초에 340미터쯤 갑니다', '물속에서는 그 네 배로 빨라집니다', '두 귀에 닿는 시간의 차이를 뇌는 10마이크로초까지 가려냅니다', '그래서 헤드폰을 쓰면 공간이 더 또렷해집니다', '가장 조용한 방은 영하 24.9데시벨쯤이라고 합니다', '그 방에서는 자기 피가 도는 소리가 들린답니다', '사람이 듣는 가장 높은 소리는 어릴 때 20kHz쯤', '나이가 들면 조금씩 낮아집니다', '24비트의 가장 작은 계단은 분자가 떨리는 소리보다 작습니다', '그러니 남는 것은 여유입니다', '거의 다 왔습니다', '첫 음은 아주 작습니다'],

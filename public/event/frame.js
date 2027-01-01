@@ -134,7 +134,7 @@
       this.shadow = frame.el.shadowRoot ?? frame.el.attachShadow({ mode: 'open' });
       this.shadow.replaceChildren();
       const base = document.createElement('style');
-      base.textContent = ':host{all:initial}.v-win,.v-doc,.v-html{display:block;position:absolute;inset:0;overflow:visible}.v-html{overflow:hidden}.v-body{display:block;margin:8px;min-height:100%}.v-frame{display:inline-block;width:300px;height:150px;overflow:hidden;position:relative}';
+      base.textContent = ':host{all:initial}.v-win,.v-doc,.v-html{display:block;position:absolute;inset:0;overflow:visible}.v-html{overflow:hidden;word-break:keep-all;overflow-wrap:break-word}:is(button,a,[tabindex],input[type=range]):focus-visible{outline:2px solid #bfe1ff!important;outline-offset:3px!important}.v-body{display:block;margin:8px;min-height:100%}.v-frame{display:inline-block;width:300px;height:150px;overflow:hidden;position:relative}';
       const div = (c) => Object.assign(document.createElement('div'), { className: c });
       this.winEl = div('v-win'); this.docEl = div('v-doc'); this.html = div('v-html'); this.head = div('v-head'); this.body = div('v-body');
       this.head.style.display = 'none';
@@ -322,8 +322,11 @@
     const walk = (f) => { if (f.win) out.push(f.win); f.children.forEach(walk); };
     if (!shell) return;
     out.push(shell);
+    // 창이 열려 뒤가 잠겼거나, 글을 쓰거나 단추를 누르는 중이면 장면은 움직이지 않습니다.
+    const at = e.composedPath()[0];
+    const busy = at.matches?.('input, textarea') || ((e.key === ' ' || e.key === 'Enter') && at.closest?.('button, a, [role=button]'));
     const active = shell.proxy.__activeFrame?.();
-    if (active?.__frame) walk(active.__frame);
+    if (active?.__frame && !busy && !active.closest('[inert]')) walk(active.__frame);
     for (const w of out) {
       const copy = new KeyboardEvent(e.type, { key: e.key, code: e.code, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, cancelable: true });
       w.fire(copy);

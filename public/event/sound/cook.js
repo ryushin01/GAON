@@ -67,7 +67,7 @@ GaonEvent.page("sound/cook", {
   tl.append(b);
   const ren = () => {
     xb.setAttribute('aria-label', ko() ? "닫기" : "Close");
-    b.textContent = ko() ? "소리 섞기" : "MIXER";
+    b.textContent = KITCHEN.t[ko() ? 0 : 1];
     const x = Math.min(6, Math.round(B.x() || 0) % 7);
     t.textContent = DISH[x][ko() ? 0 : 1];
     r1();

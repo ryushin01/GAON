@@ -260,7 +260,7 @@
       g.fillStyle = 'rgba(233,237,243,.72)';
       g.font = '400 11px "JetBrains Mono", ui-monospace, monospace';
       g.textAlign = 'center';
-      for (const [f, name] of [[100, '100 Hz'], [1000, '1 kHz'], [5000, '5 kHz'], [15000, '15 kHz']]) g.fillText(name, (Math.log(f / LOW) / Math.log(TOP / LOW)) * w, h - 12);
+      for (const [f, name] of [[100, '100 Hz'], [1000, '1 kHz'], [5000, '5 kHz'], [15000, '15 kHz']]) g.fillText(name, Math.min((Math.log(f / LOW) / Math.log(TOP / LOW)) * w, w - 30), h - 12);
     };
 
     const load = async () => {

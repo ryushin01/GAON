@@ -513,7 +513,7 @@ html[lang=ko] #ldFoot p{font-family:"GAON Event Sans",sans-serif;letter-spacing:
 #ldFoot #ldLite a{color:rgba(159,230,240,.55);text-decoration:none;border-bottom:1px solid rgba(159,230,240,.22);pointer-events:auto}
 #ldFoot #ldLite a:hover{color:rgba(159,230,240,.9)}
 #liteBig{display:none}
-html.ld-nogl #enter,html.ld-nogl #pct,html.ld-nogl #prolog,html.ld-nogl #strCv,html.ld-nogl #ldLite{display:none!important}
+html.ld-nogl{background:#000}html.ld-nogl #stage{visibility:hidden}html.ld-nogl #enter,html.ld-nogl #pct,html.ld-nogl #prolog,html.ld-nogl #strCv,html.ld-nogl #ldLite{display:none!important}
 html.ld-nogl #liteBig{display:block;flex:0 0 auto;align-self:center;height:auto;min-height:0;box-sizing:border-box;margin:18px auto 0;width:max-content;padding:12px 22px;border:1px solid rgba(159,230,240,.45);border-radius:999px;color:#dff7fb;text-decoration:none;
  font:400 11px/1.6 "JetBrains Mono","GAON Event Sans",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;text-align:center;max-width:86vw;pointer-events:auto}
 html.ld-nogl[lang=ko] #liteBig{font-family:"GAON Event Sans",sans-serif;letter-spacing:.1em;font-size:13px}
@@ -566,7 +566,7 @@ html #ldTier b{display:none}
 `,
   html: `<canvas id="stage" aria-hidden="true"></canvas>
 <div id="loader">
-  <button class="chip seg" id="lLang" aria-label="Switch language"><b>EN</b><i>/</i><i>한</i></button>
+  <button class="chip seg" id="lLang" title="한국어 / EN"><b>EN</b><i>/</i><i>한</i></button>
   <canvas id="strCv" aria-hidden="true"></canvas>
   <p id="ldTier" aria-live="polite"></p>
   <div id="tune">
@@ -590,7 +590,7 @@ html #ldTier b{display:none}
 </div>
 <div class="bar l fade off" id="barL"><button class="mark" id="homeBtn" aria-label="Back to the start"><img id="markImg" alt=""><span>GAON</span></button></div>
 <div class="bar r fade off" id="barR">
-  <button class="chip seg" id="langBtn" aria-label="Switch language"><b>EN</b><i>/</i><i>한</i></button>
+  <button class="chip seg" id="langBtn" title="한국어 / EN"><b>EN</b><i>/</i><i>한</i></button>
   <button class="chip" id="soundBtn" aria-pressed="false"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span id="lblSound">Sound</span></button>
   <button class="chip" id="menuBtn" aria-expanded="false" aria-controls="menu"><span id="lblMenu">Menu</span></button>
 </div>
@@ -6156,6 +6156,7 @@ void main(){vec2 pc=vec2(gl_PointCoord.x*2.-1.,1.-gl_PointCoord.y*2.);
     const b = document.createElement('div');
     S.monoT = /blue/.test(window.location.hash) ? 0 : 1;
     S.mono = S.monoT;
+    b.inert = true; // 원본에서도 보이지 않는 색 고르기라 초점이 가지 않게 합니다.
     b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);z-index:80;display:flex;gap:2px;padding:3px;border-radius:99px;background:rgba(8,12,16,.55);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font:500 12px/1 Inter, "GAON Event Sans",system-ui,sans-serif;letter-spacing:.06em;transition:opacity .4s;opacity:0;pointer-events:none';
     const L = [['BLUE', ''], ['B&W', '']];
     const bs = L.map((l, i) => {

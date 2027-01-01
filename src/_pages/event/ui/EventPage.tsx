@@ -21,6 +21,7 @@ export function EventPage() {
   const [failed, setFailed] = useState(false);
   // 공간에 들어가기 전에 듣던 곡이 있었으면 나올 때 이어 듣습니다.
   const wasPlaying = useRef(false);
+  const release = useRef<(() => void) | null>(null);
 
   const songs = EVENT_SONGS.flatMap((song) => {
     const track = catalog?.tracksById.get(song.id);
@@ -28,8 +29,21 @@ export function EventPage() {
   });
   const find = (id: string) => catalog?.tracksById.get(id)?.uri ?? '';
 
+  /** 공간의 소리와 겹치지 않게 듣던 곡을 멈춰 둡니다. 막 불러오던 곡은 늦게 시작되므로 나갈 때까지 지켜봅니다. */
+  const hush = () => {
+    const stop = () => {
+      if (!usePlayerStore.getState().playing) return;
+      wasPlaying.current = true;
+      pause();
+    };
+    stop();
+    release.current?.();
+    release.current = usePlayerStore.subscribe(stop);
+  };
   const leave = useCallback(() => {
     stage.close();
+    release.current?.();
+    release.current = null;
     if (wasPlaying.current) play();
     wasPlaying.current = false;
   }, []);
@@ -38,12 +52,11 @@ export function EventPage() {
 
   /** 듣던 곡을 멈추고 엽니다. 멈추면 PC 앱의 독점 출력도 장치를 놓아 공간의 소리가 납니다. */
   const open = async (start: () => Promise<void>) => {
+    // 여는 동안 단추를 끄면 초점이 사라져, 닫은 뒤 돌아올 자리를 잃습니다. 끄지 않고 다시 누름만 흘립니다.
+    if (opening) return;
     setFailed(false);
     setOpening(true);
-    if (stage.inApp && usePlayerStore.getState().playing) {
-      wasPlaying.current = true;
-      pause();
-    }
+    if (stage.inApp) hush();
     try {
       await start();
     } catch {
@@ -62,7 +75,7 @@ export function EventPage() {
         <AppText variant="caption" tone="muted">
           {stage.inApp ? '들어가면 소리가 나고 화면이 크게 움직입니다. 언제든 나갈 수 있습니다.' : '공간은 브라우저에서 열립니다. 아홉 곡의 원음은 여기서 바로 들을 수 있습니다.'}
         </AppText>
-        <AppButton variant="command" hint="Command Input" label={opening ? '여는 중' : enterLabel} disabled={opening || !catalog} onPress={() => void open(() => stage.enter(find, leave))} />
+        <AppButton variant="command" label={opening ? '여는 중' : enterLabel} disabled={!catalog} onPress={() => void open(() => stage.enter(find, leave))} />
         <LiveRegion role="alert">{failed && <AppText>{FAILED}</AppText>}</LiveRegion>
       </View>
       {isPending && <StateView loading />}
@@ -80,7 +93,6 @@ export function EventPage() {
                       variant="secondary"
                       label="견줘 듣기"
                       aria-label={`견줘 듣기, ${displayTitle(track)}, ${artistLine(track)}, ${formatQuality(track.format)}`}
-                      disabled={opening}
                       onPress={() => void open(() => stage.compare(key, find, leave))}
                     />
                   )}

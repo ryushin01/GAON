@@ -16,6 +16,8 @@ test('홈에서 청음 행사로 가면 아홉 곡이 있고 axe 위반이 없�
   await expect(page.getByRole('heading', { level: 1, name: '청음 행사' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^견줘 듣기,/ })).toHaveCount(9);
   await expect(page).toHaveTitle('청음 행사 - GAON');
+  // 화면이 나타나는 동안(반투명)에는 대비가 낮게 재어지므로 끝난 뒤 잽니다.
+  await page.waitForTimeout(1000);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
@@ -30,6 +32,8 @@ test('견줘 듣기 창에서 두 소리를 오가고, 맞혀 보고, Escape로 
   await expect(dialog.getByRole('button', { name: '멈춤' })).toBeVisible();
   await everyday.click();
   await expect(everyday).toHaveAttribute('aria-pressed', 'true');
+  // 고른 단추의 색이 바뀌는 동안에는 대비가 낮게 재어집니다.
+  await page.waitForTimeout(600);
   expect((await new AxeBuilder({ page }).include('dialog').analyze()).violations).toEqual([]);
 
   await dialog.getByRole('button', { name: '맞혀 보기' }).click();
@@ -46,11 +50,11 @@ test('견줘 듣기 창에서 두 소리를 오가고, 맞혀 보고, Escape로 
 test('듣던 곡은 견줘 듣는 동안 멈추고, 닫으면 이어집니다', async ({ page }) => {
   await openEvent(page);
   await page.getByRole('button', { name: /^빛.*재생$/ }).click();
-  const pause = page.getByRole('button', { name: '일시정지' }).first();
+  const pause = page.getByRole('button', { name: '일시정지', exact: true }).first();
   await expect(pause).toBeVisible();
   await compareButton(page).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: '멈춤' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByRole('button', { name: '일시정지', includeHidden: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '일시정지', exact: true, includeHidden: true })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(pause).toBeVisible();
 });
@@ -63,7 +67,7 @@ test('공간은 iframe 없이 이 문서 안에서 돌고, 뒤로 가면 모두 
   await enterButton(page).click();
   const space = page.getByRole('dialog', { name: 'GAON 청음 행사' });
   await expect(space).toBeVisible();
-  await expect(space.getByText(/들어가기/).first()).toBeVisible({ timeout: 30_000 });
+  await expect(space.getByRole('button', { name: 'EN' }).first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('iframe')).toHaveCount(0);
   // 뒤의 화면은 초점과 화면 낭독기에서 빠집니다.
   await expect(page.locator('#root')).toHaveAttribute('inert', '');
@@ -74,28 +78,43 @@ test('공간은 iframe 없이 이 문서 안에서 돌고, 뒤로 가면 모두 
   expect(errors).toEqual([]);
 });
 
+// 그래픽 가속이 없는 검사 환경에서는 준비에 30초 남짓 걸려 넓은 화면 하나에서만 봅니다.
+test('「들어가기」를 누르면 첫 막으로 넘어가고, 소리 단추와 나가기가 있습니다', async ({ page }, info) => {
+  test.skip(info.project.name !== 'wide', '오래 걸려 한 폭에서만 봅니다.');
+  test.setTimeout(180_000);
+  await openEvent(page);
+  await enterButton(page).click();
+  const space = page.getByRole('dialog', { name: 'GAON 청음 행사' });
+  await space.getByRole('button', { name: '[ 여기를 눌러 들어가기 ]' }).filter({ visible: true }).click({ timeout: 100_000 });
+  await expect(space.getByText('어서 오세요')).toBeVisible({ timeout: 40_000 });
+  await space.getByRole('button', { name: '나가기' }).filter({ visible: true }).click({ timeout: 20_000 });
+  await expect(space).toHaveCount(0);
+  await expect(enterButton(page)).toBeFocused();
+});
+
 test('공간의 파일을 받지 못하면 까닭을 알리고 다시 들어갈 수 있습니다', async ({ page }) => {
   await page.route('**/event/frame.js', (route) => route.abort());
   await openEvent(page);
   await enterButton(page).click();
-  await expect(page.getByRole('alert')).toContainText('공간을 열지 못했습니다');
+  await expect(page.getByRole('alert').filter({ hasText: '공간을 열지 못했습니다' })).toBeVisible();
   await page.unroute('**/event/frame.js');
   await enterButton(page).click();
   await expect(page.getByRole('dialog', { name: 'GAON 청음 행사' })).toBeVisible();
 });
 
 /** 공간의 틀만 받아, 적어 준 장면들로 공간을 엽니다. 장면 코드가 report로 넘긴 값을 돌려줍니다. */
-async function runFrame(page: Page, scenes: Record<string, { html?: string; code: string }>) {
-  await page.goto('/event/content.js');
+async function runFrame(page: Page, scenes: Record<string, { html?: string; uses?: string[]; code: string }>) {
+  await page.route('**/event-frame', (route) => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>틀</title>' }));
+  await page.goto('/event-frame');
   await page.addScriptTag({ url: '/event/frame.js' });
   return page.evaluate(
     (given) =>
       new Promise<unknown>((resolve) => {
-        type Space = { page: (path: string, scene: { css: string; html: string; run: unknown }) => void; start: (host: HTMLElement, options: object) => void };
+        type Space = { page: (path: string, scene: { css: string; html: string; uses: string[]; run: unknown }) => void; start: (host: HTMLElement, options: object) => void };
         const space = (window as Window & { GaonEvent?: Space }).GaonEvent;
-        for (const [path, { html = '', code }] of Object.entries(given)) {
+        for (const [path, { html = '', uses = [], code }] of Object.entries(given)) {
           const body = new Function('window', 'document', 'report', code);
-          space?.page(path, { css: '', html, run: (win: unknown, doc: unknown) => body(win, doc, resolve) });
+          space?.page(path, { css: '', html, uses, run: (win: unknown, doc: unknown) => body(win, doc, resolve) });
         }
         space?.start(document.body, { base: '/event/', lang: 'ko' });
       }),
@@ -162,4 +181,34 @@ test('window.frames로 안쪽 장면의 창을 차례로 찾고, 그 창에서 �
     },
   });
   expect(got).toEqual([1, true, '소리']);
+});
+
+const SHELL = `<div id="stage"></div><div id="bl-ui"><div class="bl-tr"><button class="bl-ask">물어보기</button></div></div>
+  <div id="ask" style="position:fixed;inset:0;display:flex;align-items:flex-end"><input aria-label="물음"><button class="x">−∞ dBFS</button></div>`;
+
+test('물어보기가 열리면 뒤를 잠그고, 닫으면 연 단추로 초점이 돌아옵니다', async ({ page }) => {
+  const got = await runFrame(page, {
+    shell: {
+      html: SHELL,
+      uses: ['access'],
+      code: `const html = document.documentElement; const at = (s) => document.querySelector(s); const rest = () => new Promise((go) => setTimeout(go, 50));
+        (async () => {
+          html.classList.add('m-ask'); await rest();
+          const shut = [at('#stage').inert, at('#bl-ui').inert, at('#ask .x').getAttribute('aria-label')];
+          html.classList.remove('m-ask'); await rest();
+          report([...shut, at('#bl-ui').inert, document.activeElement === at('.bl-ask')]);
+        })();`,
+    },
+  });
+  expect(got).toEqual([true, true, '−∞ dBFS · 닫기', false, true]);
+});
+
+// 휴대폰 키보드는 화면을 밀지 않고 덮습니다(visualViewport만 줄어듦). 시험에서는 확대해서 같은 일을 만듭니다.
+test('보이는 높이가 줄면 물어보기의 입력칸이 그 안으로 올라옵니다', async ({ page }) => {
+  await runFrame(page, { shell: { html: SHELL, uses: ['access'], code: `setTimeout(() => report(1), 50);` } });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+  const input = page.getByRole('textbox', { name: '물음' });
+  await expect.poll(() => input.evaluate((el) => el.getBoundingClientRect().bottom <= (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? 0) + 1)).toBe(true);
+  expect(await page.evaluate(() => (window.visualViewport?.height ?? 0) < window.innerHeight * 0.6)).toBe(true);
 });
