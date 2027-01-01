@@ -21,22 +21,40 @@
     }
     return Math.sqrt(sum / n) || 1e-9;
   };
-  /** AAC는 앞에 빈 소리가 붙어 풀리기도 합니다. 두 소리의 모양을 견줘 몇 표본 밀렸는지 찾습니다. */
+  /**
+   * AAC는 앞에 빈 소리가 붙어 풀리기도 합니다. 두 소리를 겹쳐 차이가 가장 작은 자리를 찾아 몇 표본 밀렸는지 답합니다.
+   * 곱의 합만 보면 길게 이어지는 소리에서 엉뚱한 자리를 고르므로, 세 곳에서 남는 차이를 크기로 나눠 봅니다.
+   */
   function lag(a, b) {
     const x = a.getChannelData(0);
     const y = b.getChannelData(0);
-    const at = Math.min(x.length, y.length) >> 2;
-    const len = 4096;
-    const span = 3000;
+    const size = Math.min(x.length, y.length);
+    const spots = [0.25, 0.5, 0.75].map((p) => Math.floor(size * p));
+    const LEN = 4096;
+    const SPAN = 3000;
     let best = 0;
-    let top = -Infinity;
-    for (let s = -span; s <= span; s++) {
-      let sum = 0;
-      for (let i = 0; i < len; i += 2) sum += x[at + i] * y[at + i + s];
-      if (sum > top) { top = sum; best = s; }
+    let least = Infinity;
+    for (let s = -SPAN; s <= SPAN; s++) {
+      let rest = 0;
+      for (const at of spots) {
+        let xy = 0;
+        let xx = 0;
+        let yy = 0;
+        for (let i = 0; i < LEN; i += 2) {
+          const p = x[at + i];
+          const q = y[at + i + s];
+          xy += p * q;
+          xx += p * p;
+          yy += q * q;
+        }
+        rest += xx && yy ? 1 - xy / Math.sqrt(xx * yy) : 1;
+      }
+      // 거의 같으면 덜 밀린 쪽을 고릅니다.
+      if (rest < least - 1e-6 || (rest < least + 1e-6 && Math.abs(s) < Math.abs(best))) { least = rest; best = s; }
     }
     return best;
   }
+  G.lag = lag;
 
   /** 곡 하나의 두 소리를 받아 나란히 틉니다. 화면을 모르는 재생 부분입니다. */
   function createPair(ctx, original, everyday) {

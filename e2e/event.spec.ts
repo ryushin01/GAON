@@ -47,6 +47,28 @@ test('견줘 듣기 창에서 두 소리를 오가고, 맞혀 보고, Escape로 
   await expect(compareButton(page)).toBeFocused();
 });
 
+// 길게 이어지는 소리는 조금 밀려도 비슷해 보여, 세 곡이 60ms까지 어긋난 채 나란히 흘렀습니다.
+test('두 소리가 얼마나 밀렸는지 표본 하나까지 찾습니다', async ({ page }) => {
+  await openEvent(page);
+  await page.addScriptTag({ url: '/event/compare.js' });
+  const found = await page.evaluate(async () => {
+    const lag = (window as Window & { GaonEvent?: { lag: (a: AudioBuffer, b: AudioBuffer) => number } }).GaonEvent?.lag;
+    const ctx = new AudioContext();
+    const get = async (url: string) => ctx.decodeAudioData(await (await fetch(url)).arrayBuffer());
+    const out: (number | undefined)[] = [];
+    for (const id of ['tide-pool-3', 'north-line-1', 'tide-pool-2']) {
+      const original = await get(`http://localhost:8787/audio/${id}.flac`);
+      const everyday = await get(`/event/listen/${id}.m4a`);
+      // AAC를 풀 때 앞에 빈 소리를 남기는 브라우저처럼 1,105표본을 민 것도 봅니다.
+      const late = ctx.createBuffer(1, everyday.length + 1105, everyday.sampleRate);
+      late.getChannelData(0).set(everyday.getChannelData(0), 1105);
+      out.push(lag?.(original, everyday), lag?.(original, late));
+    }
+    return out;
+  });
+  expect(found).toEqual([0, 1105, 0, 1105, 0, 1105]);
+});
+
 test('듣던 곡은 견줘 듣는 동안 멈추고, 닫으면 이어집니다', async ({ page }) => {
   await openEvent(page);
   await page.getByRole('button', { name: /^빛.*재생$/ }).click();
