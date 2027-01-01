@@ -5,6 +5,7 @@
 의존성 묶음을 올렸습니다(Dependabot #154를 ryushin01 커밋으로 다시 만듦). 화면과 기능은 그대로이고 DB 변경은 없습니다.
 
 - 의존성: supabase-js 2.121.0, TanStack Query 5.109.0, graphql 17.2.0, Zustand 5.1.1, Steiger 0.11.1, `@feature-sliced/steiger-plugin` 0.10.0, `@testing-library/react-native` 14.2.0, Stylelint 18.3.0, Vite 8.4.6
+- 성능 예산: graphql 17.2.0으로 Apollo 지연 묶음(brotli)이 182.12 kB가 되어 178 kB에서 183 kB(+2.8%)로 올림
 
 ## 1.18.1 - 2027-01-01
 
