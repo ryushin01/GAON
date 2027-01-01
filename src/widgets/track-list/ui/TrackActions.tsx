@@ -1,6 +1,6 @@
 // 곡 줄 오른쪽의 좋아요와 더보기(⋮) 메뉴입니다.
 
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
@@ -14,7 +14,16 @@ import { AppText, IconButton } from '@/shared/ui';
 
 // 메뉴 항목 하나입니다. extra로 화면마다 항목을 더할 수 있습니다(보관함의 "삭제" 등).
 type Item = { label: string; onPress: () => void };
-type Props = { track: Track; extra?: Item[] };
+type Props = {
+  track: Track;
+  extra?: Item[];
+  /** 지금 듣는 곡의 메뉴(플레이어 화면)입니다. 재생 목록에 넣는 항목을 빼고, 다른 화면으로 가기 전에 이 함수로 플레이어를 닫습니다. */
+  onLeavePlayer?: () => void;
+  color?: string;
+  size?: number;
+};
+
+const ADD_LABEL = '플레이리스트에 담기';
 
 /**
  * 열린 메뉴의 내용입니다. 메뉴를 연 동안만 그려, 오프라인 저장 상태를 곡 목록의 행마다 구독하지 않으면서도
@@ -22,8 +31,9 @@ type Props = { track: Track; extra?: Item[] };
  */
 function TrackMenu({ track, title, items, onClose }: { track: Track; title: string; items: Item[]; onClose: () => void }) {
   const offline = useOfflineMenuItem(track);
-  // 오프라인 저장 항목은 플레이리스트에 담기(세 번째 항목) 바로 뒤에 둡니다.
-  const all = offline ? [...items.slice(0, 3), offline, ...items.slice(3)] : items;
+  // 오프라인 저장 항목은 플레이리스트에 담기 바로 뒤에 둡니다.
+  const after = items.findIndex((item) => item.label === ADD_LABEL) + 1;
+  const all = offline ? [...items.slice(0, after), offline, ...items.slice(after)] : items;
   return (
     <View style={styles.backdrop}>
       <View style={styles.menu}>
@@ -50,31 +60,40 @@ function TrackMenu({ track, title, items, onClose }: { track: Track; title: stri
   );
 }
 
-export function TrackActions({ track, extra = [] }: Props) {
+export function TrackActions({ track, extra = [], onLeavePlayer, color, size }: Props) {
   const { theme } = useUnistyles();
   // 메뉴와 담기 창이 열렸는지입니다. 줄마다 따로 갖습니다.
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState(false);
   const title = displayTitle(track);
 
+  const go = (href: Href) => {
+    onLeavePlayer?.();
+    router.push(href);
+  };
+
   // 조건에 따라 항목을 넣고 뺍니다. `...(조건 ? [항목] : [])`은 조건이 참일 때만 배열에 끼워 넣는 흔한 방법입니다.
   const items: Item[] = [
     // 지금 듣는 곡 바로 뒤에 끼워 넣습니다(아래 항목은 목록 맨 끝에 더함).
-    { label: '바로 다음에 재생', onPress: () => void playNext(track) },
-    { label: '다음에 듣기 목록에 추가', onPress: () => void addToQueue([track]) },
-    { label: '플레이리스트에 담기', onPress: () => setDialog(true) },
-    { label: '곡 정보', onPress: () => router.push(`/track/${track.id}`) },
-    ...(track.albumId ? [{ label: '앨범으로 이동', onPress: () => router.push(`/album/${track.albumId}`) }] : []),
+    ...(onLeavePlayer
+      ? []
+      : [
+          { label: '바로 다음에 재생', onPress: () => void playNext(track) },
+          { label: '다음에 듣기 목록에 추가', onPress: () => void addToQueue([track]) },
+        ]),
+    { label: ADD_LABEL, onPress: () => setDialog(true) },
+    { label: '곡 정보', onPress: () => go(`/track/${track.id}`) },
+    ...(track.albumId ? [{ label: '앨범으로 이동', onPress: () => go(`/album/${track.albumId}`) }] : []),
     // 가수 이름은 주소에 들어가므로 encodeURIComponent로 한글·빈칸을 안전한 글자로 바꿉니다.
-    ...(track.source === 'stream' ? [{ label: '가수 정보', onPress: () => router.push(`/artist/${encodeURIComponent(track.artists[0])}`) }] : []),
+    ...(track.source === 'stream' ? [{ label: '가수 정보', onPress: () => go(`/artist/${encodeURIComponent(track.artists[0])}`) }] : []),
     ...extra,
   ];
 
   return (
     <View style={styles.row}>
-      <LikeButton trackId={track.id} title={title} />
+      <LikeButton trackId={track.id} title={title} color={color} size={size} />
       {/* 줄마다 같은 "더보기" 버튼이 있으므로 이름에 곡 제목을 넣어 구분합니다. */}
-      <IconButton icon="ellipsis-vertical" label={`${title} 더보기`} size={20} color={theme.colors.textMuted} onPress={() => setMenu(true)} />
+      <IconButton icon="ellipsis-vertical" label={`${title} 더보기`} size={size ?? 20} color={color ?? theme.colors.textMuted} onPress={() => setMenu(true)} />
       <Modal aria-label={`${title} 메뉴`} visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <TrackMenu track={track} title={title} items={items} onClose={() => setMenu(false)} />
       </Modal>

@@ -2,7 +2,9 @@
 // 코드는 처음 쓸 때 받습니다(ui/lazy.tsx). 앱 맨 위(RootLayout)에 놓여 어느 화면에서든 됩니다.
 // 어떤 키가 어떤 일을 하는지는 사용자가 안내 창에서 바꿀 수 있습니다(shortcutKeys.ts).
 
-import { next, previous, seekTo, setVolume, toggleMute, togglePlay } from './engine';
+import { useLibraryStore } from '@/entities/library';
+
+import { cycleRepeat, next, previous, seekTo, setVolume, toggleMute, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 import { useShortcutHelp } from './shortcutHelp';
 import { BINDABLE_ACTIONS, useShortcutKeys, type BindableAction, type KeyBindings } from './shortcutKeys';
@@ -47,7 +49,7 @@ export function shortcutFor(event: Key, context: Context, bindings: KeyBindings)
 
 // 고른 일을 실제로 합니다.
 function run(action: ShortcutAction) {
-  const { currentTime, duration, volume } = usePlayerStore.getState();
+  const { currentTime, duration, volume, queue, index } = usePlayerStore.getState();
   if (action === 'help') useShortcutHelp.setState({ open: true });
   else if (action === 'toggle') togglePlay();
   // 곡 길이(0~duration) 밖으로 나가지 않게 자릅니다.
@@ -56,6 +58,9 @@ function run(action: ShortcutAction) {
   else if (action === 'louder') setVolume(volume + VOLUME_STEP);
   else if (action === 'quieter') setVolume(volume - VOLUME_STEP);
   else if (action === 'mute') toggleMute();
+  else if (action === 'repeat') cycleRepeat();
+  else if (action === 'shuffle') void toggleShuffle();
+  else if (action === 'like') useLibraryStore.getState().toggleLike(queue[index].id);
   else if (action === 'next') next();
   else previous();
 }

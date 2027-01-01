@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
-import { artistLine, displayTitle, QualityBadge } from '@/entities/music';
+import { activeLyricIndex, artistLine, displayTitle, QualityBadge, type Track } from '@/entities/music';
 import { next, PlaybackError, PlayPauseButton, useAtQueueEnd, useCurrentTrack, usePlayerStore, VolumeControl } from '@/features/player';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { AppText, Disc, IconButton, StatusDot, VisuallyHidden } from '@/shared/ui';
@@ -19,6 +19,12 @@ function Progress() {
       <View style={[styles.progressFill, { width: `${percent}%` }]} />
     </View>
   );
+}
+
+/** 지금 부르는 가사 한 줄입니다. 줄이 바뀔 때만 다시 그립니다. 시각이 없는 가사나 간주에서는 자리만 비워 둡니다. */
+function CurrentLyric({ track }: { track: Track }) {
+  const line = usePlayerStore((s) => track.lyrics[activeLyricIndex(track.lyrics, s.currentTime)]?.text ?? '');
+  return <AppText variant="caption" tone="onStageMuted" numberOfLines={1} style={styles.lyric}>{line}</AppText>;
 }
 
 /** 탭 위에 늘 떠 있는 미니 플레이어입니다. 넓은 화면에서는 하단 플레이어 바가 됩니다. */
@@ -64,6 +70,8 @@ export function NowPlayingBar() {
             <VisuallyHidden>플레이어 열기</VisuallyHidden>
           </View>
         </Pressable>
+        {/* 좁은 화면은 제목 자리가 모자라 가사를 플레이어 화면에서만 보여 줍니다. */}
+        {width >= WIDE_LAYOUT_MIN_WIDTH && <CurrentLyric track={track} />}
         <PlayPauseButton color={text} />
         <IconButton icon="play-skip-forward" label="다음 곡" color={text} disabled={atEnd} onPress={next} />
         {/* 좁은 화면은 제목 자리가 모자라 플레이어 화면에서만 조절합니다. */}
@@ -81,6 +89,7 @@ const styles = StyleSheet.create((theme) => ({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: 68, paddingHorizontal: theme.spacing.md },
   info: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 44 },
   text: { flex: 1, minWidth: 0 },
+  lyric: { flex: 1, minWidth: 0, textAlign: 'center' },
   state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sub: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   artist: { flexShrink: 1 },

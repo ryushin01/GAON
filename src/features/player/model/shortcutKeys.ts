@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 /** 바꿀 수 있는 단축키입니다. 안내 창 열기(?)는 늘 같은 키라 여기에 없습니다. */
-export type BindableAction = 'toggle' | 'forward' | 'back' | 'next' | 'previous' | 'louder' | 'quieter' | 'mute';
+export type BindableAction = 'toggle' | 'forward' | 'back' | 'next' | 'previous' | 'louder' | 'quieter' | 'mute' | 'repeat' | 'shuffle' | 'like';
 /** 키 하나입니다. code는 자판 위치(event.code)라 한글 입력 상태에서도 같은 값입니다. */
 export type KeyBinding = { code: string; shift: boolean };
 export type KeyBindings = Record<BindableAction, KeyBinding>;
@@ -21,6 +21,9 @@ export const BINDABLE_ACTIONS: { action: BindableAction; label: string }[] = [
   { action: 'louder', label: '소리 키우기' },
   { action: 'quieter', label: '소리 줄이기' },
   { action: 'mute', label: '음소거' },
+  { action: 'repeat', label: '반복 바꾸기' },
+  { action: 'shuffle', label: '셔플 켜기·끄기' },
+  { action: 'like', label: '지금 곡 좋아요' },
 ];
 
 // 방향키만 누르면 홈 화면의 디스크 넘기기와 페이지 스크롤에 쓰여서, 기본 탐색 키는 Shift와 함께 누릅니다.
@@ -33,6 +36,9 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   louder: { code: 'ArrowUp', shift: true },
   quieter: { code: 'ArrowDown', shift: true },
   mute: { code: 'KeyM', shift: true },
+  repeat: { code: 'KeyR', shift: true },
+  shuffle: { code: 'KeyS', shift: true },
+  like: { code: 'KeyL', shift: true },
 };
 
 // 단축키로 쓸 수 있는 키입니다: 글자, 숫자, 방향키, Space.
@@ -64,6 +70,17 @@ export function rebind(bindings: KeyBindings, action: BindableAction, binding: K
   return next;
 }
 
+const sameKey = (a: KeyBinding, b: KeyBinding) => a.code === b.code && a.shift === b.shift;
+
+/** 이미 쓰는 키와 겹치지 않는 Shift + 글자 키를 찾습니다. */
+function freeBinding(used: KeyBinding[]): KeyBinding {
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const binding = { code: `Key${letter}`, shift: true };
+    if (!used.some((key) => sameKey(key, binding))) return binding;
+  }
+  return { code: 'Digit0', shift: false };
+}
+
 // 아무 값이나 받아 속성을 읽을 수 있는 객체인지 봅니다(타입 가드).
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -82,11 +99,19 @@ export const useShortcutKeys = create<State>()(
     merge: (persisted, current) => {
       const saved = isRecord(persisted) && isRecord(persisted.bindings) ? persisted.bindings : {};
       const bindings = { ...DEFAULT_BINDINGS };
+      const kept = new Set<BindableAction>();
       for (const { action } of BINDABLE_ACTIONS) {
         const value = saved[action];
         if (isRecord(value) && typeof value.code === 'string' && typeof value.shift === 'boolean' && isBindableCode(value.code)) {
           bindings[action] = { code: value.code, shift: value.shift };
+          kept.add(action);
         }
+      }
+      // 앱이 새 단축키를 더했을 때, 그 기본 키를 이미 다른 일에 바꿔 쓰고 있으면 사용자의 키를 지키고 새 단축키에 빈 키를 줍니다.
+      for (const { action } of BINDABLE_ACTIONS) {
+        if (kept.has(action)) continue;
+        const others = BINDABLE_ACTIONS.filter((other) => other.action !== action).map((other) => bindings[other.action]);
+        if (others.some((key) => sameKey(key, bindings[action]))) bindings[action] = freeBinding(others);
       }
       return { ...current, bindings };
     },

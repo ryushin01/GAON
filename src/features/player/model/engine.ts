@@ -552,6 +552,19 @@ export function removeFromQueue(trackId: string): Promise<void> {
   });
 }
 
+/** 재생 목록에서 고른 여러 곡을 한 번에 뺍니다. 지금 듣는 곡이 들어 있으면 남은 곡 가운데 그 자리의 곡으로 넘어갑니다. */
+export function removeManyFromQueue(trackIds: string[]): Promise<void> {
+  const loadTicket = loads;
+  return serial(() => {
+    if (loads === loadTicket) trackIds.forEach(removeNow);
+  });
+}
+
+/** 재생 목록을 모두 비우고 멈춥니다. 줄을 서 있던 곡 더하기와 새 큐 요청도 그만둡니다. */
+export function emptyQueue() {
+  stop();
+}
+
 /**
  * 재생 목록에서 곡 하나를 한 칸 위(step -1)나 아래(step 1)로 옮깁니다. 지금 듣는 곡은 끊기지 않습니다.
  * 큐를 바꾸는 다른 작업과 겹치지 않게 serial 줄을 거치고, 그 사이 새 큐가 올라왔으면(번호표가 달라짐) 그만둡니다.
