@@ -238,6 +238,18 @@ iOS(AVPlayer)와 Android(ExoPlayer)도 일반 재생 경로라 운영체제의 �
 - 곡 목록의 행마다 저장 상태를 구독하지 않도록, 곡 메뉴의 항목은 메뉴를 열 때 한 번 구합니다.
 - 오프라인 저장 목록은 기기마다 따로이고 동기화하지 않습니다.
 
+## 청음 행사
+
+`/event` 화면(`src/_pages/event`)과 3D 공간(`public/event/`)으로 나뉩니다. 공간은 [bolisound.com](https://bolisound.com/)을 허락받아 옮긴 것이고, 장면별 대조는 [EVENT-REFERENCE.md](EVENT-REFERENCE.md)에 있습니다.
+
+- `model/stage.web.ts`가 들어갈 때만 `frame.js` → `content.js` → `compare.js`를 받습니다. 휴대폰 앱(`stage.ts`)은 브라우저로 웹 판을 엽니다.
+- `frame.js`는 원본의 iframe 아홉 장을 한 문서에서 도는 틀로 바꿉니다. 장면마다 그림자 영역과 가짜 `window`·`document`를 주고, `parent`·`frames`·`postMessage`·나중에 단 스크립트가 iframe일 때처럼 움직이게 합니다. 나가면 타이머·그리기·소리·WebGL을 모두 거둡니다. `e2e/event.spec.ts`가 틀만 따로 돌려 확인합니다.
+- 보이는 글과 곡은 모두 `content.js`에 있습니다. 곡을 바꾸면 `model/songs.ts`도 맞추고(단위 테스트가 비교), 일반 음질 파일 `listen/<곡 id>.m4a`를 새로 만듭니다.
+- 공간의 한글 글꼴(`public/event/fonts`)은 쓰는 글자만 남긴 것입니다. `content.js`의 글자가 바뀌면 `pyftsubset`으로 다시 줄입니다(빠진 글자는 기기 글꼴로 나옵니다).
+- 접근성 보완은 `access.js`에 모읍니다(뒤 잠그기, 초점 되돌리기, 휴대폰 키보드, 움직임 줄이기).
+- 인텔 그래픽·안드로이드 같은 기기와 움직임 줄이기에서는 가벼운 판이 켜집니다. 3D를 쓸 수 없으면 목록으로 안내합니다.
+- 견줘 듣기는 두 소리의 평균 크기와 시작을 재생 직전에 재서 맞춥니다.
+
 ## PC 앱 보안
 
 - 화면 문서에 콘텐츠 보안 정책(CSP)을 붙입니다(`electron/main.cjs`). 스크립트는 앱에 든 파일과 `index.html`의 테마 스크립트(빌드 결과에서 해시를 계산, 브라우저처럼 줄바꿈을 LF로 맞춘 뒤 계산해 Windows의 CRLF 체크아웃에서도 맞음)만 실행하고, 스타일은 React Native Web·Unistyles가 런타임에 넣어 인라인을 허용합니다. 미디어·이미지·요청은 https와 개발용 미디어 서버(`localhost:8787`), blob만 받습니다.

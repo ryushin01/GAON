@@ -5,6 +5,6 @@
 - `listen/*.m4a`: GAON 카탈로그의 합성 음원을 AAC 64kbps로 줄인 것.
 - `fonts/`: Noto Sans KR·Noto Serif KR(SIL Open Font License 1.1)에서 쓰는 글자만 남긴 것.
 - `kit/gf/`·`kit/emb/`: 원본이 쓰는 영문 글꼴(Google Fonts, SIL Open Font License 1.1).
-- 입력 표시의 지진·물결은 공개 관측값(USGS·NOAA)을 브라우저가 바로 읽고, 못 받으면 가상의 값을 씁니다.
+- 입력 표시의 지진·물결은 공개 관측값(USGS·Open-Meteo)을 브라우저가 바로 읽고, 못 받으면 가상의 값을 씁니다.
 
 장면 파일(`A`~`U`, `kit`, `shell.js`, `sound`)은 원본 코드에 위의 바꿈만 입힌 것입니다. 원본과 견줄 수 있게 그 밖에는 고치지 않습니다.

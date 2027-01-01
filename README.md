@@ -52,6 +52,10 @@
 | --- |
 | ![줄마다 시작 시각과 0.1초 고치기 단추가 있고 다음에 맞출 줄이 강조된 가사 맞추기 창](docs/images/lyrics-sync.jpg) |
 
+| 청음 행사 | 공간의 1막 | 견줘 듣기 |
+| --- | --- | --- |
+| ![공간으로 들어가기 단추와 아홉 곡, 곡마다 귀 기울일 곳과 견줘 듣기 단추가 있는 청음 행사 화면](docs/images/event.jpg) | ![어두운 공간에 빛 알갱이로 그린 눈이 떠 있고 왼쪽에 곡 제목 「빛」과 견줘 듣기 단추가 있는 1막](docs/images/event-space.jpg) | ![높이별 소리 막대와 일반 음질·원음 두 단추, 재생 위치, 맞혀 보기 단추가 있는 견줘 듣기 창](docs/images/event-compare.jpg) |
+
 | 내 FLAC 등록 (곡 정보 입력) |
 | --- |
 | <img src="docs/images/mobile-flac-register.jpg" alt="FLAC에서 읽은 제목·가수·앨범·장르가 채워져 있고 장르를 칩으로 고를 수 있는 곡 정보 입력 창" width="240"> |
