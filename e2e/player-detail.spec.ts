@@ -76,3 +76,31 @@ test('가사 글자를 크게 하고, 새로 고쳐도 남습니다', async ({ p
   await openPanel(page, '가사 보기');
   await expect(player(page).getByRole('button', { name: /^글자 크게/ })).toBeVisible();
 });
+
+test('PC 앱의 작은 창은 조작이 모두 한 화면에 들어오고, 원래 창으로 돌아옵니다', async ({ page }) => {
+  // PC 앱이 내주는 통로를 흉내 냅니다. 창 크기를 실제로 바꾸는 일은 electron/mini-window.cjs의 시험이 봅니다.
+  await page.addInitScript(() => {
+    const calls: boolean[] = [];
+    Object.assign(window, { gaonWindow: { mini: (on: boolean) => calls.push(on) }, __mini: calls });
+  });
+  const calls = () => page.evaluate(() => (window as unknown as { __mini: boolean[] }).__mini);
+  const size = page.viewportSize()!;
+  await openPlayer(page);
+  await player(page).getByRole('button', { name: '작은 창으로' }).click();
+  await page.setViewportSize({ width: 340, height: 480 });
+  await expect.poll(calls).toEqual([true]);
+  for (const name of ['원래 창으로', '이전 곡', '다음 곡', '음소거']) await expect(player(page).getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(player(page).getByRole('slider', { name: '재생 위치' })).toBeInViewport({ ratio: 1 });
+  await expect(player(page).getByRole('slider', { name: '음량 조절' })).toBeInViewport({ ratio: 1 });
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({ path: 'test-results/mini-player.png' });
+
+  await player(page).getByRole('button', { name: '원래 창으로' }).click();
+  await page.setViewportSize(size);
+  await expect.poll(calls).toEqual([true, false]);
+  await expect(player(page).getByRole('button', { name: '작은 창으로' })).toBeVisible();
+  // 작은 창인 채로 플레이어가 닫혀도 창은 돌아옵니다.
+  await player(page).getByRole('button', { name: '작은 창으로' }).click();
+  await page.goBack();
+  await expect.poll(calls).toEqual([true, false, true, false]);
+});

@@ -12,8 +12,8 @@ import { EditLocalTrackDialog, ImportFlacButton, MusicFolderPanel } from '@/feat
 import { forgetTrack, updateTrackInfo } from '@/features/player';
 import { removeOffline, SaveOfflineButton } from '@/features/save-offline';
 import { formatFileSize } from '@/shared/lib';
-import { AppButton, AppText, Chip, ConfirmDialog, FieldError, IconButton, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
-import { TrackList, useTrackLookup } from '@/widgets/track-list';
+import { AppButton, AppText, Chip, ChoiceButton, ConfirmDialog, FieldError, IconButton, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
+import { TrackList, useTrackArrange, useTrackLookup } from '@/widgets/track-list';
 
 // 탭의 이름과 보이는 글자입니다.
 type Tab = 'liked' | 'recent' | 'top' | 'playlists' | 'local' | 'offline';
@@ -37,9 +37,24 @@ const EMPTY: Record<Exclude<Tab, 'playlists'>, { title: string; description: str
   offline: { title: '오프라인으로 저장한 곡이 없습니다', description: '좋아요 탭이나 플레이리스트에서 오프라인 저장을 누르면 인터넷 없이 들을 수 있습니다.' },
 };
 
+// 플레이리스트 목록의 순서입니다.
+type PlaylistOrder = 'created' | 'updated' | 'name';
+const PLAYLIST_ORDERS: { value: PlaylistOrder; label: string }[] = [
+  { value: 'created', label: '최근 만든 순' },
+  { value: 'updated', label: '최근 고친 순' },
+  { value: 'name', label: '가나다순' },
+];
+
 // 플레이리스트 탭의 내용입니다. 이름을 입력해 만들고, 목록에서 고르면 그 화면으로 갑니다.
 function Playlists() {
-  const playlists = useLibraryStore((s) => s.playlists);
+  const saved = useLibraryStore((s) => s.playlists);
+  const [order, setOrder] = useState<PlaylistOrder>('created');
+  const playlists = useMemo(() => {
+    if (order === 'name') return [...saved].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+    // 고친 시각이 없는 옛 기록은 만든 시각으로 견줍니다.
+    if (order === 'updated') return [...saved].sort((a, b) => (b.updatedAt ?? b.createdAt) - (a.updatedAt ?? a.createdAt));
+    return saved;
+  }, [saved, order]);
   const field = usePlaylistNameField();
   const create = () => {
     field.create();
@@ -54,6 +69,11 @@ function Playlists() {
         <AppButton label="만들기" onPress={create} />
       </View>
       <FieldError id={field.errorId} message={field.error} />
+      {saved.length > 1 && (
+        <View style={styles.actions}>
+          <ChoiceButton name="정렬" value={order} choices={PLAYLIST_ORDERS} onChange={setOrder} />
+        </View>
+      )}
       <View role="list">
         {playlists.map((p) => (
           <View role="listitem" key={p.id}>
@@ -103,7 +123,7 @@ export function LibraryPage() {
   const [clearingOffline, setClearingOffline] = useState(false);
 
   // 탭에 맞는 곡 목록입니다. 보관함은 id만 갖고 있어 resolve로 곡 정보를 찾습니다.
-  const tracks = useMemo(() => {
+  const listed = useMemo(() => {
     if (tab === 'liked') return resolve(likedIds);
     if (tab === 'recent') return resolve(recentIds);
     // 많이 들은 곡: [곡 id, 횟수] 쌍을 횟수가 큰 순서로 늘어놓고 앞의 50곡만 씁니다. 횟수가 같으면 원래 순서를 지킵니다(sort는 안정 정렬).
@@ -111,6 +131,10 @@ export function LibraryPage() {
     if (tab === 'offline') return resolve(offlineTracks.map((t) => t.id));
     return tab === 'local' ? local : [];
   }, [tab, likedIds, recentIds, playCounts, offlineTracks, local, resolve]);
+  // 좋아요·내 FLAC·오프라인은 정렬과 가수 거르기를 씁니다. 최근 재생과 많이 들은 곡은 탭 자체가 순서입니다.
+  const sortable = tab === 'liked' || tab === 'local' || tab === 'offline';
+  const arrange = useTrackArrange(listed, tab === 'local' ? '기본 순서' : '최근 담은 순');
+  const tracks = sortable ? arrange.tracks : listed;
   // 오프라인 저장한 곡의 전체 크기입니다.
   const offlineBytes = useMemo(() => totalFileSize(offlineTracks), [offlineTracks]);
   // 들은 횟수를 모두 더합니다. reduce는 배열을 하나의 값으로 줄입니다(0에서 시작해 하나씩 더함).
@@ -132,7 +156,7 @@ export function LibraryPage() {
           <AppText variant="caption" tone="muted">가져온 곡은 앱 안에 저장되어 인터넷 없이도 재생할 수 있습니다. 가져올 때 제목·가수·앨범·장르를 정하고, 곡의 더보기에서 다시 고칠 수 있습니다.</AppText>
         </View>
       )}
-      {tab === 'liked' && <SaveOfflineButton tracks={tracks} style={styles.pane} />}
+      {tab === 'liked' && <SaveOfflineButton tracks={listed} style={styles.pane} />}
       {/* 많이 들은 곡은 이 기기의 기록이라는 것과 모두 몇 번 들었는지를 알려 줍니다. */}
       {tab === 'top' && tracks.length > 0 && (
         <View style={styles.pane}>
@@ -147,6 +171,7 @@ export function LibraryPage() {
           </View>
         </View>
       )}
+      {sortable && arrange.controls}
     </View>
   );
 

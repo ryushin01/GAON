@@ -6,7 +6,7 @@ GAON에는 직접 띄우는 서버가 없습니다. 대신 이 저장소가 정�
 | --- | --- | --- |
 | [공개 미디어](#1-공개-미디어-정적-파일) | GitHub Pages(`deploy-media.yml`) | 설치한 앱·웹 데모·PC 앱, 어드민 게시 |
 | [Supabase 표와 함수](#2-supabase-표와-함수) | `supabase/migrations/*.sql` | 앱(보관함 동기화, 계정 삭제), 운영 어드민, 배포 워크플로 |
-| [PC 앱 IPC](#3-pc-앱-ipc-preload-브리지) | `electron/main.cjs`, `electron/native-audio.cjs` | 화면(`window.gaonAudio`, `window.gaonAuth`) |
+| [PC 앱 IPC](#3-pc-앱-ipc-preload-브리지) | `electron/main.cjs`, `electron/native-audio.cjs` | 화면(`window.gaonAudio`, `window.gaonAuth`, `window.gaonWindow` 등) |
 | [보관함 백업 파일](#4-보관함-백업-파일) | 설정의 「보관함 백업」 | 같은 화면의 가져오기 |
 
 GitHub REST API(Gist, Releases)처럼 **남이 제공하는** API는 [외부 연동](INTEGRATION.md)에 있습니다.
@@ -166,6 +166,12 @@ PC 앱의 화면은 격리되어 있어(`contextIsolation`, `sandbox`) Node.js�
 - 화면은 로그인 상태·보관함·재생 목록을 다 읽으면 `onCommand(listener)`로 듣기 시작하고, 이때 `player:ready`를 보냅니다. 그 전에 온 요청은 마지막 하나만 기억했다가 한 번 처리합니다.
 - 로그인하지 않았거나 재생 목록이 비었으면 재생하지 않고 화면 위에 까닭을 알립니다(`role="status"`). 멈춤은 언제나 됩니다.
 - 창을 앞으로 가져오지 않습니다.
+
+### `window.gaonWindow` (작은 창)
+
+| 함수 | 채널 | 검사 | 결과 |
+| --- | --- | --- | --- |
+| `mini(on)` | `window:mini`(send) | `true`일 때만 켬. 부른 화면이 든 창만 바꿈 | 창을 340×480으로 줄여 오른쪽 아래 맨 앞에 두고, 끄면 쓰던 자리·크기·최대화로 되돌림(`electron/mini-window.cjs`). 화면을 다시 읽어도 되돌림 |
 
 채널을 더하거나 검사를 바꿀 때는 `pnpm test:desktop`(설치본 실행 검사)과 [보안 정책](../SECURITY.md)의 PC 앱 절을 함께 봅니다.
 
