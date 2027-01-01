@@ -648,7 +648,7 @@ test('플레이리스트를 정렬하고 가수로 걸러 보아도 저장된 �
   await menus.first().click();
   await expect(page.getByRole('button', { name: '플레이리스트에서 빼기' })).toBeVisible();
   await expect(page.getByRole('button', { name: '아래로 옮기기' })).toHaveCount(0);
-  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '닫기', exact: true }).click();
 
   const artist = page.getByRole('button', { name: '가수: 모두' });
   await artist.click();
