@@ -42,6 +42,7 @@ const queryClient = new QueryClient({
 const PAGE_TITLES: [RegExp, string][] = [
   [/^\/$/, '홈'],
   [/^\/chart/, 'TOP 100'],
+  [/^\/event/, '청음 행사'],
   [/^\/search/, '검색'],
   [/^\/library/, '보관함'],
   [/^\/album\//, '앨범'],

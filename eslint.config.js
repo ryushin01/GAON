@@ -5,7 +5,7 @@ const jsxA11y = require('eslint-plugin-jsx-a11y');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'dist-pages/*', 'dist-admin/*', 'release/*', 'ios/*', 'android/*', 'public-media/*', 'storybook-static/*', '.expo/*', 'admin/vendor/*'],
+    ignores: ['dist/*', 'dist-pages/*', 'dist-admin/*', 'release/*', 'ios/*', 'android/*', 'public-media/*', 'public/event/*', 'storybook-static/*', '.expo/*', 'admin/vendor/*'],
   },
   {
     // 어드민(React DOM): jsx-a11y recommended 규칙을 모두 켭니다. 모바일·웹 앱(React Native)은 role·aria-* 속성을 쓰므로 axe E2E로 검사합니다.

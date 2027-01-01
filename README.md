@@ -1,7 +1,7 @@
 # GAON - 고해상도 음악 스트리밍
 
 [![CI](https://github.com/ryushin01/GAON/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ryushin01/GAON/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-1.20.0-0A0A0A)
+![version](https://img.shields.io/badge/version-1.21.0-0A0A0A)
 
 손실 압축 없이 Hi-Res FLAC만 스트리밍하는 음악 앱입니다. iOS, Android, Windows, macOS에 설치해 들을 수 있고, 기기에 있는 FLAC 파일도 가져와 재생합니다. 좋아요·플레이리스트 곡은 기기에 저장해 인터넷 없이 듣습니다.
 
@@ -52,6 +52,10 @@
 | --- |
 | ![줄마다 시작 시각과 0.1초 고치기 단추가 있고 다음에 맞출 줄이 강조된 가사 맞추기 창](docs/images/lyrics-sync.jpg) |
 
+| 청음 행사 | 공간의 1막 | 견줘 듣기 |
+| --- | --- | --- |
+| ![공간으로 들어가기 단추와 아홉 곡, 곡마다 귀 기울일 곳과 견줘 듣기 단추가 있는 청음 행사 화면](docs/images/event.jpg) | ![어두운 공간에 빛 알갱이로 그린 눈이 떠 있고 왼쪽에 곡 제목 「빛」과 견줘 듣기 단추가 있는 1막](docs/images/event-space.jpg) | ![높이별 소리 막대와 일반 음질·원음 두 단추, 재생 위치, 맞혀 보기 단추가 있는 견줘 듣기 창](docs/images/event-compare.jpg) |
+
 | 내 FLAC 등록 (곡 정보 입력) |
 | --- |
 | <img src="docs/images/mobile-flac-register.jpg" alt="FLAC에서 읽은 제목·가수·앨범·장르가 채워져 있고 장르를 칩으로 고를 수 있는 곡 정보 입력 창" width="240"> |
@@ -97,6 +101,7 @@
 | 음악 폴더        | PC 앱에서 `음악/GAON` 폴더에 넣어 둔 FLAC을 등록 없이 바로 재생. 하위 폴더, 켜 둔 채 넣고 빼기, 태그·앞표지·가사(`.lrc`) 읽기, 음원은 읽기만 |
 | 가사 맞추기      | 내 FLAC도 부르는 줄을 강조. 태그나 `.lrc`의 시각을 읽고, 시각이 없으면 노래를 들으며 줄마다 눌러 직접 맞춤. 줄을 누르면 그 자리로 이동 |
 | 내 FLAC          | 기기의 FLAC을 변환 없이 앱 안에 저장해 인터넷 없이 재생. 가져올 때 태그·음질·앨범 아트를 읽어 곡 정보(제목·가수·앨범·장르 등)를 정하고, 등록한 뒤에도 수정·삭제 |
+| 청음 행사        | 아홉 곡을 일반 음질과 원음으로 오가며 견줘 듣고 맞혀 보기. 웹·PC 앱은 일곱 막의 3D 공간으로 들어가 들음(한국어·영어) |
 | 오프라인 저장    | 좋아요·플레이리스트 곡을 기기에 저장해 인터넷 없이 재생, 곡마다 저장·삭제, 저장한 곡 모아 보기                                                                                                                                                                             |
 | 비트 퍼펙트 출력 | PC 앱 독점 출력, 곡마다 장치 샘플레이트 전환 (macOS Core Audio, Windows WASAPI), 같은 형식의 곡은 끊김 없이 이어 재생(갭리스), 미디어 키                                                                                                                                   |
 | 테마             | 라이트, 다크, 시스템 설정 따르기                                                                                                                                                                                                                                           |
@@ -249,6 +254,8 @@ src/
 | 고운바탕(Gowun Batang) 글꼴 (어드민 한글 제목)                                        | The Gowun Batang Project Authors(류양희) | SIL OFL 1.1                                                                                                                            | [Google Fonts](https://fonts.google.com/specimen/Gowun+Batang) (@fontsource/gowun-batang의 400 조각) |
 | 어드민 디자인 레퍼런스                                                                | Singularity Group B.V.                   | 레이아웃·색·모션 참고(사용 허락), 글꼴 파일은 복사하지 않음                                                                            | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
 | 어드민 입장 화면 블랙홀 렌더링 코드(`univers3d.js`·`mondes3d.js`)                     | Singularity Group B.V.(CyberNovaLabs.io) | singularitygroup.nl 블랙홀 렌더링 코드, 저작권자 허락을 받아 사용(2026-11). 가져오기 경로만 바꿈(`admin/vendor/singularity/NOTICE.md`) | [singularitygroup.nl](https://singularitygroup.nl/en/)                                               |
+| 청음 행사 공간의 장면·움직임·소리 코드와 바탕 그림(`public/event`) | Bo Li | 저작권자 허락을 받아 사용(2026-12). 글과 작품 그림은 GAON의 것으로 바꿈(`public/event/NOTICE.md`) | [bolisound.com](https://bolisound.com/) |
+| 청음 행사 한글 글꼴(Noto Sans KR·Noto Serif KR, 필요한 글자만 남김) | Google·Adobe | SIL OFL 1.1 | [Google Fonts](https://fonts.google.com/noto) |
 | three.js r170                                                                         | three.js authors                         | MIT                                                                                                                                    | [npm three@0.170.0](https://www.npmjs.com/package/three)                                             |
 | Ionicons 아이콘                                                                       | Ionic                                    | MIT                                                                                                                                    | [ionic-team/ionicons](https://github.com/ionic-team/ionicons) (쓰는 아이콘만 남겨 GaonIcons로 씀)    |
 

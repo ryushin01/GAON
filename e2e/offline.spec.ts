@@ -54,6 +54,7 @@ test('인터넷 없이도 홈에 데모 목록·커버·CD 라벨·글꼴과 오
 const SCREENS: { name: string; path: string; ready: (page: Page) => ReturnType<Page['getByRole']>; art?: 'art' | 'disc' }[] = [
   { name: 'TOP 100', path: 'chart', ready: (page) => page.getByText('100곡'), art: 'art' },
   { name: '앨범', path: 'album/bit', ready: (page) => page.getByRole('heading', { name: '빛 (The Light)' }).first(), art: 'art' },
+  { name: '청음 행사', path: 'event', ready: (page) => page.getByRole('heading', { name: '들어 볼 아홉 곡' }), art: 'art' },
   { name: '가수', path: `artist/${encodeURIComponent('유신')}`, ready: (page) => page.getByRole('heading', { name: '유신' }).first(), art: 'art' },
   { name: '곡 정보', path: 'track/bit-1', ready: (page) => page.getByRole('heading', { name: '빛 (The Light)' }).first(), art: 'disc' },
   { name: '보관함', path: 'library', ready: (page) => page.getByRole('heading', { name: '보관함' }).first() },
