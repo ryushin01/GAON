@@ -83,12 +83,15 @@
         allow: { value: '', writable: true },
       });
       const setAttribute = el.setAttribute.bind(el);
+      // 장면 코드가 iframe[src*="…"]로 안쪽 장면을 찾으므로 주소를 속성으로도 남깁니다.
+      this.keepSrc = (v) => setAttribute('src', v);
       el.setAttribute = (k, v) => (k === 'src' ? void frame.open(String(v)) : setAttribute(k, v));
       const remove = el.remove.bind(el);
       el.remove = () => { frame.close(); parent?.children.delete(frame); remove(); };
     }
     async open(src) {
       this.srcText = src;
+      this.keepSrc(src);
       const gen = ++this.gen;
       this.close();
       if (!src || src === 'about:blank') { this.win = new Win(this, 'about:blank', ''); return; }

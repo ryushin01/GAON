@@ -83,3 +83,29 @@ test('공간의 파일을 받지 못하면 까닭을 알리고 다시 들어갈 
   await enterButton(page).click();
   await expect(page.getByRole('dialog', { name: 'GAON 청음 행사' })).toBeVisible();
 });
+
+// 장면 코드는 안쪽 장면을 주소로 찾아 준비가 끝났는지 묻습니다. 못 찾으면 시간 초과 20초를 다 기다려 「들어가기」가 늦게 나타났습니다(23초, 원본 10초).
+test('공간의 틀은 안쪽 장면을 원본처럼 iframe 선택자와 주소로 찾습니다', async ({ page }) => {
+  await page.goto('/event/content.js');
+  await page.addScriptTag({ url: '/event/frame.js' });
+  const found = await page.evaluate(
+    () =>
+      new Promise<(string | null)[]>((resolve) => {
+        type Scene = { css: string; html: string; run: (win: unknown, doc: Document) => void };
+        type Space = { page: (path: string, scene: Scene) => void; start: (host: HTMLElement, options: object) => void };
+        const space = (window as Window & { GaonEvent?: Space }).GaonEvent;
+        space?.page('sea', { css: '', html: '', run: () => {} });
+        space?.page('shell', {
+          css: '',
+          html: '<v-frame src="sea.html?deep=1"></v-frame>',
+          run: (_, doc) => {
+            const made = doc.createElement('iframe');
+            made.src = 'sea.html';
+            resolve([doc.querySelector('iframe[src*="sea.html"]')?.getAttribute('src') ?? null, made.getAttribute('src')]);
+          },
+        });
+        space?.start(document.body, { base: '/event/', lang: 'ko' });
+      }),
+  );
+  expect(found).toEqual(['sea.html?deep=1', 'sea.html']);
+});
