@@ -5,7 +5,8 @@ GaonEvent.page("sound/cook", {
   if (!B || !B.ck) return;
   const tl = document.querySelector('#bl-ui .bl-tl');
   if (!tl || document.getElementById('bsCook')) return;
-  const DISH = window.GaonEvent.content.KITCHEN.dish;
+  const KITCHEN = window.GaonEvent.content.KITCHEN;
+  const DISH = KITCHEN.dish;
   let v = {
     rice: 100,
     dish: 100
@@ -60,8 +61,8 @@ GaonEvent.page("sound/cook", {
       n.textContent = ko() ? zhN : enN;
     };
   };
-  const r1 = row('rice', "s202", 'Rice'),
-    r2 = row('dish', "s203", 'Hot Dishes');
+  const r1 = row('rice', ...KITCHEN.a),
+    r2 = row('dish', ...KITCHEN.b);
   document.body.append(bd, p);
   tl.append(b);
   const ren = () => {

@@ -84,28 +84,81 @@ test('공간의 파일을 받지 못하면 까닭을 알리고 다시 들어갈 
   await expect(page.getByRole('dialog', { name: 'GAON 청음 행사' })).toBeVisible();
 });
 
-// 장면 코드는 안쪽 장면을 주소로 찾아 준비가 끝났는지 묻습니다. 못 찾으면 시간 초과 20초를 다 기다려 「들어가기」가 늦게 나타났습니다(23초, 원본 10초).
-test('공간의 틀은 안쪽 장면을 원본처럼 iframe 선택자와 주소로 찾습니다', async ({ page }) => {
+/** 공간의 틀만 받아, 적어 준 장면들로 공간을 엽니다. 장면 코드가 report로 넘긴 값을 돌려줍니다. */
+async function runFrame(page: Page, scenes: Record<string, { html?: string; code: string }>) {
   await page.goto('/event/content.js');
   await page.addScriptTag({ url: '/event/frame.js' });
-  const found = await page.evaluate(
-    () =>
-      new Promise<(string | null)[]>((resolve) => {
-        type Scene = { css: string; html: string; run: (win: unknown, doc: Document) => void };
-        type Space = { page: (path: string, scene: Scene) => void; start: (host: HTMLElement, options: object) => void };
+  return page.evaluate(
+    (given) =>
+      new Promise<unknown>((resolve) => {
+        type Space = { page: (path: string, scene: { css: string; html: string; run: unknown }) => void; start: (host: HTMLElement, options: object) => void };
         const space = (window as Window & { GaonEvent?: Space }).GaonEvent;
-        space?.page('sea', { css: '', html: '', run: () => {} });
-        space?.page('shell', {
-          css: '',
-          html: '<v-frame src="sea.html?deep=1"></v-frame>',
-          run: (_, doc) => {
-            const made = doc.createElement('iframe');
-            made.src = 'sea.html';
-            resolve([doc.querySelector('iframe[src*="sea.html"]')?.getAttribute('src') ?? null, made.getAttribute('src')]);
-          },
-        });
+        for (const [path, { html = '', code }] of Object.entries(given)) {
+          const body = new Function('window', 'document', 'report', code);
+          space?.page(path, { css: '', html, run: (win: unknown, doc: unknown) => body(win, doc, resolve) });
+        }
         space?.start(document.body, { base: '/event/', lang: 'ko' });
       }),
+    scenes,
   );
+}
+
+// 장면 코드는 안쪽 장면을 주소로 찾아 준비가 끝났는지 묻습니다. 못 찾으면 시간 초과 20초를 다 기다려 「들어가기」가 늦게 나타났습니다(23초, 원본 10초).
+test('공간의 틀은 안쪽 장면을 원본처럼 iframe 선택자와 주소로 찾습니다', async ({ page }) => {
+  const found = await runFrame(page, {
+    sea: { code: '' },
+    shell: {
+      html: '<v-frame src="sea.html?deep=1"></v-frame>',
+      code: `const made = document.createElement('iframe'); made.src = 'sea.html';
+        report([document.querySelector('iframe[src*="sea.html"]')?.getAttribute('src') ?? null, made.getAttribute('src')]);`,
+    },
+  });
   expect(found).toEqual(['sea.html?deep=1', 'sea.html']);
+});
+
+// 바다 장면은 바깥에서 온 말인지 e.source로 가려 듣습니다. 보낸 이가 틀리면 하얀 덮개가 걷히지 않았습니다.
+test('장면끼리 주고받는 말에는 원본처럼 보낸 창이 적힙니다', async ({ page }) => {
+  const heard = await runFrame(page, {
+    sea: {
+      // 안쪽 장면이 top을 자꾸 읽어도 바깥이 보낸 말의 보낸 이는 바깥입니다.
+      code: `setInterval(() => window.top, 1);
+        window.addEventListener('message', (e) => window.parent.postMessage({ fromParent: e.source === window.parent }, '*'));`,
+    },
+    shell: {
+      html: '<v-frame src="sea.html"></v-frame>',
+      code: `const inner = document.querySelector('iframe');
+        window.addEventListener('message', (e) => report({ ...e.data, fromInner: e.source === inner.contentWindow }));
+        setTimeout(() => inner.contentWindow.postMessage('안녕', '*'), 300);`,
+    },
+  });
+  expect(heard).toEqual({ fromParent: true, fromInner: true });
+});
+
+// 소리 엔진은 들어간 뒤에 <script>로 받습니다. 받기만 하고 돌리지 않으면 공간에 소리가 없습니다.
+test('장면이 나중에 단 스크립트는 그 장면의 창에서 돌고, 돈 뒤에 다 받았다고 알립니다', async ({ page }) => {
+  await page.route('**/event/late.js*', (route) => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: 'GaonEvent.page("late", { run(window) { window.LATE = "돌았음"; } });' }));
+  const got = await runFrame(page, {
+    shell: {
+      code: `const s = document.createElement('script'); s.src = window.__u('late.js?v=') + 3;
+        s.onload = () => report([window.LATE ?? null, 'LATE' in globalThis]);
+        document.head.appendChild(s);`,
+    },
+  });
+  expect(got).toEqual(['돌았음', false]);
+});
+
+// 소리 쪽은 window.frames로 안쪽 장면을 모두 훑어 누름을 듣습니다. 비어 있으면 「들어가기」를 눌러도 소리가 켜지지 않습니다.
+test('window.frames로 안쪽 장면의 창을 차례로 찾고, 그 창에서 난 누름을 듣습니다', async ({ page }) => {
+  const got = await runFrame(page, {
+    sea: { html: '<button>소리</button>', code: '' },
+    shell: {
+      html: '<v-frame src="sea.html"></v-frame>',
+      code: `setTimeout(() => {
+          const inner = window.frames[0]; const count = window.frames.length;
+          inner?.addEventListener('click', (e) => report([count, inner === document.querySelector('iframe').contentWindow, e.target.textContent]), { capture: true });
+          if (!inner) report([count]); else inner.document.querySelector('button').click();
+        }, 300);`,
+    },
+  });
+  expect(got).toEqual([1, true, '소리']);
 });

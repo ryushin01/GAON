@@ -7053,7 +7053,6 @@ void main(){vec2 pc=vec2(gl_PointCoord.x*2.-1.,1.-gl_PointCoord.y*2.);
     const pr = document.querySelector('#bl-ui .bl-prompt');
     const pt = pr ? pr.getBoundingClientRect().top : H * .8;
     tx.querySelector('.fn').style.top = tiT + (ph ? 34 : 42) + 'px';
-    tx.querySelector('.ct').style.top = tiT + (ph ? 62 : 74) + 'px';
   }
   let ctOpen = false;
   let pluck = -1e9;

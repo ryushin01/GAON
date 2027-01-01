@@ -7,8 +7,6 @@
   const WAIT = new Map();
   let BASE = '';
   let root = null;
-  // parent·top을 읽은 창이 곧 말을 건 쪽입니다(바로 이어서 postMessage를 부름).
-  let sender = null;
   const REAL = new Set(['resize', 'orientationchange', 'deviceorientation', 'devicemotion', 'pagehide', 'pageshow', 'online', 'offline', 'visibilitychange', 'focus', 'blur']);
   const url = (path) => {
     path = path.replace('@@/', '');
@@ -77,7 +75,7 @@
       const el = this.el;
       const frame = this;
       Object.defineProperties(el, {
-        contentWindow: { get: () => frame.win?.proxy ?? null },
+        contentWindow: { get: () => (frame.win && (frame.parent?.win?.look(frame.win) ?? frame.win.proxy)) ?? null },
         contentDocument: { get: () => frame.win?.doc ?? null },
         src: { get: () => frame.srcText ?? '', set: (v) => void frame.open(String(v)) },
         allow: { value: '', writable: true },
@@ -129,6 +127,7 @@
       this.bus = new EventTarget();
       this.heard = [];
       this.sounds = new Set();
+      this.views = new WeakMap();
       this.touch = new Map();
       this.flip = !!PAGES.get(path)?.flip;
       this.dead = false;
@@ -181,7 +180,14 @@
         querySelector: (s) => me.winEl.querySelector(q(s)), querySelectorAll: (s) => me.winEl.querySelectorAll(q(s)),
         getElementsByTagName: (t) => me.winEl.querySelectorAll(t), getElementsByClassName: (t) => me.winEl.getElementsByClassName(t),
         elementFromPoint: (x, y) => me.shadow.elementFromPoint(x, y), contains: (n) => me.winEl.contains(n),
-        createElement: (t, o) => (String(t).toLowerCase() === 'iframe' ? new Frame(me.frame).el : document.createElement(t, o)),
+        createElement: (t, o) => {
+          const name = String(t).toLowerCase();
+          if (name === 'iframe') return new Frame(me.frame).el;
+          const el = document.createElement(t, o);
+          // 나중에 다는 스크립트도 파일은 page()로 자기를 알리기만 합니다. 장면이 load를 듣기 전에 이 장면의 창에서 돌립니다.
+          if (name === 'script') el.addEventListener('load', () => { if (!me.dead) PAGES.get(new URL(el.src).pathname.slice(new URL(BASE, location.href).pathname.length).replace(/\.js$/, ''))?.run.call(me.proxy, me.proxy, me.doc); });
+          return el;
+        },
         addEventListener: (k, f, o) => (REAL.has(k) ? me.listen(document, k, f, o) : me.listen(me.docEl, k, f, o)),
         removeEventListener: (k, f, o) => me.unlisten(REAL.has(k) ? document : me.docEl, k, f, o),
         dispatchEvent: (e) => me.docEl.dispatchEvent(e),
@@ -223,6 +229,15 @@
     }
     target(k) { return k === 'message' || k === 'load' || k === 'DOMContentLoaded' || k === 'error' || k === 'beforeunload' || k === 'unload' || k === 'keydown' || k === 'keyup' ? this.bus : REAL.has(k) ? window : this.winEl; }
     fire(e) { this.bus.dispatchEvent(e); }
+    /** from이 보낸 말을 듣습니다. 장면 코드는 e.source를 window.parent나 contentWindow와 견줘 가려 듣습니다. */
+    hear(data, from) { setTimeout(() => { if (!this.dead) this.fire(Object.assign(new Event('message'), { data, source: this.look(from), origin: location.origin })); }, 0); }
+    /** 이 장면에서 보는 other의 창입니다. 이 창으로 말을 걸면 보낸 이가 이 장면으로 적힙니다. 같은 창은 늘 같은 것을 돌려줍니다. */
+    look(other) {
+      if (other === this) return this.proxy;
+      let view = this.views.get(other);
+      if (!view) this.views.set(other, (view = new Proxy(other.proxy, { get: (t, k) => (k === 'postMessage' ? (data) => other.hear(data, this) : t[k]) })));
+      return view;
+    }
     makeWindow(path, query) {
       const me = this;
       const search = query ? '?' + query : '';
@@ -238,7 +253,7 @@
         addEventListener: (k, f, o) => { const t = me.target(k); me.listen(t, k, f, o); },
         removeEventListener: (k, f, o) => me.unlisten(me.target(k), k, f, o),
         dispatchEvent: (e) => { const t = me.target(e.type); return t === window ? window.dispatchEvent(e) : t.dispatchEvent(e); },
-        postMessage: (data) => { const source = sender?.proxy ?? null; sender = null; setTimeout(() => { if (me.dead) return; const e = new Event('message'); Object.assign(e, { data, source, origin }); me.fire(e); }, 0); },
+        postMessage: (data) => me.hear(data, me),
         requestAnimationFrame: (cb) => { const id = window.requestAnimationFrame((t) => { me.rafs.delete(id); if (!me.dead) cb(t - t0); }); me.rafs.add(id); return id; },
         cancelAnimationFrame: (id) => { me.rafs.delete(id); window.cancelAnimationFrame(id); },
         setTimeout: (f, ms, ...a) => { const id = window.setTimeout(() => { me.timers.delete(id); if (!me.dead) f(...a); }, ms); me.timers.add(id); return id; },
@@ -258,8 +273,10 @@
         get(t, k) {
           if (k in t) return t[k];
           if (k === 'window' || k === 'self' || k === 'frames') return me.proxy;
-          if (k === 'parent') { sender = me; return me.frame.parent?.win?.proxy ?? me.proxy; }
-          if (k === 'top') { sender = me; let f = me.frame; while (f.parent) f = f.parent; return f.win.proxy; }
+          // window.frames[0]과 window.length는 안쪽 장면의 창입니다. 소리 쪽이 이것으로 모든 장면의 누름을 듣습니다.
+          if (k === 'length' || /^\d+$/.test(String(k))) { const inner = [...me.frame.children].filter((f) => f.win); return k === 'length' ? inner.length : inner[k]?.el.contentWindow; }
+          if (k === 'parent') return me.frame.parent?.win ? me.look(me.frame.parent.win) : me.proxy;
+          if (k === 'top') { let f = me.frame; while (f.parent) f = f.parent; return me.look(f.win); }
           const v = window[k];
           // 만드는 함수(대문자)는 그대로, 부르는 함수는 진짜 window에 묶습니다.
           if (typeof v === 'function' && !/^[A-Z]/.test(String(k))) { if (!bound.has(k)) bound.set(k, v.bind(window)); return bound.get(k); }
