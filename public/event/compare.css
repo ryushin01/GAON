@@ -20,7 +20,7 @@
 .gc-ab b{font-weight:500;font-size:15px}
 .gc-ab span{font:400 11px/1.4 "JetBrains Mono",ui-monospace,monospace;color:#aeb8c9;transition:color .25s}
 .gc-ab span:empty{display:none}
-.gc-ab button:hover:not(:disabled){background:rgba(207,226,255,.1)}
+.gc-ab button:hover:not(:disabled,[aria-pressed=true]){background:rgba(207,226,255,.1)}
 .gc-ab button[aria-pressed=true]{background:#dbe8ff;color:#070912}
 .gc-ab button[aria-pressed=true] span{color:#2f3b52}
 .gc-bar{display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:14px;margin-top:18px}

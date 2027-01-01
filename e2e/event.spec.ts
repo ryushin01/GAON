@@ -100,10 +100,11 @@ test('공간은 iframe 없이 이 문서 안에서 돌고, 뒤로 가면 모두 
   expect(errors).toEqual([]);
 });
 
-// 그래픽 가속이 없는 검사 환경에서는 준비에 30초 남짓 걸려 넓은 화면 하나에서만 봅니다.
+// 그래픽 가속이 없는 검사 환경에서는 준비가 오래 걸려, 넓은 화면 하나에서 움직임 줄이기(가벼운 판)로만 봅니다.
 test('「들어가기」를 누르면 첫 막으로 넘어가고, 소리 단추와 나가기가 있습니다', async ({ page }, info) => {
   test.skip(info.project.name !== 'wide', '오래 걸려 한 폭에서만 봅니다.');
   test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openEvent(page);
   await enterButton(page).click();
   const space = page.getByRole('dialog', { name: 'GAON 청음 행사' });
