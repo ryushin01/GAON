@@ -1052,11 +1052,11 @@ body:not(.show) #ivTx{opacity:0!important;transition:none!important}body.show #i
     WORKS.length = 0;
     WORKS.push(a, b, ...rest);
     a.orb = {
-      src: "w01",
+      src: "@@/A/w01",
       lc: [.92, .94, 1.0]
     };
     b.orb = {
-      src: "w02",
+      src: "@@/A/w02",
       lc: [.22, .6, 1.0]
     };
   })();

@@ -235,8 +235,22 @@
     look(other) {
       if (other === this) return this.proxy;
       let view = this.views.get(other);
-      if (!view) this.views.set(other, (view = new Proxy(other.proxy, { get: (t, k) => (k === 'postMessage' ? (data) => other.hear(data, this) : t[k]) })));
+      if (!view) this.views.set(other, (view = new Proxy(other.proxy, { get: (t, k) => {
+        if (k === 'postMessage') return (data) => other.hear(data, this);
+        // 이 창을 거쳐 닿는 창도 이 장면의 눈으로 봐야 window와 같은지 견줄 수 있습니다.
+        const near = other.near(k);
+        return near ? this.look(near) : t[k];
+      } })));
       return view;
+    }
+    inner() { return [...this.frame.children].flatMap((f) => f.win ?? []); }
+    /** window·parent·top·frames[0]처럼 창을 가리키는 이름이면 그 장면을 돌려줍니다. */
+    near(k) {
+      if (k === 'window' || k === 'self' || k === 'frames') return this;
+      if (k === 'parent') return this.frame.parent?.win ?? this;
+      if (k === 'top') { let f = this.frame; while (f.parent) f = f.parent; return f.win; }
+      // 소리 쪽이 frames[0]부터 차례로 모든 장면의 누름을 듣습니다.
+      return /^\d+$/.test(String(k)) ? this.inner()[k] : undefined;
     }
     makeWindow(path, query) {
       const me = this;
@@ -263,7 +277,6 @@
         fetch: (u, o) => window.fetch(typeof u === 'string' ? url(u).replace(/\.html$/, '.js') : u, o),
         getComputedStyle: (el, p) => window.getComputedStyle(el, p), getSelection: () => window.getSelection(), focus() {}, blur() {}, scrollTo() {},
         AudioContext: ctxClass('AudioContext'), webkitAudioContext: undefined,
-        Worker: window.Worker && class extends Worker { constructor(u, o) { super(url(u), o); me.cleanup.add(() => this.terminate()); } },
         __blFlip: this.flip ? 1 : 0,
         __u: (u) => url(/^(@@\/|kit\/|sound\/|\/|https?:|data:|blob:)/.test(u) ? u : me.dir + u),
         __def(names) { for (const [k, get] of Object.entries(names)) if (!(k in own)) Object.defineProperty(own, k, { get, set(v) { Object.defineProperty(own, k, { value: v, writable: true, configurable: true }); }, configurable: true }); },
@@ -272,11 +285,9 @@
       return new Proxy(own, {
         get(t, k) {
           if (k in t) return t[k];
-          if (k === 'window' || k === 'self' || k === 'frames') return me.proxy;
-          // window.frames[0]과 window.length는 안쪽 장면의 창입니다. 소리 쪽이 이것으로 모든 장면의 누름을 듣습니다.
-          if (k === 'length' || /^\d+$/.test(String(k))) { const inner = [...me.frame.children].filter((f) => f.win); return k === 'length' ? inner.length : inner[k]?.el.contentWindow; }
-          if (k === 'parent') return me.frame.parent?.win ? me.look(me.frame.parent.win) : me.proxy;
-          if (k === 'top') { let f = me.frame; while (f.parent) f = f.parent; return me.look(f.win); }
+          if (k === 'length') return me.inner().length;
+          const near = me.near(k);
+          if (near) return me.look(near);
           const v = window[k];
           // 만드는 함수(대문자)는 그대로, 부르는 함수는 진짜 window에 묶습니다.
           if (typeof v === 'function' && !/^[A-Z]/.test(String(k))) { if (!bound.has(k)) bound.set(k, v.bind(window)); return bound.get(k); }

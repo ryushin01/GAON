@@ -34,7 +34,7 @@ window.BS_ENGINE = function () {
   };
   let fw = null,
     fwId = 0,
-    fwBad = false;
+    fwBad = true /* 원본의 일꾼 스레드는 코드 글자를 실행해 PC 앱의 보안 정책에 걸립니다. 주 스레드에서 5ms씩 나눠 계산하는 원본의 다른 길을 씁니다. */;
   const fwWait = {};
   function fwEnv(e) {
     const o = {};

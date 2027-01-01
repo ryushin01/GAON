@@ -195,7 +195,7 @@ async function build() {
   const k = PORT() ? 'm' : 'd';
   if (k === kind) return;
   kind = k;
-  const [a, b] = await Promise.all([loadImg('s4_' + k + '.jpg'), loadImg('su_' + k + '.jpg')]);
+  const [a, b] = await Promise.all([loadImg(window.__u('s4_' + k + '.jpg')), loadImg(window.__u('su_' + k + '.jpg'))]);
   if (!a || !b) return;
   const A = pix(a),
     B = pix(b),

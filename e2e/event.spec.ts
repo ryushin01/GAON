@@ -127,11 +127,12 @@ test('장면끼리 주고받는 말에는 원본처럼 보낸 창이 적힙니�
     shell: {
       html: '<v-frame src="sea.html"></v-frame>',
       code: `const inner = document.querySelector('iframe');
-        window.addEventListener('message', (e) => report({ ...e.data, fromInner: e.source === inner.contentWindow }));
+        window.addEventListener('message', (e) => report({ ...e.data, fromInner: e.source === inner.contentWindow, back: e.source.parent === window && e.source.top === window && e.source.window === e.source }));
         setTimeout(() => inner.contentWindow.postMessage('안녕', '*'), 300);`,
     },
   });
-  expect(heard).toEqual({ fromParent: true, fromInner: true });
+  // 껍데기는 보낸 이에서 parent를 거슬러 올라가 자기 창에 닿는지도 봅니다.
+  expect(heard).toEqual({ fromParent: true, fromInner: true, back: true });
 });
 
 // 소리 엔진은 들어간 뒤에 <script>로 받습니다. 받기만 하고 돌리지 않으면 공간에 소리가 없습니다.
