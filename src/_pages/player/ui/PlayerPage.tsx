@@ -1,16 +1,17 @@
 // 전체 화면 플레이어입니다. 넓은 화면은 왼쪽에 앨범 아트와 조작, 오른쪽에 가사와 재생 목록을 함께 보여 줍니다.
 
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { StyleSheet, useUnistyles } from 'react-native-unistyles';
 
 import { artistLine, displayTitle, QualityBadge, type Track } from '@/entities/music';
 import { OutputBadge, PlaybackError, SeekBar, TransportControls, useCurrentTrack, usePlayerStore, VolumeControl } from '@/features/player';
-import { LikeButton } from '@/features/toggle-like';
 import { WIDE_LAYOUT_MIN_WIDTH } from '@/shared/config';
 import { goBackOr } from '@/shared/lib';
 import { AppText, Disc, DotGrid, IconButton, PageFade, StatusDot, useMainRegion } from '@/shared/ui';
+import { TrackActions } from '@/widgets/track-list';
+
 import { LyricsPanel } from './LyricsPanel';
 import { LyricsSyncDialog } from './LyricsSyncDialog';
 import { QueuePanel } from './QueuePanel';
@@ -22,6 +23,24 @@ type Panel = 'art' | 'lyrics' | 'queue';
 /** 낮은 창에서도 조작 버튼이 보이도록 넓은 화면의 앨범 아트 크기를 창 높이에 맞춥니다. */
 const WIDE_CONTROLS_HEIGHT = 440;
 const MIN_WIDE_ART = 160;
+
+/** 플레이어를 닫고 그 화면으로 갑니다. 갈 곳이 없으면 글자만 그립니다. */
+function StageLink({ href, children }: { href?: Href; children: string }) {
+  const label = <AppText tone="onStageMuted" numberOfLines={1} style={href ? styles.link : undefined}>{children}</AppText>;
+  if (!href) return <View style={styles.credit}>{label}</View>;
+  return (
+    <Pressable
+      role="link"
+      style={styles.credit}
+      onPress={() => {
+        goBackOr();
+        router.push(href);
+      }}
+    >
+      {label}
+    </Pressable>
+  );
+}
 
 export function PlayerPage() {
   const { theme } = useUnistyles();
@@ -69,11 +88,16 @@ export function PlayerPage() {
       <View style={styles.meta}>
         <View style={styles.metaText}>
           <AppText variant="display" tone="onStage" numberOfLines={2} role="heading" aria-level={1} style={styles.title}>{title}</AppText>
-          <AppText tone="onStageMuted" numberOfLines={1}>{artistLine(track)} · {track.albumTitle}</AppText>
+          {/* 가수와 앨범은 그 화면으로 가는 링크입니다. 카탈로그에 없는 것(내 FLAC)은 글자로만 보여 줍니다. */}
+          <View style={styles.credits}>
+            <StageLink href={track.source === 'stream' ? `/artist/${encodeURIComponent(track.artists[0])}` : undefined}>{artistLine(track)}</StageLink>
+            <AppText aria-hidden tone="onStageMuted">·</AppText>
+            <StageLink href={track.albumId ? `/album/${track.albumId}` : undefined}>{track.albumTitle}</StageLink>
+          </View>
           <QualityBadge format={track.format} onStage />
           <OutputBadge format={track.format} />
         </View>
-        <LikeButton trackId={track.id} title={title} color={text} size={26} />
+        <TrackActions track={track} color={text} size={26} onLeavePlayer={() => goBackOr()} />
       </View>
       <PlaybackError />
       <SeekBar />
@@ -160,6 +184,10 @@ const styles = StyleSheet.create((theme, rt) => ({
   panel: { height: 340 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
   metaText: { flex: 1, minWidth: 0, gap: 4 },
+  credits: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  // 이름이 길면 한 줄 안에서 줄이고, 누르는 높이는 24px 이상으로 둡니다.
+  credit: { flexShrink: 1, minHeight: 28, justifyContent: 'center' },
+  link: { textDecorationLine: 'underline' },
   tools: { flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.xl },
   narrow: { flexGrow: 1, justifyContent: 'center', padding: theme.spacing.xl, paddingTop: 0 },
   wide: { flex: 1, minHeight: 0, flexDirection: 'row', gap: theme.spacing.xxl, padding: theme.spacing.xl, paddingTop: 0 },

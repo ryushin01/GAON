@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { usePlayerStore } from '@/features/player';
 
-import { activeLyricIndex, LyricsPanel } from './LyricsPanel';
+import { activeLyricIndex } from '@/entities/music';
+import { usePlayerView } from '../model/playerView';
+import { LyricsPanel } from './LyricsPanel';
 
 const mockSeek = jest.fn();
 jest.mock('@/features/player', () => {
@@ -49,6 +51,16 @@ describe('LyricsPanel', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('글자 크기를 작게·보통·크게로 바꾸고, 바꾼 크기가 남습니다', async () => {
+    await render(<LyricsPanel lines={lines} />);
+    await fireEvent.press(screen.getByRole('button', { name: /글자 보통/ }));
+    expect(screen.getByRole('button', { name: /글자 크게/ })).toBeTruthy();
+    expect(usePlayerView.getState().lyricSize).toBe('large');
+    await fireEvent.press(screen.getByRole('button', { name: /글자 크게/ }));
+    expect(screen.getByRole('button', { name: /글자 작게/ })).toBeTruthy();
+    usePlayerView.setState({ lyricSize: 'normal' });
+  });
+
   it('시각이 없는 가사는 누를 수 없고 「가사 맞추기」가, 있으면 「가사 시각 고치기」가 나옵니다. 카탈로그 곡에는 단추가 없습니다', async () => {
     const onSync = jest.fn();
     const { rerender } = await render(<LyricsPanel lines={[{ t: -1, text: '모르는 줄' }]} onSync={onSync} />);
@@ -59,6 +71,6 @@ describe('LyricsPanel', () => {
     await rerender(<LyricsPanel lines={lines} onSync={onSync} />);
     expect(screen.getByRole('button', { name: '가사 시각 고치기' })).toBeTruthy();
     await rerender(<LyricsPanel lines={lines} />);
-    expect(screen.queryByRole('button', { name: /가사/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^가사/ })).toBeNull();
   });
 });

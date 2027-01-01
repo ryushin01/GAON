@@ -31,4 +31,15 @@ describe('단축키 지정', () => {
     expect(merged.bindings.back).toEqual(DEFAULT_BINDINGS.back);
     expect(merge(null, useShortcutKeys.getState()).bindings).toEqual(DEFAULT_BINDINGS);
   });
+
+  it('새로 생긴 단축키의 기본 키를 사용자가 이미 쓰고 있으면, 사용자의 키를 지키고 새 단축키에 빈 키를 줍니다', () => {
+    const merge = useShortcutKeys.persist.getOptions().merge;
+    if (!merge) throw new Error('merge가 없습니다');
+    // 반복 바꾸기가 없던 판에서 다음 곡을 Shift + R로 바꿔 둔 경우입니다.
+    const { bindings } = merge({ bindings: { next: { code: 'KeyR', shift: true } } }, useShortcutKeys.getState());
+    expect(bindings.next).toEqual({ code: 'KeyR', shift: true });
+    const keys = Object.values(bindings).map((key) => `${key.code}-${key.shift}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(bindings.shuffle).toEqual(DEFAULT_BINDINGS.shuffle);
+  });
 });

@@ -2,7 +2,7 @@
 // 줄마다 「바꾸기」를 누른 뒤 새 키를 누르면 그 단축키의 키가 바뀌고 기기에 저장됩니다.
 
 import { useEffect, useState } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
 import { AppButton, AppText, LiveRegion } from '@/shared/ui';
@@ -85,29 +85,32 @@ export default function ShortcutsDialog() {
           <AppText variant="heading" role="heading" aria-level={2}>키보드 단축키</AppText>
           <AppText variant="caption" tone="muted">글자를 치는 칸에 있을 때와 창이 열려 있을 때는 쓰지 않습니다. 「바꾸기」를 누른 뒤 새 키를 누르면 바뀝니다.</AppText>
           {/* 키와 하는 일을 짝지은 목록입니다. 줄마다 "키, 하는 일, 바꾸기" 순서로 읽힙니다. */}
-          <View role="list">
-            {BINDABLE_ACTIONS.map(({ action, label }) => (
-              <View role="listitem" key={action} style={styles.row}>
-                <AppText variant="mono" style={styles.keys}>{capturing === action ? '키를 누르세요' : bindingLabel(bindings[action])}</AppText>
-                <AppText style={styles.action}>{label}</AppText>
-                <AppButton
-                  // 줄마다 이름이 같지 않도록 보이는 글자(바꾸기) 앞에 단축키 이름을 붙입니다.
-                  aria-label={`${label} 키 바꾸기`}
-                  aria-pressed={capturing === action}
-                  label="바꾸기"
-                  variant="secondary"
-                  onPress={() => {
-                    setCapturing(action);
-                    setMessage(`「${label}」에 쓸 키를 누르세요. Esc를 누르면 취소합니다.`);
-                  }}
-                />
+          {/* 낮은 창에서도 아래 단추가 보이도록 목록만 스크롤합니다. */}
+          <ScrollView style={styles.list}>
+            <View role="list">
+              {BINDABLE_ACTIONS.map(({ action, label }) => (
+                <View role="listitem" key={action} style={styles.row}>
+                  <AppText variant="mono" style={styles.keys}>{capturing === action ? '키를 누르세요' : bindingLabel(bindings[action])}</AppText>
+                  <AppText style={styles.action}>{label}</AppText>
+                  <AppButton
+                    // 줄마다 이름이 같지 않도록 보이는 글자(바꾸기) 앞에 단축키 이름을 붙입니다.
+                    aria-label={`${label} 키 바꾸기`}
+                    aria-pressed={capturing === action}
+                    label="바꾸기"
+                    variant="secondary"
+                    onPress={() => {
+                      setCapturing(action);
+                      setMessage(`「${label}」에 쓸 키를 누르세요. Esc를 누르면 취소합니다.`);
+                    }}
+                  />
+                </View>
+              ))}
+              <View role="listitem" style={styles.row}>
+                <AppText variant="mono" style={styles.keys}>?</AppText>
+                <AppText style={styles.action}>단축키 안내 열기(바꿀 수 없음)</AppText>
               </View>
-            ))}
-            <View role="listitem" style={styles.row}>
-              <AppText variant="mono" style={styles.keys}>?</AppText>
-              <AppText style={styles.action}>단축키 안내 열기(바꿀 수 없음)</AppText>
             </View>
-          </View>
+          </ScrollView>
           <LiveRegion role="status">{message ? <AppText variant="caption">{message}</AppText> : null}</LiveRegion>
           <View style={styles.actions}>
             <AppButton
@@ -129,7 +132,8 @@ export default function ShortcutsDialog() {
 
 const styles = StyleSheet.create((theme) => ({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: theme.spacing.lg, backgroundColor: 'rgba(9, 9, 11, 0.7)' },
-  sheet: { width: '100%', maxWidth: 480, gap: theme.spacing.md, padding: theme.spacing.xl, backgroundColor: theme.colors.panel, borderWidth: 1, borderColor: theme.colors.border },
+  sheet: { width: '100%', maxWidth: 480, maxHeight: '92%', gap: theme.spacing.md, padding: theme.spacing.xl, backgroundColor: theme.colors.panel, borderWidth: 1, borderColor: theme.colors.border },
+  list: { flexGrow: 0, flexShrink: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: 52, borderBottomWidth: 1, borderBottomColor: theme.colors.border },
   // 키 칸의 너비를 맞춰 하는 일이 한 줄로 가지런히 놓이게 합니다.
   keys: { width: 120 },

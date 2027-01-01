@@ -4,24 +4,17 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 
-import { hasTimes, type LyricLine } from '@/entities/music';
+import { activeLyricIndex, hasTimes, type LyricLine } from '@/entities/music';
 import { seekTo, usePlayerStore } from '@/features/player';
 import { focusNode } from '@/shared/lib';
 import { AppButton, AppText } from '@/shared/ui';
+
+import { cycleLyricSize, LYRIC_SIZE_LABEL, usePlayerView } from '../model/playerView';
 
 // 지금 줄을 맨 위에 붙이지 않고 이만큼 아래에 두어, 앞 줄도 조금 보이게 합니다.
 const LYRIC_TOP_MARGIN = 80;
 // 손으로 스크롤하면 이만큼(밀리초) 따라가지 않아, 앞뒤 가사를 훑어볼 수 있게 합니다.
 const FOLLOW_PAUSE_MS = 4000;
-
-// 지금 시각에 부르는 줄의 위치를 찾습니다. 시작 시각이 지금보다 이르거나 같은 줄 중 마지막 줄입니다. 없으면 -1입니다.
-export function activeLyricIndex(lines: LyricLine[], time: number): number {
-  let active = -1;
-  lines.forEach((line, i) => {
-    if (line.t >= 0 && line.t <= time) active = i;
-  });
-  return active;
-}
 
 type Props = {
   lines: LyricLine[];
@@ -40,6 +33,7 @@ export function LyricsPanel({ lines, onSync }: Props) {
   const [held, setHeld] = useState(0);
   // 방향키로 옮겨 간 줄입니다. Tab으로는 줄마다 서지 않고 이 줄(없으면 지금 줄)에 한 번만 섭니다.
   const [focused, setFocused] = useState<number | null>(null);
+  const size = usePlayerView((s) => s.lyricSize);
 
   const scrollToLine = (y: number) => scroller.current?.scrollTo({ y: Math.max(0, y - LYRIC_TOP_MARGIN), animated: true });
 
@@ -97,7 +91,7 @@ export function LyricsPanel({ lines, onSync }: Props) {
             if (i === active && held === 0) scrollToLine(y);
           };
           const text = (
-            <AppText variant="subheading" tone={i === active ? 'onStage' : 'onStageMuted'} style={[styles.text, i === active && styles.textActive]}>
+            <AppText variant="subheading" tone={i === active ? 'onStage' : 'onStageMuted'} style={[styles.text, styles[size], i === active && styles.textActive]}>
               {line.text}
             </AppText>
           );
@@ -127,11 +121,11 @@ export function LyricsPanel({ lines, onSync }: Props) {
           );
         })}
       </ScrollView>
-      {onSync && (
-        <View style={styles.actions}>
-          <AppButton variant="secondary" label={hasTimes(lines) ? '가사 시각 고치기' : '가사 맞추기'} onPress={onSync} />
-        </View>
-      )}
+      <View style={styles.actions}>
+        {/* 누를 때마다 작게·보통·크게가 차례로 바뀌고, 단추에는 지금 크기가 보입니다. */}
+        <AppButton variant="secondary" label={`글자 ${LYRIC_SIZE_LABEL[size]}`} aria-label={`글자 ${LYRIC_SIZE_LABEL[size]}, 눌러서 가사 크기 바꾸기`} onPress={cycleLyricSize} />
+        {onSync && <AppButton variant="secondary" label={hasTimes(lines) ? '가사 시각 고치기' : '가사 맞추기'} onPress={onSync} />}
+      </View>
     </View>
   );
 }
@@ -143,6 +137,10 @@ const styles = StyleSheet.create((theme) => ({
   content: { paddingVertical: theme.spacing.md },
   line: { paddingVertical: 6 },
   text: { textAlign: 'center' },
+  // 가사 글자 크기입니다. 보통은 예전 크기 그대로입니다.
+  small: { fontSize: 13, lineHeight: 18 },
+  normal: {},
+  large: { fontSize: 22, lineHeight: 30 },
   textActive: { fontWeight: '700' },
-  actions: { flexDirection: 'row', justifyContent: 'center' },
+  actions: { flexDirection: 'row', justifyContent: 'center', gap: theme.spacing.sm },
 }));

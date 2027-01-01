@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Track } from '@/entities/music';
 import { useLibraryStore } from '@/entities/library';
 
-import { addToQueue, cycleRepeat, moveInQueue, next, pause, play, playNext, playTracks, previous, removeFromQueue, setExclusiveOutput, setVolume, skipToIndex, toggleMute, togglePlay, toggleShuffle } from './engine';
+import { addToQueue, cycleRepeat, emptyQueue, moveInQueue, next, pause, play, playNext, playTracks, previous, removeFromQueue, removeManyFromQueue, setExclusiveOutput, setVolume, skipToIndex, toggleMute, togglePlay, toggleShuffle } from './engine';
 import { usePlayerStore } from './playerStore';
 
 const mockList = {
@@ -341,5 +341,25 @@ describe('켜기·멈추기를 따로 부르기(밖에서 온 요청)', () => {
     expect(mockList.play).not.toHaveBeenCalled();
     play();
     expect(mockList.play).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('여러 곡 빼기와 비우기', () => {
+  it('고른 곡을 모두 빼고, 지금 듣는 곡은 그대로 둡니다', async () => {
+    await playTracks(tracks, 'b');
+    await removeManyFromQueue(['a', 'd']);
+    expect(usePlayerStore.getState().queue.map((t) => t.id)).toEqual(['b', 'c']);
+    expect(usePlayerStore.getState().index).toBe(0);
+    expect(mockList.items).toEqual(['https://m/b.flac', 'https://m/c.flac']);
+  });
+
+  it('모두 빼거나 비우면 재생을 멈추고 목록이 빕니다', async () => {
+    await playTracks(tracks);
+    await removeManyFromQueue(tracks.map((t) => t.id));
+    expect(usePlayerStore.getState().queue).toEqual([]);
+    await playTracks(tracks);
+    emptyQueue();
+    expect(usePlayerStore.getState()).toMatchObject({ queue: [], index: 0, playing: false });
+    expect(mockList.items).toEqual([]);
   });
 });

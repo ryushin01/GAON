@@ -25,6 +25,8 @@ type PlayerState = {
   /** 음량(0~100)입니다. 음소거해도 값은 남아, 풀면 그 크기로 돌아옵니다. */
   volume: number;
   muted: boolean;
+  /** 진행 막대 오른쪽에 곡 길이 대신 남은 시간을 보여 줍니다. */
+  showRemaining: boolean;
   /** PC 앱에서 비트 퍼펙트 재생기를 씁니다. */
   exclusive: boolean;
   /** 재생기가 알려 준 실제 출력 상태입니다. */
@@ -46,6 +48,7 @@ export const usePlayerStore = create<PlayerState>()(
       error: null,
       volume: 100,
       muted: false,
+      showRemaining: false,
       exclusive: false,
       output: null,
     }),
@@ -57,11 +60,12 @@ export const usePlayerStore = create<PlayerState>()(
       storage: createJSONStorage(() => skipUnchangedWrites(AsyncStorage)),
       // 앱을 다시 켜도 듣던 큐와 곡이 남습니다. 재생 위치처럼 자주 바뀌는 값은 저장하지 않습니다.
       // 기기에 저장한 앨범 아트(내 FLAC, 오프라인 저장)의 주소는 앱을 켤 때마다 새로 만들어서 저장하지 않습니다.
-      partialize: ({ repeat, shuffle, volume, muted, exclusive, queue, index }) => ({
+      partialize: ({ repeat, shuffle, volume, muted, showRemaining, exclusive, queue, index }) => ({
         repeat,
         shuffle,
         volume,
         muted,
+        showRemaining,
         exclusive,
         queue: queue.map((t) => (t.artUri?.startsWith('http') ? t : { ...t, artUri: undefined })),
         index,
@@ -74,7 +78,7 @@ export const usePlayerStore = create<PlayerState>()(
         const queue = Array.isArray(saved.queue) ? saved.queue : [];
         const index = Math.min(Math.max(0, saved.index ?? 0), Math.max(0, queue.length - 1));
         const volume = typeof saved.volume === 'number' && saved.volume >= 0 && saved.volume <= 100 ? saved.volume : current.volume;
-        return { ...current, ...saved, volume, muted: saved.muted === true, queue, index, duration: queue[index]?.durationSec ?? 0 };
+        return { ...current, ...saved, volume, muted: saved.muted === true, showRemaining: saved.showRemaining === true, queue, index, duration: queue[index]?.durationSec ?? 0 };
       },
     },
   ),
