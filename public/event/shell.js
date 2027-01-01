@@ -719,7 +719,6 @@ html.m-loading #bl-ui .bl-theme{opacity:0}
       x1: 6
     }
   };
-  if (TIER === 'lite') ['B', 'C', 'D'].forEach(k => SEG[k].src = 'T/index.html?k=' + k);
   window.__blCap = s => TIER === 'lite' ? Math.min(s, Math.sqrt((+Q.get('px') || 600000) / (window.innerWidth * window.innerHeight))) : s;
   const RING = ['A', 'B', 'F', 'C', 'G', 'D', 'U', 'E'].filter(k => TIER !== 'lite' || !['B', 'C', 'D'].includes(k));
   const nextOf = id => RING[(RING.indexOf(id) + 1) % RING.length],
@@ -818,7 +817,8 @@ html.m-loading #bl-ui .bl-theme{opacity:0}
       window.setTimeout(() => {
         if (cur === 'L') hold('A', true);
       }, 1900);
-      const steps = ANDROID ? [['B', 1]] : [['B', 1], ['F', 1]];
+      // 가벼운 판은 사이 장면(B·C·D)을 지나지 않으므로 미리 받을 것이 없습니다.
+      const steps = ANDROID ? [] : [['B', 1], ['F', 1]];
       const fr = (w, n) => new Promise(res => {
         let i = 0;
         const t = window.setTimeout(res, 1500);

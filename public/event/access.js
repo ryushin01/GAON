@@ -49,6 +49,19 @@ GaonEvent.page('access', {
       if (bus) row = bus.dataset.i;
       if (bus || e.target.closest?.('.bl-back')) window.setTimeout(() => $(bus ? '.bl-back' : `.bl-bus[data-i="${row}"]`)?.focus({ preventScroll: true }), 0);
     }, true);
+    // 움직임 줄이기: 첫 세 막은 한 장면 안에서 빛의 터널을 날아 이어집니다. 날아가는 동안만 검게 덮어 다음 막이 바로 떠오르게 합니다.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const cover = document.createElement('div');
+      cover.style.cssText = 'position:fixed;inset:0;z-index:39;background:#000;opacity:0;pointer-events:none;transition:opacity .25s linear';
+      document.body.append(cover);
+      let flew = -Infinity;
+      window.setInterval(() => {
+        const at = window.__activeFrame?.()?.contentWindow?.__S?.s;
+        if (window.__blEntered && Math.abs(at - Math.round(at)) > 0.0005) flew = Date.now();
+        // 닿은 뒤에도 빛이 번졌다 가라앉는 동안은 덮어 둡니다.
+        cover.style.opacity = at !== undefined && Date.now() - flew < 1300 ? 1 : 0;
+      }, 60);
+    }
     // 휴대폰 키보드가 올라오면 물어보기 창을 남은 자리에 맞춰 입력칸이 가리지 않게 합니다.
     const view = window.visualViewport;
     const fit = () => {

@@ -351,6 +351,8 @@
     frame.el.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
     root = { frame, onLeave, store: memory() };
     const mine = root;
+    // 움직임 줄이기를 켠 사람에게는 긴 비행이 없는 가벼운 판을 보여 줍니다.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches && !/tier=/.test(query)) query = (query ? query + '&' : '') + 'tier=lite';
     host.append(frame.el);
     window.addEventListener('keydown', keys);
     window.addEventListener('keyup', keys);

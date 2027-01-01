@@ -109,7 +109,8 @@ export function EventPage() {
 const styles = StyleSheet.create((theme) => ({
   intro: { paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg, gap: theme.spacing.md },
   lead: { maxWidth: 640 },
-  song: { paddingBottom: theme.spacing.md },
-  ask: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg },
+  // 질문은 제 곡에 바짝 붙이고 다음 곡과는 넓게 띄워, 어느 곡의 질문인지 헷갈리지 않게 합니다.
+  song: { paddingBottom: theme.spacing.xxl },
+  ask: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.sm },
   question: { flexGrow: 1, flexShrink: 1, flexBasis: 220 },
 }));

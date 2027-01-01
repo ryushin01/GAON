@@ -82,6 +82,26 @@ test.describe('넓은 화면', () => {
     await shoot(page, 'search');
   });
 
+  test('청음 행사와 그 안의 공간', async ({ page }) => {
+    // 창 없는 브라우저는 그래픽 가속 없이 그려 공간을 준비하는 데 오래 걸립니다.
+    test.setTimeout(300_000);
+    await page.goto('/event');
+    await expect(page.getByRole('heading', { name: '들어 볼 아홉 곡' })).toBeVisible();
+    await shoot(page, 'event');
+    await page.getByRole('button', { name: /공간으로 들어가기/ }).click();
+    const space = page.getByRole('dialog', { name: 'GAON 청음 행사' });
+    await space.getByRole('button', { name: '[ 여기를 눌러 들어가기 ]' }).filter({ visible: true }).click({ timeout: 120_000 });
+    await expect(space.getByText('어서 오세요')).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(8000);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(15_000);
+    await page.screenshot({ path: `${OUT}/event-space.jpg`, type: 'jpeg', quality: 82 });
+    await space.getByRole('button', { name: '견줘 듣기' }).filter({ visible: true }).first().click();
+    await expect(page.locator('[data-gaon-compare]').getByRole('button', { name: '멈춤' })).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: `${OUT}/event-compare.jpg`, type: 'jpeg', quality: 82 });
+  });
+
   test('가사 맞추기', async ({ page }) => {
     test.setTimeout(120_000);
     // 지어낸 가사입니다. 앞 다섯 줄만 시각이 있어 맞춘 줄과 맞출 줄이 함께 보입니다.

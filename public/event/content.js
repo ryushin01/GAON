@@ -3,6 +3,7 @@
 (() => {
   'use strict';
   const G = window.GaonEvent;
+  const STILL = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const one = (pair) => pair[G.lang === 'ko' ? 0 : 1];
 
   /**
@@ -113,7 +114,7 @@
     res: ['공간음', 'ROOM TONE'], off: ['고요', 'SILENT'], menu: ['목차', 'CONTENTS'], ask: ['물어보기', 'ASK'], exit: ['나가기', 'EXIT'],
     probe: ['방위각 · <b class="az">+0°</b> | 도플러 · <b class="dp">+0 Hz</b>', 'AZIMUTH · <b class="az">+0°</b> | DOPPLER · <b class="dp">+0 Hz</b>'],
     swell: ['물결 ', 'SWELL '], crT: ['주파수 공명', 'FREQUENCY RESONANCE'], crP: ['단추를 켜고 막대를 밀어 높이를 바꿔 보세요', 'Switch it on, then slide to change the pitch'], crF: ['주파수', 'Frequency'], crS: ['「공간음」을 켜야 들립니다', 'Turn on Room tone to hear it'],
-    lite: [['가벼운 판', '가벼운 판으로 보고 있습니다 · 이 기기의 그래픽에 맞춰 장면을 줄였습니다', '장면 사이의 긴 이동만 빠지고 곡은 모두 같습니다'], ['Lite version', 'You are viewing the lite version · Scenes are reduced for this device’s graphics', 'Only the long flights between scenes are left out. Every song is the same']],
+    lite: [['가벼운 판', `가벼운 판으로 보고 있습니다 · ${STILL ? '움직임 줄이기 설정에' : '이 기기의 그래픽에'} 맞춰 장면을 줄였습니다`, '장면 사이의 긴 이동만 빠지고 곡은 모두 같습니다'], ['Lite version', `You are viewing the lite version · Scenes are reduced ${STILL ? 'to match your reduced-motion setting' : 'for this device’s graphics'}`, 'Only the long flights between scenes are left out. Every song is the same']],
   };
   const THEMES = { en: ['WELCOME', 'THE LIGHT', 'RISING TIDE', 'SEVEN SONGS', 'THREE MEASURES', 'THE WAY HOME', 'THANK YOU'], ko: ['어서 오세요', '빛', '밀물', '일곱 곡', '세 가지 잣대', '귀까지 가는 길', '고맙습니다'] };
   const CREDO = {
