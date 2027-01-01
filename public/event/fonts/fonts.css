@@ -1,0 +1,10 @@
+/* scripts로 만든 파일입니다. 청음 행사에 나오는 글자만 담은 Noto Sans KR·Noto Serif KR(SIL OFL 1.1)입니다. */
+@font-face{font-family:"GAON Event Sans";font-weight:300;font-style:normal;font-display:swap;src:url("NotoSansKR-300.woff2") format("woff2");unicode-range:U+00B7,U+1100-11FF,U+2026,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+300C,U+300D}
+
+@font-face{font-family:"GAON Event Sans";font-weight:500;font-style:normal;font-display:swap;src:url("NotoSansKR-500.woff2") format("woff2");unicode-range:U+00B7,U+1100-11FF,U+2026,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+300C,U+300D}
+
+@font-face{font-family:"GAON Event Sans";font-weight:700;font-style:normal;font-display:swap;src:url("NotoSansKR-700.woff2") format("woff2");unicode-range:U+00B7,U+1100-11FF,U+2026,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+300C,U+300D}
+
+@font-face{font-family:"GAON Event Serif";font-weight:300;font-style:normal;font-display:swap;src:url("NotoSerifKR-300.woff2") format("woff2");unicode-range:U+00B7,U+1100-11FF,U+2026,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+300C,U+300D}
+
+@font-face{font-family:"GAON Event Serif";font-weight:400;font-style:normal;font-display:swap;src:url("NotoSerifKR-400.woff2") format("woff2");unicode-range:U+00B7,U+1100-11FF,U+2026,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+300C,U+300D}

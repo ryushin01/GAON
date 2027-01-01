@@ -204,7 +204,14 @@ export function HomePage() {
                 </View>
               </Section>
 
-              <Section eyebrow="03 / STATUS" title="카탈로그 현황">
+              <Section eyebrow="03 / EVENT" title="청음 행사">
+                <AppText style={styles.event}>같은 노래를 일반 음질과 원음으로 오가며 들어 보는 자리입니다.</AppText>
+                <View style={styles.playAll}>
+                  <AppButton variant="command" hint="Command Input" label="청음 행사 보기" onPress={() => router.push('/event')} />
+                </View>
+              </Section>
+
+              <Section eyebrow="04 / STATUS" title="카탈로그 현황">
                 <CatalogStats catalog={catalog} />
                 {/* 당길 수 없는 환경(키보드·화면 낭독기·웹·PC 앱)을 위한 버튼입니다. */}
                 <View style={styles.refresh}><RefreshButton refresh={refresh} label="카탈로그 새로 고침" /></View>
@@ -237,5 +244,6 @@ const styles = StyleSheet.create((theme) => ({
   logo: { fontWeight: '700', letterSpacing: 3 },
   rest: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingBottom: theme.spacing.xxl },
   refresh: { flexDirection: 'row', paddingHorizontal: theme.spacing.lg },
+  event: { paddingHorizontal: theme.spacing.lg },
   playAll: { alignItems: 'stretch', paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md },
 }));
