@@ -2,7 +2,7 @@
 // Electron에는 프로세스가 둘 있습니다. 메인(이 파일, Node.js)은 창·파일·운영체제를 다루고, 렌더러(화면)는 웹 페이지처럼 격리되어 돕니다.
 // 둘은 IPC(프로세스 사이 통신)로만 이야기하고, 그 사이에 preload.cjs가 꼭 필요한 기능만 화면에 내줍니다.
 
-const { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Menu, nativeTheme, net, protocol, screen, shell } = require('electron');
 const { createHash } = require('node:crypto');
 const { existsSync, readFileSync, statSync } = require('node:fs');
 const path = require('node:path');
@@ -10,6 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 const { setupMusicFolder } = require('./music-folder.cjs');
 const { setupNativeAudio } = require('./native-audio.cjs');
+const { createMiniWindow } = require('./mini-window.cjs');
 const { createPlayerLink, playerCommand } = require('./player-link.cjs');
 
 // 앱 화면을 불러오는 전용 주소 체계입니다. `gaon-app://app/…`으로 dist의 파일을 읽습니다(file://보다 웹과 비슷하게 동작).
@@ -120,6 +121,11 @@ function resolveFile(requestUrl) {
 }
 
 // 앱 창을 만듭니다.
+// 보통 창의 최소 크기입니다.
+const MIN_SIZE = { width: 360, height: 560 };
+// 창마다의 작은 창 상태입니다. 창이 사라지면 함께 사라집니다.
+const miniWindows = new WeakMap();
+
 function createWindow() {
   // 재생 요청 때문에 열리는 창은 쓰던 앱을 가리지 않게, 초점을 가져오지 않고 보입니다.
   const quiet = playerLink.isWaiting();
@@ -127,8 +133,8 @@ function createWindow() {
     show: !quiet,
     width: 1200,
     height: 800,
-    minWidth: 360,
-    minHeight: 560,
+    minWidth: MIN_SIZE.width,
+    minHeight: MIN_SIZE.height,
     title: 'GAON',
     // 화면을 받기 전에 보이는 창 바탕색입니다. 테마의 바탕색(shared/config/theme.ts의 bg)과 같아야 깜빡임이 없습니다(테스트가 확인).
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#09090B' : '#F4F4F5',
@@ -153,6 +159,10 @@ function createWindow() {
   // 화면을 다시 읽거나 창을 닫으면, 화면이 다시 준비됐다고 알릴 때까지 재생 요청을 기억해 둡니다.
   // did-start-loading은 앱 안에서 화면만 옮겨도 나므로, 새 문서를 읽을 때만 나는 did-navigate를 봅니다.
   win.webContents.on('did-navigate', playerLink.lost);
+  const mini = createMiniWindow(win, screen, MIN_SIZE);
+  miniWindows.set(win, mini);
+  // 화면을 다시 읽으면 작은 창 화면도 사라지므로 창을 되돌립니다.
+  win.webContents.on('did-navigate', () => mini.set(false));
   win.on('closed', playerLink.lost);
   void win.loadURL(`${ORIGIN}/`);
   return win;
@@ -198,6 +208,11 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   ipcMain.on('player:ready', playerLink.ready);
+  // 작은 창을 켜고 끕니다. 부른 화면이 든 창만 바꿉니다.
+  ipcMain.on('window:mini', (event, on) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win) miniWindows.get(win)?.set(on === true);
+  });
   // Windows에서 재생 주소로 앱이 켜지면 주소가 첫 실행 인자로 옵니다.
   process.argv.forEach((arg) => playerLink.receive(arg));
 

@@ -10,10 +10,13 @@ import { useCatalog } from '@/entities/music';
 import { SaveOfflineButton } from '@/features/save-offline';
 import { goBackOr } from '@/shared/lib';
 import { AppButton, ConfirmDialog, RefreshButton, Screen, ScreenHeader, StateView, useRefresh } from '@/shared/ui';
-import { TrackList, useTrackLookup } from '@/widgets/track-list';
+import { TrackList, useTrackArrange, useTrackLookup } from '@/widgets/track-list';
 
 import { swapPlaylistTracks } from '../model/playlistEdits';
 import { RenamePlaylistDialog } from './RenamePlaylistDialog';
+
+// 시각 기록이 없는 옛 플레이리스트에 씁니다. 그릴 때마다 새 객체를 만들지 않게 밖에 둡니다.
+const NO_STAMPS = {};
 
 export function PlaylistPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,7 +32,8 @@ export function PlaylistPage() {
   const [confirming, setConfirming] = useState(false);
   // 이름 바꾸기 창이 열려 있는지입니다.
   const [renaming, setRenaming] = useState(false);
-  const tracks = useMemo(() => (playlist ? resolve(playlist.trackIds) : []), [playlist, resolve]);
+  const saved = useMemo(() => (playlist ? resolve(playlist.trackIds) : []), [playlist, resolve]);
+  const { tracks, controls, arranged } = useTrackArrange(saved, '담은 순서', playlist?.trackAddedAt ?? NO_STAMPS);
 
   // 지웠거나 없는 id면 안내를 보여 줍니다.
   if (!playlist) {
@@ -49,9 +53,10 @@ export function PlaylistPage() {
         // 곡의 더보기 메뉴에 "플레이리스트에서 빼기"를 더합니다.
         extraActions={(t) => {
           // 이 곡이 화면의 몇 번째 줄인지 찾아, 바로 위·아래 곡과 자리를 바꾸는 항목을 만듭니다. 맨 위·맨 아래에서는 그 방향 항목을 빼 둡니다.
+          // 정렬하거나 걸러 보는 중에는 보이는 이웃이 저장된 이웃이 아니어서 옮기기를 두지 않습니다.
           const at = tracks.findIndex((x) => x.id === t.id);
-          const above = tracks[at - 1];
-          const below = tracks[at + 1];
+          const above = arranged ? undefined : tracks[at - 1];
+          const below = arranged ? undefined : tracks[at + 1];
           return [
             ...(above ? [{ label: '위로 옮기기', onPress: () => swapPlaylistTracks(playlist.id, t.id, above.id) }] : []),
             ...(below ? [{ label: '아래로 옮기기', onPress: () => swapPlaylistTracks(playlist.id, t.id, below.id) }] : []),
@@ -77,7 +82,8 @@ export function PlaylistPage() {
               <AppButton label="이름 바꾸기" variant="secondary" onPress={() => setRenaming(true)} />
               <RefreshButton refresh={refresh} />
             </View>
-            <SaveOfflineButton tracks={tracks} style={styles.pane} />
+            <SaveOfflineButton tracks={saved} style={styles.pane} />
+            {controls}
           </View>
         }
         empty={<StateView title="담은 곡이 없습니다" description="곡 메뉴의 '플레이리스트에 담기'로 추가해 보세요." />}

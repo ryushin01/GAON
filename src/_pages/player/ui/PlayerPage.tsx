@@ -12,8 +12,10 @@ import { goBackOr } from '@/shared/lib';
 import { AppText, Disc, DotGrid, IconButton, PageFade, StatusDot, useMainRegion } from '@/shared/ui';
 import { TrackActions } from '@/widgets/track-list';
 
+import { canShrinkWindow } from '../model/miniWindow';
 import { LyricsPanel } from './LyricsPanel';
 import { LyricsSyncDialog } from './LyricsSyncDialog';
+import { MiniPlayer } from './MiniPlayer';
 import { QueuePanel } from './QueuePanel';
 import { SleepTimerButton } from './SleepTimerButton';
 
@@ -52,6 +54,8 @@ export function PlayerPage() {
   const [panel, setPanel] = useState<Panel>('art');
   // 가사를 맞추는 중인 곡입니다. 맞추는 사이 다음 곡으로 넘어가도 바뀌지 않게 곡째로 갖고 있습니다.
   const [syncing, setSyncing] = useState<Track | null>(null);
+  // PC 앱에서 작은 창으로 보는 중인지입니다.
+  const [mini, setMini] = useState(false);
   const wide = width >= WIDE_LAYOUT_MIN_WIDTH;
   const { text, textMuted, accent } = theme.colors.stage;
 
@@ -137,6 +141,14 @@ export function PlayerPage() {
     </View>
   );
 
+  if (mini) {
+    return (
+      <View ref={ref} role="main" nativeID={nativeID} tabIndex={-1} style={styles.root}>
+        <MiniPlayer track={track} onRestore={() => setMini(false)} />
+      </View>
+    );
+  }
+
   return (
     // 본문 영역입니다. tabIndex={-1}로 코드에서 초점을 줄 수 있게 합니다.
     <View ref={ref} role="main" nativeID={nativeID} tabIndex={-1} style={styles.root}>
@@ -150,7 +162,10 @@ export function PlayerPage() {
             <AppText variant="label" tone="onStageMuted">{playing ? 'NOW PLAYING' : 'PAUSED'}</AppText>
           </View>
           {/* 잠들기 타이머입니다. 켜져 있으면 멈출 시각을 단추 옆에 보여 줍니다. */}
-          <SleepTimerButton color={text} />
+          <View style={styles.state}>
+            {canShrinkWindow() && <IconButton icon="square-outline" label="작은 창으로" size={20} color={text} onPress={() => setMini(true)} />}
+            <SleepTimerButton color={text} />
+          </View>
         </View>
         {wide ? (
           <View style={styles.wide}>

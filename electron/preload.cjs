@@ -58,3 +58,6 @@ contextBridge.exposeInMainWorld('gaonPlayer', {
     return () => ipcRenderer.removeListener('player:command', handler);
   },
 });
+
+// 작은 창(미니 재생기)을 켜고 끕니다. 창의 크기와 자리는 메인 프로세스가 정하고, 화면은 켤지 끌지만 말합니다.
+contextBridge.exposeInMainWorld('gaonWindow', { mini: (on) => ipcRenderer.send('window:mini', on === true) });

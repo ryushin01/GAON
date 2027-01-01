@@ -620,6 +620,46 @@ test('플레이리스트 이름을 바꾸고 곡 순서를 옮기면 새로 고�
   await expectNoOverflow(page);
 });
 
+test('플레이리스트를 정렬하고 가수로 걸러 보아도 저장된 순서는 그대로입니다', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('gaon-library')) return;
+    // 1.19.0까지의 저장값에는 담은 시각이 없을 수 있습니다. 들은 횟수는 두 번째 곡이 많습니다.
+    const playlist = { id: 'pl-sort', name: '정렬', trackIds: ['glass-city-1', 'bit-1'], createdAt: 1 };
+    localStorage.setItem('gaon-library', JSON.stringify({ state: { playlists: [playlist], playCounts: { 'bit-1': 3 } }, version: 1 }));
+  });
+  await page.goto('/playlist/pl-sort');
+  const menus = page.getByRole('button', { name: /더보기$/ });
+  await expect(menus).toHaveCount(2);
+  const order = () => menus.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')));
+  const [first, second] = await order();
+
+  await page.getByRole('button', { name: '정렬: 담은 순서' }).click();
+  const dialog = page.getByRole('dialog', { name: '정렬' });
+  await expect(dialog.getByRole('button', { name: '담은 순서' })).toHaveAttribute('aria-pressed', 'true');
+  // 창이 뜨는 동안의 반투명 색으로 대비를 재지 않게 다 뜬 뒤에 검사합니다.
+  await page.waitForTimeout(400);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target} ${v.nodes[0]?.failureSummary}`)).toEqual([]);
+  await dialog.getByRole('button', { name: '많이 들은 순' }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(order).toEqual([second, first]);
+
+  // 걸러 보는 중에는 보이는 이웃이 저장된 이웃이 아니어서 옮기기를 내지 않습니다.
+  await menus.first().click();
+  await expect(page.getByRole('button', { name: '플레이리스트에서 빼기' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '아래로 옮기기' })).toHaveCount(0);
+  await page.getByRole('button', { name: '닫기', exact: true }).click();
+
+  const artist = page.getByRole('button', { name: '가수: 모두' });
+  await artist.click();
+  await page.getByRole('dialog', { name: '가수' }).getByRole('button', { name: /곡\)$/ }).first().click();
+  await expect(menus).toHaveCount(1);
+  await expectNoOverflow(page);
+
+  await page.reload();
+  await expect.poll(order).toEqual([first, second]);
+});
+
 test('곡 메뉴의 바로 다음에 재생은 그 곡을 듣는 곡 바로 뒤에 둡니다', async ({ page }) => {
   await openChart(page);
   await page.getByRole('button', { name: /^빛 \(The Light\) 유신 .*재생$/ }).click();

@@ -6,6 +6,7 @@ export { AppButton } from './AppButton';
 export { AppText } from './AppText';
 export { Checkbox } from './Checkbox';
 export { Chip } from './Chip';
+export { ChoiceButton } from './ChoiceButton';
 export { ConfirmDialog } from './ConfirmDialog';
 export { Disc } from './Disc';
 export { DotGrid } from './DotGrid';

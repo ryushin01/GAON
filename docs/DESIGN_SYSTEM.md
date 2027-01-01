@@ -84,7 +84,7 @@ tone: `default` · `muted` · `primary` · `onStage` · `onStageMuted` · `dange
 | --- | --- |
 | 틀 | `Screen`(본문 영역), `ScreenHeader`, `Section`, `Panel`·`Corners`, `Rail`, `DotGrid`, `PageFade` |
 | 글자·표시 | `AppText`, `MetaRow`, `StatusDot`, `SegmentMeter`, `Cursor`, `Icon`, `VisuallyHidden` |
-| 조작 | `AppButton`(primary·secondary·command), `IconButton`, `Chip`, `Checkbox`, `Slider`, `RefreshButton`(새로 고침, `Refresh.tsx`) |
+| 조작 | `AppButton`(primary·secondary·command), `IconButton`, `Chip`, `ChoiceButton`(여러 값 가운데 하나 고르기: 정렬·가수), `Checkbox`, `Slider`, `RefreshButton`(새로 고침, `Refresh.tsx`) |
 | 그림 | `Disc`(돌고 기울어지는 디스크), `AlbumArt` |
 | 알림·상태 | `LiveRegion`, `FieldError`, `StateView`(불러오는 중·비어 있음·오류), `ConfirmDialog` |
 | 접근성 | `SkipLink`(웹·PC 앱), `useMainRegion`, `useLiveReducedMotion` |
