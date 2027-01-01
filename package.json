@@ -1,6 +1,6 @@
 {
   "name": "gaon",
-  "version": "1.18.1",
+  "version": "1.18.2",
   "private": true,
   "packageManager": "pnpm@12.16.1",
   "description": "고해상도 FLAC 전용 음악 스트리밍 앱",
@@ -51,8 +51,8 @@
     "@apollo/client": "^4.3.11",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "@supabase/supabase-js": "^2.119.2",
-    "@tanstack/react-query": "^5.108.8",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-query": "^5.109.0",
     "aes-js": "3.1.2",
     "apollo-link-rest": "0.10.0-rc.2",
     "expo": "~58.0.26",
@@ -71,7 +71,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
-    "graphql": "^17.1.0",
+    "graphql": "^17.2.0",
     "ky": "^2.3.0",
     "qs": "^6.17.2",
     "react": "19.3.0",
@@ -89,12 +89,12 @@
     "rxjs": "^7.8.2",
     "three": "0.170.0",
     "zod": "^4.6.7",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@babel/plugin-transform-dynamic-import": "^7.29.7",
-    "@feature-sliced/steiger-plugin": "^0.9.0",
+    "@feature-sliced/steiger-plugin": "^0.10.0",
     "@lhci/cli": "^0.18.0",
     "@playwright/test": "^1.66.1",
     "@size-limit/file": "^14.3.0",
@@ -103,7 +103,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/react-native": "^14.1.1",
+    "@testing-library/react-native": "^14.2.0",
     "@testing-library/user-event": "^14.6.15",
     "@types/aes-js": "^3.1.4",
     "@types/jest": "^30.0.0",
@@ -125,13 +125,13 @@
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "size-limit": "^14.3.0",
-    "steiger": "^0.11.0",
+    "steiger": "^0.11.1",
     "storybook": "^10.6.8",
-    "stylelint": "^18.2.0",
+    "stylelint": "^18.3.0",
     "stylelint-config-standard": "^41.1.0",
     "subset-font": "2.10.0",
     "typescript": "~6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   },
   "jest": {
     "preset": "jest-expo",
